@@ -92,13 +92,14 @@ function renderSpin(animate) {
       <button id="rsCounty" ${S.respin.county ? '' : 'disabled'}>New county <b>${S.respin.county}</b></button>
       <button id="rsDecade" ${S.respin.decade ? '' : 'disabled'}>New decade <b>${S.respin.decade}</b></button>
     </div>`;
+  const choose = S.mode === 'daily' ? '' : `<button id="chooseBtn" class="choose">${S.choosing ? 'Close team picker' : 'Choose a team instead'}</button><div id="chooser"></div>`;
   el.setAttribute('style', jersey(sp.county));
   el.innerHTML = `
     <div class="card ${animate ? 'roll' : ''}">
       <span class="pickno">Pick ${Object.keys(S.picks).length + 1} of 15</span>
       <strong id="spinCounty">${esc(sp.county)}</strong>
       <span id="spinDecade">${sp.decade}s</span>
-    </div>${rs}`;
+    </div>${rs}${choose}`;
   if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const names = Object.keys(COLOURS), c = $('spinCounty'), d = $('spinDecade');
     let t = 0;
@@ -108,8 +109,32 @@ function renderSpin(animate) {
       if (++t > 9) { clearInterval(iv); c.textContent = sp.county; d.textContent = sp.decade + 's'; }
     }, 55);
   }
+  $('chooseBtn')?.addEventListener('click', () => { S.choosing = S.choosing ? null : { county: null }; render(false); });
   $('rsCounty')?.addEventListener('click', () => { S.respin.county--; newSpin(s => s.decade === S.spin.decade && s.county !== S.spin.county, 'county'); save(); render(true); });
   $('rsDecade')?.addEventListener('click', () => { S.respin.decade--; newSpin(s => s.county === S.spin.county && s.decade !== S.spin.decade, 'decade'); save(); render(true); });
+}
+
+// Team picker: choose a county, then a decade with a valid pool. Costs no re-spin.
+function renderChooser() {
+  const box = $('chooser'); if (!box) return;
+  if (!S.choosing) { box.innerHTML = ''; return; }
+  const open = openSlots();
+  const pools = [...D().pools.keys()].map(k => k.split('|')).map(([c, d]) => ({ c, d: +d, pool: D().pools.get(`${c}|${d}`) }))
+    .filter(x => x.pool.some(p => open.some(s => p.groups.includes(s.g))));
+  const counties = [...new Set(pools.map(x => x.c))].sort();
+  const cc = S.choosing.county;
+  if (!cc) {
+    box.innerHTML = `<p class="chq">Pick a county</p><div class="grid">${counties.map(c => `<button class="tc" data-c="${esc(c)}" style="${jersey(c)}"><i class="chip"></i>${esc(c)}</button>`).join('')}</div>`;
+    box.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { S.choosing = { county: b.dataset.c }; renderChooser(); }));
+  } else {
+    const decs = pools.filter(x => x.c === cc).map(x => x.d).sort((a, b) => a - b);
+    box.innerHTML = `<p class="chq"><button class="back" id="chBack">← Counties</button> ${esc(cc)}: pick a decade</p><div class="grid">${decs.map(d => `<button class="tc dec" data-d="${d}" style="${jersey(cc)}">${d}s</button>`).join('')}</div>`;
+    $('chBack').addEventListener('click', () => { S.choosing = { county: null }; renderChooser(); });
+    box.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+      S.spin = { county: cc, decade: +b.dataset.d, n: (S.spin?.n || 0) + 1 };
+      S.choosing = null; S.sel = null; save(); render(false);
+    }));
+  }
 }
 
 function slotTargets() {
@@ -212,7 +237,7 @@ function render(animate) {
   const v = !S ? 'start' : S.result ? 'result' : 'draft';
   for (const id of ['start', 'draft', 'result']) $(id).hidden = id !== v;
   renderStatus();
-  if (v === 'draft') { renderSpin(animate); renderPitch(); renderPool(); }
+  if (v === 'draft') { renderSpin(animate); renderChooser(); renderPitch(); renderPool(); }
   if (v === 'result') renderResult();
 }
 

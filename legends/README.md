@@ -11,6 +11,7 @@ Plain ES modules, no build step, phone first. Open `index.html` from any static 
 
 - A spin picks a county and decade that has at least 4 players and at least one who fits an open position.
 - Classic mode: ratings shown, one county re-spin and one decade re-spin per draft.
+- Choose a team: on any pick you can open the team picker, choose a county, then a decade with a valid pool. It doesn't use up a re-spin.
 - Blind mode: ratings hidden until the season ends; you judge on positions, years and honours.
 - Daily mode: everyone gets the same spins for the same picks that day, no re-spins, one scored run.
 - Players fit the positions they actually played. Some can cover a neighbouring position (corner-back and full-back, wing-back and centre-back, wing-forward and centre-forward, corner-forward and full-forward, and so on) for a cost of 4 rating points.
@@ -24,6 +25,10 @@ Plain ES modules, no build step, phone first. Open `index.html` from any static 
 - Ratings are estimates, not official. Each player gets a career score from honours: 4 per All Star or Cú Chulainn award, 2.5 per All-Ireland medal, 0.7 per provincial medal, 0.4 per league medal, 6 per Footballer/Hurler of the Year award, 10 per Team of the Century or Millennium place, 0.8 per All-Ireland final start. Players whose careers began before 1965 (when no All Stars existed) get an extra 1.5 per All-Ireland and 0.4 per provincial medal. The score maps to a 52 to 99 rating.
 - A player belongs to every decade in which he played at least two inter-county seasons, or won an honour.
 - Opponents are generic county teams with a set strength per round. The season is tuned so a strong greedy draft averages about 13 wins in football and 9 in hurling, and goes unbeaten under 10% of the time (`node tools/balance.mjs`).
+
+## UX review
+
+The layout was checked against the usability heuristics (visibility of status, match between the game and the GAA vocabulary, error prevention through disabled out-of-position slots, recognition over recall through the pitch and pool, and reversible picks through the re-spins), and against WCAG 2.1 contrast and target size (44px minimum). Next UX work to consider: a persuasive-UX pass on the Daily streak, and a short user test with three GAA fans before launch.
 
 ## Sources
 
