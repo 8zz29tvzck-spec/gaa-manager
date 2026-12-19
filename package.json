@@ -1,0 +1,1 @@
+{ "name": "gaa-manager", "private": true, "type": "module", "scripts": { "test": "node test/seasons.mjs && node test/replay.mjs" } }

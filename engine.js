@@ -1,0 +1,217 @@
+// Possession-by-possession Gaelic football match engine.
+// Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
+// inputs keyed by possession tick, so a match can be replayed exactly.
+import { CONFIG } from './config.js?v=20261219100838';
+import { rng } from './rng.js?v=20261219100838';
+import { ratingFor } from './gen.js?v=20261219100838';
+
+const M = CONFIG.match;
+export const TACTICS = {
+  style: { def: 'Defensive', bal: 'Balanced', att: 'Attacking' },
+  kickout: { short: 'Short', mixed: 'Mixed', long: 'Long' },
+  range: { low: 'Work it in', normal: 'Normal', high: 'Shoot from distance' },
+};
+export const defaultTactics = () => ({ style: 'bal', kickout: 'mixed', range: 'normal' });
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
+
+// side: { id, name, short, xi: [player], lines: [line per slot], bench: [player], tactics, home }
+export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [] }) {
+  const mk = (s, isHome) => ({
+    id: s.id, name: s.name, short: s.short, home: isHome && !neutral, auto: s.auto !== false,
+    tac: { ...defaultTactics(), ...(s.tactics || {}) },
+    on: s.xi.map((p, i) => ({ p, line: s.lines[i], from: 0 })),
+    bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0 },
+    cond: s.cond ?? 1,
+  });
+  const m = {
+    seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
+    t: 0, tick: 0, period: 1, periodEnd: M.half * 60 + 60 * 2, ball: 0, done: false,
+    s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null,
+  };
+  m.periodEnd = M.half * 60 + 60 * m.r.int(1, 4);
+  m.ball = m.r.chance(0.5) ? 0 : 1; // throw-in
+  for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id] = { g: 0, p: 0, two: 0, w: 0, min: 0, from: 0 };
+  return m;
+}
+
+export const minute = m => Math.floor(m.t / 60) + 1;
+export const scoreStr = sc => `${sc.g}-${String(sc.p).padStart(2, '0')}`;
+export const total = sc => sc.g * CONFIG.score.goal + sc.p;
+
+function energy(m, o) {
+  const mins = (m.t - o.from) / 60;
+  const rate = 0.0062 - o.p.a.stamina * 0.000042;
+  return clamp(1 - mins * rate, 0.55, 1);
+}
+function eff(m, sd, o, attr) {
+  const form = 1 + (o.p.form || 0) * 0.01;
+  return o.p.a[attr] * (0.78 + 0.22 * energy(m, o)) * sd.cond * form;
+}
+function onLine(sd, ...lines) { return sd.on.filter(o => lines.includes(o.line) && !sd.bin.some(b => b.id === o.p.id)); }
+
+// Team unit strengths from who is on the field now.
+function units(m, i) {
+  const sd = m.s[i];
+  const f = (lines, attrs) => avg(onLine(sd, ...lines).map(o => avg(attrs.map(a => eff(m, sd, o, a)))));
+  const short = 1 - 0.07 * sd.bin.length; // a man down in the sin bin
+  const homeB = sd.home ? 1.5 : 0;
+  return {
+    att: (f(['HF', 'FF'], ['kick', 'pass', 'vision', 'pace']) * 0.75 + f(['MF'], ['pass', 'kick']) * 0.25 + homeB) * short,
+    def: (f(['FB', 'HB'], ['tackle', 'mark', 'pace', 'strength']) * 0.85 + f(['GK'], ['keep']) * 0.15 + homeB) * short,
+    mid: (f(['MF'], ['catch', 'strength', 'stamina']) * 0.8 + f(['GK'], ['pass']) * 0.2 + homeB) * short,
+    keep: f(['GK'], ['keep']),
+  };
+}
+
+function pickShooter(m, sd, kind) {
+  const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id));
+  const lw = { FF: 5, HF: 3.4, MF: 1.4, HB: 0.8, FB: 0.25 };
+  const attr = kind === 'two' ? 'range' : 'kick';
+  return m.r.weighted(pool.map(o => [o, (lw[o.line] || 0.2) * Math.pow(o.p.a[attr] / 60, kind === 'two' ? 3 : 2) * (kind === 'goal' && o.line === 'FF' ? 1.6 : 1)]));
+}
+function freeTaker(sd) {
+  const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id));
+  return pool.reduce((b, o) => (o.p.a.free > b.p.a.free ? o : b), pool[0]);
+}
+
+function log(m, side, type, extra = {}) { m.ev.push({ t: m.t, min: minute(m), side, type, ...extra }); }
+
+function applyInput(m, inp) {
+  const sd = m.s[inp.side];
+  if (inp.kind === 'tac') sd.tac = { ...sd.tac, ...inp.tac };
+  else if (inp.kind === 'sub') doSub(m, inp.side, inp.out, inp.in);
+  else if (inp.kind === 'auto') sd.auto = inp.on;
+}
+
+export function doSub(m, side, outId, inId) {
+  const sd = m.s[side];
+  if (sd.subs >= m.subsMax + (m.et ? 2 : 0)) return false;
+  const oi = sd.on.findIndex(o => o.p.id === outId), bi = sd.bench.findIndex(p => p.id === inId);
+  if (oi < 0 || bi < 0 || sd.bin.some(b => b.id === outId)) return false;
+  const out = sd.on[oi], inp = sd.bench[bi];
+  m.ps[out.p.id].min += (m.t - out.from) / 60;
+  sd.on[oi] = { p: inp, line: out.line, from: m.t };
+  sd.bench.splice(bi, 1); sd.subs++;
+  m.ps[inp.id] = m.ps[inp.id] || { g: 0, p: 0, two: 0, w: 0, min: 0, from: m.t };
+  log(m, side, 'sub', { pid: inp.id, out: out.p.id, name: inp.n, outName: out.p.n });
+  return true;
+}
+
+// The assistant (or the AI) makes changes from the 45th minute: tiring players off for fresher legs.
+function autoSubs(m, side) {
+  const sd = m.s[side];
+  if (!sd.auto || m.t < 45 * 60 || sd.subs >= m.subsMax || !sd.bench.length) return;
+  if (m.r.next() > 0.08) return;
+  let worst = null, wv = 99;
+  for (const o of sd.on) {
+    if (o.line === 'GK' || sd.bin.some(b => b.id === o.p.id)) continue;
+    const v = ratingFor(o.p, o.line) * (0.78 + 0.22 * energy(m, o));
+    if (v < wv) { wv = v; worst = o; }
+  }
+  if (!worst) return;
+  const cand = sd.bench.filter(p => p.line !== 'GK' && !p.inj).map(p => [p, ratingFor(p, worst.line) - (p.line === worst.line ? 0 : 5)]).sort((a, b) => b[1] - a[1])[0];
+  if (cand && cand[1] >= wv - 2) {
+    const inp = { tick: m.tick, side, kind: 'sub', out: worst.p.id, in: cand[0].id, ai: true };
+    m.inputs.push(inp); doSub(m, side, inp.out, inp.in);
+  }
+}
+
+// One possession.
+export function step(m) {
+  if (m.done) return;
+  for (const inp of m.inputs) if (inp.tick === m.tick && !inp.ai) applyInput(m, inp);
+  m.tick++;
+  const r = m.r, a = m.ball, d = 1 - a, A = m.s[a], D = m.s[d];
+  const ua = units(m, a), ud = units(m, d);
+  A.sc.poss++;
+  const q = (ua.att - ud.def) / 10;
+  const st = { def: -0.09, bal: 0, att: 0.08 }, stD = { def: -0.11, bal: 0, att: 0.06 };
+  const rangeMul = { low: 0.5, normal: 1, high: 1.7 }[A.tac.range];
+  const shotP = clamp(M.shotRate * (1 + q * 0.35 + st[A.tac.style] + stD[D.tac.style]), 0.25, 0.85);
+  m.t += r.int(...M.secs);
+  // sin-bin returns
+  for (const sd of m.s) sd.bin = sd.bin.filter(b => { if (m.t >= b.until) { log(m, m.s.indexOf(sd), 'back', { pid: b.id, name: b.name }); return false; } return true; });
+
+  let next = d, kickout = false;
+  if (r.chance(M.blackCard)) {
+    const pool = D.on.filter(o => (o.line === 'FB' || o.line === 'HB' || o.line === 'MF') && !D.bin.some(b => b.id === o.p.id));
+    if (pool.length) { const o = r.pick(pool); D.bin.push({ id: o.p.id, name: o.p.n, until: m.t + 600 }); log(m, d, 'black', { pid: o.p.id, name: o.p.n }); }
+  }
+  if (r.chance(shotP)) {
+    A.sc.sh++;
+    if (r.chance(M.freeShare)) {
+      const o = freeTaker(A); const far = r.chance(0.24);
+      const conv = clamp((far ? M.conv.freeTwo : M.conv.free) * (0.6 + 0.4 * (far ? (o.p.a.free + o.p.a.range) / 2 : o.p.a.free) / 75), 0.15, 0.95);
+      A.sc.fr++;
+      if (r.chance(conv)) { const pts = far ? 2 : 1; A.sc.p += pts; if (far) A.sc.two++; m.ps[o.p.id].p += pts; if (far) m.ps[o.p.id].two++; log(m, a, far ? 'free2' : 'free', { pid: o.p.id, name: o.p.n }); }
+      else { A.sc.w++; m.ps[o.p.id].w++; log(m, a, 'freewide', { pid: o.p.id, name: o.p.n, far }); }
+      kickout = true;
+    } else {
+      const goalP = M.goalTry * (1 + q * 0.4) * (A.tac.style === 'att' ? 1.25 : A.tac.style === 'def' ? 0.85 : 1);
+      const kind = r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul) ? 'two' : 'point';
+      const o = pickShooter(m, A, kind);
+      let conv;
+      if (kind === 'goal') conv = M.conv.goal * (0.7 + 0.3 * o.p.a.kick / 70) * (1.25 - 0.25 * ud.keep / 70);
+      else if (kind === 'two') conv = M.conv.two * (0.55 + 0.45 * o.p.a.range / 72) * (A.tac.range === 'high' ? 0.92 : 1);
+      else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72);
+      conv = clamp(conv * (1 + q * 0.12), 0.08, 0.92);
+      if (r.chance(conv)) {
+        if (kind === 'goal') { A.sc.g++; m.ps[o.p.id].g++; }
+        else { const pts = kind === 'two' ? 2 : 1; A.sc.p += pts; m.ps[o.p.id].p += pts; if (kind === 'two') { A.sc.two++; m.ps[o.p.id].two++; } }
+        log(m, a, kind, { pid: o.p.id, name: o.p.n });
+        kickout = true;
+      } else {
+        A.sc.w++; m.ps[o.p.id].w++;
+        if (kind === 'goal' && r.chance(0.55)) { log(m, a, 'save', { pid: o.p.id, name: o.p.n }); next = r.chance(0.3) ? a : d; }
+        else { log(m, a, kind === 'two' ? 'wide2' : 'wide', { pid: o.p.id, name: o.p.n }); kickout = true; }
+      }
+    }
+  } else if (r.chance(0.04)) log(m, a, 'turnover', {});
+
+  if (kickout) {
+    // The defending side kicks out. Short kick-outs are usually kept; long ones are a contest in the middle.
+    const ko = D.tac.kickout; const midEdge = (units(m, d).mid - units(m, a).mid) / 10;
+    const keep = ko === 'short' ? 0.8 + midEdge * 0.03 : ko === 'long' ? 0.5 + midEdge * 0.14 : 0.64 + midEdge * 0.08;
+    next = r.chance(clamp(keep, 0.25, 0.92)) ? d : a;
+    // A press after a short kick-out costs the kicking side ground; a long one won gives a better attack.
+  }
+  m.ball = next;
+  for (const sd of [0, 1]) autoSubs(m, sd);
+
+  if (m.t >= m.periodEnd) endPeriod(m);
+}
+
+function endPeriod(m) {
+  const [h, a] = m.s.map(s => total(s.sc));
+  const fullLen = M.half * 60;
+  if (m.period === 1) { log(m, -1, 'ht'); m.period = 2; m.t = fullLen; m.periodEnd = fullLen * 2 + 60 * m.r.int(2, 6); m.ball = m.r.chance(0.5) ? 0 : 1; return; }
+  if (m.period === 2 && m.ko && h === a) { log(m, -1, 'et'); m.et = true; m.period = 3; m.t = fullLen * 2; m.periodEnd = m.t + M.extra * 60 + 60; return; }
+  if (m.period === 3) { m.period = 4; m.t = m.periodEnd; m.periodEnd = m.t + M.extra * 60 + 60; log(m, -1, 'eth'); return; }
+  if (m.period === 4 && h === a) {
+    // Penalty shoot-out, five each then sudden death. Weighted by finishing against goalkeeping.
+    const pk = i => { const sd = m.s[i], kp = units(m, 1 - i).keep; const best = sd.on.map(o => o.p.a.kick).sort((x, y) => y - x).slice(0, 5); return avg(best) - kp * 0.4; };
+    const pa = clamp(0.75 + (pk(0) - pk(1)) * 0.004, 0.6, 0.9);
+    let x = 0, y = 0;
+    for (let k = 0; k < 5; k++) { if (m.r.chance(pa)) x++; if (m.r.chance(1.5 - pa)) y++; }
+    while (x === y) { const s1 = m.r.chance(pa), s2 = m.r.chance(1.5 - pa); x += s1; y += s2; }
+    m.pens = [x, y]; log(m, x > y ? 0 : 1, 'pens', { pens: [x, y] });
+  }
+  for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id].min += (m.t - o.from) / 60;
+  m.done = true; log(m, -1, 'ft');
+}
+
+export function runTo(m, tSec = Infinity) { while (!m.done && m.t < tSec) step(m); return m; }
+
+// The record kept on the fixture after the match.
+export function summary(m) {
+  const [H, A] = m.s;
+  const th = total(H.sc), ta = total(A.sc);
+  let w = th > ta ? H.id : ta > th ? A.id : null;
+  if (!w && m.pens) w = m.pens[0] > m.pens[1] ? H.id : A.id;
+  return {
+    h: { g: H.sc.g, p: H.sc.p, two: H.sc.two, w: H.sc.w, sh: H.sc.sh, poss: H.sc.poss }, a: { g: A.sc.g, p: A.sc.p, two: A.sc.two, w: A.sc.w, sh: A.sc.sh, poss: A.sc.poss },
+    win: w, et: m.et, pens: m.pens, ps: m.ps, seed: m.seed, inputs: m.inputs.filter(i => !i.ai),
+  };
+}

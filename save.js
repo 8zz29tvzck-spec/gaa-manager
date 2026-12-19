@@ -1,0 +1,46 @@
+// Saving W: local storage, plus an export code that can be pasted into another browser.
+import { CONFIG } from './config.js?v=20261219100838';
+import { resetIds } from './gen.js?v=20261219100838';
+
+const KEY = 'gaam.save';
+
+export function pack(W) { return JSON.stringify(W); }
+export function unpack(s) {
+  const W = JSON.parse(s);
+  if (!W || !W.teams || !W.players) throw new Error('Not a GAA Manager save');
+  migrate(W);
+  resetIds(W.pid || 1);
+  return W;
+}
+// Older saves are brought up to date here, keyed by the e version field.
+function migrate(W) {
+  W.e = W.e || 1;
+  if (W.auto === undefined) W.auto = true;
+  W.e = CONFIG.version;
+}
+
+export function saveLocal(W) { try { localStorage.setItem(KEY, pack(W)); return true; } catch { return false; } }
+export function loadLocal() { try { const s = localStorage.getItem(KEY); return s ? unpack(s) : null; } catch { return null; } }
+export function clearLocal() { try { localStorage.removeItem(KEY); } catch {} }
+
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// Gzip export string where the browser supports it ("gz:" prefix), plain base64 otherwise.
+export async function exportCode(W) {
+  const data = new TextEncoder().encode(pack(W));
+  if (typeof CompressionStream !== 'undefined') {
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    return 'gz:' + b64(new Uint8Array(out));
+  }
+  return 'js:' + b64(data);
+}
+export async function importCode(code) {
+  code = code.trim();
+  if (code.startsWith('gz:')) {
+    const buf = await new Response(new Blob([unb64(code.slice(3))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    return unpack(new TextDecoder().decode(buf));
+  }
+  if (code.startsWith('js:')) return unpack(new TextDecoder().decode(unb64(code.slice(3))));
+  return unpack(code);
+}
