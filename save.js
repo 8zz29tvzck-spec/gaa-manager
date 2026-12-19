@@ -1,6 +1,7 @@
 // Saving W: local storage, plus an export code that can be pasted into another browser.
-import { CONFIG } from './config.js?v=20261219102030';
-import { resetIds } from './gen.js?v=20261219102030';
+import { CONFIG, applySport } from './config.js?v=20261219105302';
+import { PANELS } from './data/panels.js?v=20261219105302';
+import { resetIds } from './gen.js?v=20261219105302';
 
 const KEY = 'gaam.save';
 
@@ -18,6 +19,12 @@ function migrate(W) {
   if (W.auto === undefined) W.auto = true;
   // Stage a saves have only generated players.
   if (W.e < 2) for (const id in W.players) if (!W.players[id].real) W.players[id].gen = true;
+  // Stage b saves are football; give their real players the clubs found in the stage c check.
+  if (W.e < 3) {
+    W.sport = 'football';
+    for (const id in W.players) { const p = W.players[id]; const c = p.real && PANELS[p.cty]?.clubs?.[p.n]; if (c) p.club = c; }
+  }
+  applySport(W.sport);
   W.e = CONFIG.version;
 }
 

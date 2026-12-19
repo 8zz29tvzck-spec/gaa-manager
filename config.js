@@ -2,9 +2,9 @@
 // Real-world facts used below were checked online in December 2026; sources are listed in the README.
 
 export const CONFIG = {
-  version: 2,           // save format version (W.e); 2 = real panels (players carry real or gen)
+  version: 3,           // save format version (W.e); 2 = real panels, 3 = clubs, position source and a sport field
   startYear: 2027,
-  sport: 'football',    // stage a covers Gaelic football; hurling follows in a later stage
+  sport: 'football',    // set per save by applySport(): 'football' or 'hurling'
 
   squad: { size: 34, min: 30, starters: 15 },
   // 2027 league trials six substitutes (Central Council, Nov 2026); championship stays at five.
@@ -30,12 +30,15 @@ export const CONFIG = {
     goalTry: 0.125,     // share of shots from play that go for goal
     twoTry: 0.2,      // share of shots from play taken from outside the arc
     conv: { point: 0.66, two: 0.40, goal: 0.36, free: 0.80, freeTwo: 0.50 },
+    farFree: 0.24,     // share of frees taken from outside the arc
+    farPts: 2,         // what a far free is worth (two points in football)
     blackCard: 0.012,  // per possession; a black card is ten minutes in the sin bin
     repSwing: 0.0,
   },
 
   // Shared calendar. Week 1 is the weekend of Saturday 23 January 2027 (league round 1, confirmed fixtures).
-  // Later weeks follow the 2026 master fixture pattern moved to 2027; they are estimates until the GAA publishes 2027 dates.
+  // Weeks match the GAA 2027 master fixtures schedule (Hogan Stand, Dec 2026): league finals 27-28 Mar, SFC R1 22-23 May,
+  // R2 12-13 Jun, R3 19-20 Jun, QF 26-27 Jun, SF 10-11 Jul, final 25 Jul, Tailteann final 10 Jul.
   calendar: {
     start: [2027, 0, 23],
     league: [1, 2, 3, 5, 6, 8, 9],   // seven rounds
@@ -55,7 +58,39 @@ export const COMP = {
 };
 export const PROVINCES = ['Munster', 'Leinster', 'Ulster', 'Connacht'];
 
+// Hurling replaces these parts of CONFIG, COMP and PROVINCES when a hurling save is loaded.
+// Scoring: goal 3, point 1; no two-pointer in hurling (the hurling advisory group recommended no experimental rules for 2027,
+// Irish Times, 16 Nov 2026). Subs: five. Calendar from the GAA 2027 master fixtures (Hogan Stand, Dec 2026):
+// league rounds 24 Jan to 7 Mar, 1A/1B finals 3-4 Apr; Joe McDonagh R1 10-11 Apr to final 6 Jun with a semi-final on 22-23 May;
+// Munster and Leinster round robins 17-18 Apr to 22-23 May, finals 5-6 Jun; All-Ireland QF 19-20 Jun, SF 3-4 Jul, final 18 Jul.
+const SPORTS = {
+  football: { comp: { ...COMP }, provinces: PROVINCES.slice() },
+  hurling: {
+    subs: { league: 5, champ: 5 },
+    score: { goal: 3, point: 1, two: 1 },
+    match: { secs: [22, 52], qScale: 0.4, shotRate: 0.66, freeShare: 0.30, goalTry: 0.105, twoTry: 0, farFree: 0.3, farPts: 1,
+      conv: { point: 0.6, two: 0.6, goal: 0.40, free: 0.88, freeTwo: 0.62 }, blackCard: 0.003 },
+    calendar: { league: [1, 2, 3, 4, 5, 6, 7], leagueFinal: 11, prov: [13, 14, 16, 17, 18], provFinal: 20,
+      jmd: [12, 13, 14, 16, 17], jmdSF: 18, jmdF: 20, shc: { QF: 22, SF: 24, F: 26 } },
+    comp: { NFL: 'Allianz Hurling League', PROV: 'Provincial', SFC: 'All-Ireland SHC', TC: 'Joe McDonagh Cup' },
+    provinces: ['Munster', 'Leinster'],
+  },
+};
+const BASE = JSON.parse(JSON.stringify({ subs: CONFIG.subs, score: CONFIG.score, match: CONFIG.match, calendar: CONFIG.calendar }));
+export function applySport(sport = 'football') {
+  const S = SPORTS[sport] || SPORTS.football;
+  CONFIG.sport = SPORTS[sport] ? sport : 'football';
+  for (const k of ['subs', 'score', 'match', 'calendar']) {
+    const merged = { ...JSON.parse(JSON.stringify(BASE[k])), ...(S[k] || {}) };
+    for (const key of Object.keys(CONFIG[k])) delete CONFIG[k][key];
+    Object.assign(CONFIG[k], merged);
+  }
+  for (const key of Object.keys(COMP)) delete COMP[key];
+  Object.assign(COMP, SPORTS.football.comp, S.comp || {});
+  PROVINCES.length = 0; PROVINCES.push(...(S.provinces || SPORTS.football.provinces));
+}
+
 export const STAGE = {
-  R1: 'Round 1', R2: 'Round 2', R3: 'Round 3', R2A: 'Round 2A', R2B: 'Round 2B', PQ: 'Preliminary quarter-final',
+  R1: 'Round 1', R2: 'Round 2', R3: 'Round 3', R4: 'Round 4', R5: 'Round 5', R6: 'Round 6', R7: 'Round 7', R2A: 'Round 2A', R2B: 'Round 2B', PQ: 'Preliminary quarter-final',
   QF: 'Quarter-final', SF: 'Semi-final', F: 'Final', PR: 'Preliminary round',
 };

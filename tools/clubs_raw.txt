@@ -1,0 +1,127 @@
+# Clubs and second-source checks for football panels. Format: ID|name as in panels_raw.txt|club|source
+# Kerry: Irish News "Inside Kerry's All-Ireland final squad" (Jul 2026)
+KER|Shane Murphy|Dr Crokes|Irish News final squad guide
+KER|Paul Murphy|Rathmore|Irish News final squad guide
+KER|Jason Foley|Ballydonoghue|Irish News final squad guide
+KER|Dylan Casey|Austin Stacks|Irish News final squad guide
+KER|Graham O'Sullivan|Dromid Pearses|Irish News final squad guide
+KER|Mike Breen|Beaufort|Irish News final squad guide
+KER|Gavin White|Dr Crokes|Irish News final squad guide
+KER|Mark O'Shea|Dr Crokes|Irish News final squad guide
+KER|Seán O'Brien|Beaufort|Irish News final squad guide
+KER|Joe O'Connor|Austin Stacks|Irish News final squad guide
+KER|Paudie Clifford|Fossa|Irish News final squad guide
+KER|Diarmuid O'Connor|Na Gaeil|Irish News final squad guide
+KER|David Clifford|Fossa|Irish News final squad guide
+KER|Paul Geaney|Daingean Uí Chúis|Irish News final squad guide
+KER|Dylan Geaney|Daingean Uí Chúis|Irish News final squad guide
+KER|Shane Ryan|Rathmore|Irish News final squad guide
+KER|Evan Looney|Dr Crokes|Irish News final squad guide
+KER|Tony Brosnan|Dr Crokes|Irish News final squad guide
+KER|Keith Evans|Keel|Irish News final squad guide
+KER|Seán O'Shea|Kenmare|Irish News final squad guide
+KER|Brian Ó Beaglaoich|An Ghaeltacht|Irish News final squad guide
+KER|Micheál Burns|Dr Crokes|Irish News final squad guide
+KER|Tom O'Sullivan|Daingean Uí Chúis|Irish News final squad guide
+KER|Tomás Kennedy|Kerins O'Rahillys|Irish News final squad guide
+KER|Killian Spillane|Templenoe|Irish News final squad guide
+KER|Cillian Trant|St Senan's|Irish News final squad guide
+# Mayo: Mayo GAA team news v Kerry (Jul 2026)
+MAY|Jack Livingstone|Breaffy|Mayo GAA team news
+MAY|Jack Coyne|Ballyhaunis|Mayo GAA team news
+MAY|Donnacha McHugh|Castlebar Mitchels|Mayo GAA team news
+MAY|Eoin McGreal|Garrymore|Mayo GAA team news
+MAY|Sam Callinan|Ballina Stephenites|Mayo GAA team news
+MAY|David McBrien|Ballaghaderreen|Mayo GAA team news
+MAY|Enda Hession|Garrymore|Mayo GAA team news
+MAY|Bob Tuohy|Castlebar Mitchels|Mayo GAA team news
+MAY|Jack Carney|Kilmeena|Mayo GAA team news
+MAY|Stephen Coen|Hollymount/Carramore|Mayo GAA team news
+MAY|Conor Loftus|Crossmolina Deel Rovers|Mayo GAA team news
+MAY|Jordan Flynn|Crossmolina Deel Rovers|Mayo GAA team news
+MAY|Darragh Beirne|Claremorris|Mayo GAA team news
+MAY|Ryan O'Donoghue|Belmullet|Mayo GAA team news
+MAY|Kobe McDonald|Crossmolina Deel Rovers|Mayo GAA team news
+MAY|Rob Hennelly|Raheny|Mayo GAA team news
+MAY|Fenton Kelly|Moy Davitts|Mayo GAA team news
+MAY|Paddy Durcan|Castlebar Mitchels|Mayo GAA team news
+MAY|Rory Brickenden|Westport|Mayo GAA team news
+MAY|Conal Dawson|Westport|Mayo GAA team news
+MAY|Aidan O'Shea|Breaffy|Mayo GAA team news
+MAY|Matthew Ruane|Breaffy|Mayo GAA team news
+MAY|Paul Towey|Charlestown Sarsfields|Mayo GAA team news
+MAY|Diarmuid O'Connor|Ballintubber|Mayo GAA team news
+MAY|Tommy Conroy|The Neale|Mayo GAA team news
+MAY|Cian McHale|Moy Davitts|Mayo GAA team news
+# Dublin: Dublin GAA team news v Galway (Jun 2026)
+DUB|Evan Comerford|Ballymun Kickhams|Dublin GAA team news
+DUB|Seán MacMahon|Raheny|Dublin GAA team news
+DUB|Eoin Kennedy|Cuala|Dublin GAA team news
+DUB|David Byrne|Naomh Ólaf|Dublin GAA team news
+DUB|Lee Gannon|Whitehall Colmcille|Dublin GAA team news
+DUB|Theo Clancy|Kilmacud Crokes|Dublin GAA team news
+DUB|Charlie McMorrow|Cuala|Dublin GAA team news
+DUB|Peadar Ó Cofaigh Byrne|Cuala|Dublin GAA team news
+DUB|Brian Howard|Raheny|Dublin GAA team news
+DUB|Colm Basquel|Ballyboden St Enda's|Dublin GAA team news
+DUB|Con O'Callaghan|Cuala|Dublin GAA team news
+DUB|Niall Scully|Templeogue Synge Street|Dublin GAA team news
+DUB|Paddy Small|Ballymun Kickhams|Dublin GAA team news
+DUB|Cormac Costello|Whitehall Colmcille|Dublin GAA team news
+DUB|Hugh O'Sullivan|Ballyboden St Enda's|Dublin GAA team news
+DUB|Tom Lahiff|St Jude's|Dublin GAA team news
+DUB|Liam Smith|Ballinteer St John's|Dublin GAA team news
+DUB|Greg McEneaney|Skerries Harps|Dublin GAA team news
+DUB|Cian Murphy|Thomas Davis|Dublin GAA team news
+DUB|Seán Guiden|St Sylvester's|Dublin GAA team news
+DUB|Josh Bannon|St Sylvester's|Dublin GAA team news
+DUB|Ross McGarry|Ballyboden St Enda's|Dublin GAA team news
+DUB|Alex Gavin|Ballyboden St Enda's|Dublin GAA team news
+DUB|Seán Bugler|St Oliver Plunkett's/Eoghan Ruadh|Dublin GAA team news
+DUB|Tim Deering|Skerries Harps|Dublin GAA team news
+# Cork: Southern Star team news v Mayo, 26 Jun 2026 (matches Irish Examiner list; full names and clubs)
+COR|Patrick Doyle|Knocknagree|Southern Star 26 Jun 2026
+COR|Maurice Shanley|Clonakilty|Southern Star 26 Jun 2026
+COR|Daniel O'Mahony|Knocknagree|Southern Star 26 Jun 2026
+COR|Seán Meehan|Kiskeam|Southern Star 26 Jun 2026
+COR|Brian O'Driscoll|Carrigaline|Southern Star 26 Jun 2026
+COR|Tommy Walsh|Kanturk|Southern Star 26 Jun 2026
+COR|Luke Fahy|Ballincollig|Southern Star 26 Jun 2026
+COR|Ian Maguire|St Finbarr's|Southern Star 26 Jun 2026
+COR|Colm O'Callaghan|Éire Óg|Southern Star 26 Jun 2026
+COR|Paul Walsh|Kanturk|Southern Star 26 Jun 2026
+COR|Dara Sheedy|Bantry Blues|Southern Star 26 Jun 2026
+COR|Seán McDonnell|Mallow|Southern Star 26 Jun 2026
+COR|Mark Cronin|Nemo Rangers|Southern Star 26 Jun 2026
+COR|Chris Óg Jones|Uibh Laoire|Southern Star 26 Jun 2026
+COR|Steven Sherlock|St Finbarr's|Southern Star 26 Jun 2026
+COR|Micheál Aodh Martin|Nemo Rangers|Southern Star 26 Jun 2026
+COR|Jacob O'Driscoll|Valley Rovers|Southern Star 26 Jun 2026
+COR|Seán Brady|Ballygarvan|Southern Star 26 Jun 2026
+COR|Rory Maguire|Castlehaven|Southern Star 26 Jun 2026
+COR|Seán Walsh|Mitchelstown|Southern Star 26 Jun 2026
+COR|David Buckley|Newcestown|Southern Star 26 Jun 2026
+COR|Conor Cahalane|Castlehaven|Southern Star 26 Jun 2026
+COR|Eoghan McSweeney|Knocknagree|Southern Star 26 Jun 2026
+COR|Ruairi Deane|Bantry Blues|Southern Star 26 Jun 2026
+COR|Conor Corbett|Clyda Rovers|Southern Star 26 Jun 2026
+COR|Brian Hurley|Castlehaven|Southern Star 26 Jun 2026
+# Mayo second source: Mayo GAA team news v Cork, Jun 2026 (same clubs for all repeat names)
+MAY|Diarmuid Duffy|Ballinrobe|Mayo GAA team news v Cork
+MAY|John MacMonagle|Castlebar Mitchels|Mayo GAA team news v Cork
+MAY|Fergal Boland|Aghamore|Mayo GAA team news v Cork
+# Mayo third source: Irish News "Inside Mayo's All-Ireland final squad" (Jul 2026); clubs agree with Mayo GAA lists
+MAY|Hugh O'Loughlin|Kilmaine|Irish News final squad guide
+MAY|Cillian O'Connor|Ballintubber|Irish News final squad guide
+MAY|James Carr|Ardagh|Irish News final squad guide
+MAY|Darren McHale|Knockmore|Irish News final squad guide
+MAY|Sean Morahan|Castlebar Mitchels|Irish News final squad guide
+MAY|Frank Irwin|Ballina Stephenites|Irish News final squad guide
+MAY|Kuba Callaghan|Ballaghaderreen|Irish News final squad guide
+MAY|Liam Golden|Ballina Stephenites|Irish News final squad guide
+MAY|Seamus Howard|Belmullet|Irish News final squad guide
+MAY|Tom Lydon|The Neale|Irish News final squad guide
+MAY|Colm Lynch|Parke/Keelogues/Crimlin|Irish News final squad guide
+MAY|Dylan Thornton|Ballina Stephenites|Irish News final squad guide
+# Dublin second source: Dublin GAA team news v Cavan, R2B, Jun 2026 (same clubs for every repeat name)
+DUB|Nathan Doran|Clontarf|Dublin GAA team news v Cavan

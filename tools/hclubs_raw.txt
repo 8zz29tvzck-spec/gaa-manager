@@ -1,0 +1,128 @@
+# Hurling clubs. Format: ID|name|club|source
+DUB|Eddie Gibbons|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|Conor McHugh|Na Fianna|Dublin GAA team news v Clare, Jun 2026
+DUB|Paddy Smyth|Clontarf|Dublin GAA team news v Clare, Jun 2026
+DUB|Eoghan O'Donnell|Whitehall Colmcille|Dublin GAA team news v Clare, Jun 2026
+DUB|Chris Crummey|Lucan Sarsfields|Dublin GAA team news v Clare, Jun 2026
+DUB|Paddy Doyle|Naomh Barróg|Dublin GAA team news v Clare, Jun 2026
+DUB|Conor Burke|St Vincent's|Dublin GAA team news v Clare, Jun 2026
+DUB|Brian Hayes|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|Conor Donohoe|Erin's Isle|Dublin GAA team news v Clare, Jun 2026
+DUB|Fergal Whitely|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|Donal Burke|Na Fianna|Dublin GAA team news v Clare, Jun 2026
+DUB|Séan Currie|Na Fianna|Dublin GAA team news v Clare, Jun 2026
+DUB|Ronan Hayes|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|John Hetherton|St Vincent's|Dublin GAA team news v Clare, Jun 2026
+DUB|Conal Ó Riain|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|Sean Brennan|Cuala|Dublin GAA team news v Clare, Jun 2026
+DUB|David Lucey|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|Darragh Power|Fingallians|Dublin GAA team news v Clare, Jun 2026
+DUB|Conor Groarke|Cuala|Dublin GAA team news v Clare, Jun 2026
+DUB|Liam Rushe|Na Fianna|Dublin GAA team news v Clare, Jun 2026
+DUB|John Bellew|Lucan Sarsfields|Dublin GAA team news v Clare, Jun 2026
+DUB|Diarmaid Ó Dúlaing|Commercials|Dublin GAA team news v Clare, Jun 2026
+DUB|Cian O'Sullivan|St Brigid's|Dublin GAA team news v Clare, Jun 2026
+DUB|Andrew Dunphy|St Brigid's|Dublin GAA team news v Clare, Jun 2026
+DUB|Cian Ó Cathasaigh|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+DUB|Brendan Kenny|Kilmacud Crokes|Dublin GAA team news v Clare, Jun 2026
+COR|Patrick Collins|Ballinhassig|Echo team news, 3 Jul 2026
+COR|Niall O'Leary|Castlelyons|Echo team news, 3 Jul 2026
+COR|Damien Cahalane|St Finbarr's|Echo team news, 3 Jul 2026
+COR|Seán O'Donoghue|Inniscarra|Echo team news, 3 Jul 2026
+COR|Eoin Downey|Glen Rovers|Echo team news, 3 Jul 2026
+COR|Robert Downey|Glen Rovers|Echo team news, 3 Jul 2026
+COR|Mark Coleman|Blarney|Echo team news, 3 Jul 2026
+COR|Tim O'Mahony|Newtownshandrum|Echo team news, 3 Jul 2026
+COR|Tommy O'Connell|Midleton|Echo team news, 3 Jul 2026
+COR|Darragh Fitzgibbon|Charleville|Echo team news, 3 Jul 2026
+COR|Shane Barrett|Blarney|Echo team news, 3 Jul 2026
+COR|Diarmuid Healy|Lisgoold|Echo team news, 3 Jul 2026
+COR|Alan Walsh|Kanturk|Echo team news, 3 Jul 2026
+COR|Alan Connolly|Blackrock|Echo team news, 3 Jul 2026
+COR|Brian Hayes|St Finbarr's|Echo team news, 3 Jul 2026
+COR|Paudie O'Sullivan|Fr O'Neill's|Echo team news, 3 Jul 2026
+COR|Ger Millerick|Fr O'Neill's|Echo team news, 3 Jul 2026
+COR|Eoin Roche|Bride Rovers|Echo team news, 3 Jul 2026
+COR|Cormac O'Brien|Newtownshandrum|Echo team news, 3 Jul 2026
+COR|Brian Roche|Bride Rovers|Echo team news, 3 Jul 2026
+COR|Hugh O'Connor|Newmarket|Echo team news, 3 Jul 2026
+COR|Robbie O'Flynn|Erin's Own|Echo team news, 3 Jul 2026
+COR|Shane Kingston|Douglas|Echo team news, 3 Jul 2026
+COR|Séamus Harnedy|St Ita's|Echo team news, 3 Jul 2026
+COR|William Buckley|St Finbarr's|Echo team news, 3 Jul 2026
+COR|Barry Walsh|Killeagh|Echo team news, 3 Jul 2026
+WMH|Johnny Bermingham|Castletown Geoghegan|Westmeath GAA 2026 panel
+WMH|Peter Clarke|Castletown Geoghegan|Westmeath GAA 2026 panel
+WMH|Sean Jackson|Castletown Geoghegan|Westmeath GAA 2026 panel
+WMH|Naoise McKenna|Castletown Geoghegan|Westmeath GAA 2026 panel
+WMH|Peter Murphy|Castletown Geoghegan|Westmeath GAA 2026 panel
+WMH|David O'Reilly|Castletown Geoghegan|Westmeath GAA 2026 panel
+WMH|Eoin Aughey|Turin|Westmeath GAA 2026 panel
+WMH|Darragh Smith|Turin|Westmeath GAA 2026 panel
+WMH|Conor Shaw|Brownstown|Westmeath GAA 2026 panel
+WMH|Conor McKeogh|Raharney|Westmeath GAA 2026 panel
+WMH|Rory Keyes|Raharney|Westmeath GAA 2026 panel
+WMH|Killian Doyle|Raharney|Westmeath GAA 2026 panel
+WMH|Eamonn Cunneen|Raharney|Westmeath GAA 2026 panel
+WMH|Eoin Keyes|Raharney|Westmeath GAA 2026 panel
+WMH|Calum McKeogh|Raharney|Westmeath GAA 2026 panel
+WMH|Brian McCabe|Fr Daltons|Westmeath GAA 2026 panel
+WMH|Jack Kearney|Fr Daltons|Westmeath GAA 2026 panel
+WMH|David Williams|Lough Lene Gaels|Westmeath GAA 2026 panel
+WMH|Shane Williams|Lough Lene Gaels|Westmeath GAA 2026 panel
+WMH|Kevin Regan|Cullion|Westmeath GAA 2026 panel
+WMH|Jack Gillen|Cullion|Westmeath GAA 2026 panel
+WMH|Conor Regan|Cullion|Westmeath GAA 2026 panel
+WMH|Marc Cunningham|Ringtown|Westmeath GAA 2026 panel
+WMH|Charles Flynn|Ringtown|Westmeath GAA 2026 panel
+WMH|Darragh McCormack|Castlepollard|Westmeath GAA 2026 panel
+WMH|Chris Daly|St Brigid's|Westmeath GAA 2026 panel
+WMH|Cian McCarthy|Southern Gaels|Westmeath GAA 2026 panel
+WMH|Jonathon Keogh|Southern Gaels|Westmeath GAA 2026 panel
+WMH|Sean Dowd|Southern Gaels|Westmeath GAA 2026 panel
+WMH|Matthew Cunningham|St Oliver Plunkett's|Westmeath GAA 2026 panel
+WMH|John Fry|St Oliver Plunkett's|Westmeath GAA 2026 panel
+WMH|Thomas Meehan|St Oliver Plunkett's|Westmeath GAA 2026 panel
+WMH|Josh Coll|Delvin|Westmeath GAA 2026 panel
+WMH|Dean Ennis|Delvin|Westmeath GAA 2026 panel
+WMH|Andrew Shaw|Clonkill|Westmeath GAA 2026 panel
+WMH|Darragh Egerton|Clonkill|Westmeath GAA 2026 panel
+WMH|Adam Bate|Crookedwood|Westmeath GAA 2026 panel
+KIL|Sean Whelan|Ardclough|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Tim Ryan|Ardclough|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Alan Goss|Celbridge|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Gerry Keegan|Celbridge|Kildare Nationalist squad list, 6 Feb 2026
+KIL|James Dolan|Celbridge|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Michael Owens|Celbridge|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Caolan Smith|Clane|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Cian Shanahan|Clane|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Paddy McKenna|Clane|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Mark Doyle|Clane|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Cormac Byrne|Éire Óg Corra Choill|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Paul Dolan|Éire Óg Corra Choill|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Cathal Derivan|Leixlip|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Darragh Melville|Leixlip|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Jack Travers|Leixlip|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Cathal McCabe|Maynooth|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Daniel O'Meara|Maynooth|Kildare Nationalist squad list, 6 Feb 2026
+KIL|David Qualter|Maynooth|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Matt Eustace|Maynooth|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Oran Byrne|Maynooth|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Tom Power|Maynooth|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Conn Kehoe|Moorefield|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Muiris Curtin|Moorefield|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Cathal Dowling|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Cian Boran|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Conan Boran|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Daire Guerin|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Evan O Briain|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Harry Carroll|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Jack Sheridan|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|James Burke|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Liam O'Reilly|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Rian Boran|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Richy Hogan|Naas|Kildare Nationalist squad list, 6 Feb 2026
+KIL|Simon Leacy|Naas|Kildare Nationalist squad list, 6 Feb 2026
+LIM|Darragh O'Donovan|Patrickswell|Irish Times final team news
+GAL|Jason Rabbitte|Athenry|PwC All-Stars 2026
+LIM|Gearoid Hegarty|St Patrick's|PwC All-Stars 2026

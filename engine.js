@@ -1,9 +1,9 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261219102030';
-import { rng } from './rng.js?v=20261219102030';
-import { ratingFor } from './gen.js?v=20261219102030';
+import { CONFIG } from './config.js?v=20261219105302';
+import { rng } from './rng.js?v=20261219105302';
+import { ratingFor } from './gen.js?v=20261219105302';
 
 const M = CONFIG.match;
 export const TACTICS = {
@@ -126,10 +126,12 @@ export function step(m) {
   const r = m.r, a = m.ball, d = 1 - a, A = m.s[a], D = m.s[d];
   const ua = units(m, a), ud = units(m, d);
   A.sc.poss++;
-  const q = (ua.att - ud.def) / 10;
+  const q = (ua.att - ud.def) / 10 * (M.qScale ?? 1); // hurling: a smaller edge from the rating gap
   const st = { def: -0.09, bal: 0, att: 0.08 }, stD = { def: -0.11, bal: 0, att: 0.06 };
   const rangeMul = { low: 0.5, normal: 1, high: 1.7 }[A.tac.range];
-  const shotP = clamp(M.shotRate * (1 + q * 0.35 + st[A.tac.style] + stD[D.tac.style]), 0.25, 0.85);
+  // Hurling has no two-pointer: shooting from distance means more shots at a lower success rate.
+  const hurl = M.twoTry === 0;
+  const shotP = clamp(M.shotRate * (1 + q * 0.35 + st[A.tac.style] + stD[D.tac.style]) * (hurl ? { low: 0.94, normal: 1, high: 1.07 }[A.tac.range] : 1), 0.25, 0.85);
   m.t += r.int(...M.secs);
   // sin-bin returns
   for (const sd of m.s) sd.bin = sd.bin.filter(b => { if (m.t >= b.until) { log(m, m.s.indexOf(sd), 'back', { pid: b.id, name: b.name }); return false; } return true; });
@@ -142,10 +144,11 @@ export function step(m) {
   if (r.chance(shotP)) {
     A.sc.sh++;
     if (r.chance(M.freeShare)) {
-      const o = freeTaker(A); const far = r.chance(0.24);
+      const o = freeTaker(A); const far = r.chance(M.farFree);
       const conv = clamp((far ? M.conv.freeTwo : M.conv.free) * (0.6 + 0.4 * (far ? (o.p.a.free + o.p.a.range) / 2 : o.p.a.free) / 75), 0.15, 0.95);
       A.sc.fr++;
-      if (r.chance(conv)) { const pts = far ? 2 : 1; A.sc.p += pts; if (far) A.sc.two++; m.ps[o.p.id].p += pts; if (far) m.ps[o.p.id].two++; log(m, a, far ? 'free2' : 'free', { pid: o.p.id, name: o.p.n }); }
+      const two = far && M.farPts === 2;
+      if (r.chance(conv)) { const pts = two ? 2 : 1; A.sc.p += pts; if (two) A.sc.two++; m.ps[o.p.id].p += pts; if (two) m.ps[o.p.id].two++; log(m, a, two ? 'free2' : far ? 'freefar' : 'free', { pid: o.p.id, name: o.p.n }); }
       else { A.sc.w++; m.ps[o.p.id].w++; log(m, a, 'freewide', { pid: o.p.id, name: o.p.n, far }); }
       kickout = true;
     } else {
@@ -155,7 +158,7 @@ export function step(m) {
       let conv;
       if (kind === 'goal') conv = M.conv.goal * (0.7 + 0.3 * o.p.a.kick / 70) * (1.25 - 0.25 * ud.keep / 70);
       else if (kind === 'two') conv = M.conv.two * (0.55 + 0.45 * o.p.a.range / 72) * (A.tac.range === 'high' ? 0.92 : 1);
-      else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72);
+      else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72) * (hurl ? { low: 1.04, normal: 1, high: 0.94 }[A.tac.range] : 1);
       conv = clamp(conv * (1 + q * 0.12), 0.08, 0.92);
       if (r.chance(conv)) {
         if (kind === 'goal') { A.sc.g++; m.ps[o.p.id].g++; }
@@ -172,7 +175,7 @@ export function step(m) {
 
   if (kickout) {
     // The defending side kicks out. Short kick-outs are usually kept; long ones are a contest in the middle.
-    const ko = D.tac.kickout; const midEdge = (units(m, d).mid - units(m, a).mid) / 10;
+    const ko = D.tac.kickout; const midEdge = (units(m, d).mid - units(m, a).mid) / 10 * (M.qScale ?? 1);
     const keep = ko === 'short' ? 0.8 + midEdge * 0.03 : ko === 'long' ? 0.5 + midEdge * 0.14 : 0.64 + midEdge * 0.08;
     next = r.chance(clamp(keep, 0.25, 0.92)) ? d : a;
     // A press after a short kick-out costs the kicking side ground; a long one won gives a better attack.

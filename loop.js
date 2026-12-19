@@ -1,10 +1,10 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261219102030';
-import { rng, hash } from './rng.js?v=20261219102030';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261219102030';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261219102030';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261219102030';
-import { teamRating } from './world.js?v=20261219102030';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261219105302';
+import { rng, hash } from './rng.js?v=20261219105302';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261219105302';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261219105302';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261219105302';
+import { teamRating } from './world.js?v=20261219105302';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
@@ -82,8 +82,8 @@ export function week(W) {
 function announce(W, before) {
   for (const [prov, P] of Object.entries(W.comps.PROV)) if (P.champ && !W.log.includes(`prov${W.year}${prov}`)) { W.log.push(`prov${W.year}${prov}`); note(W, `${W.teams[P.champ].name} are ${prov} champions.`, 'honour'); }
   if (W.comps.SFC.champ && !W.log.includes(`sfc${W.year}`)) { W.log.push(`sfc${W.year}`); note(W, `${W.teams[W.comps.SFC.champ].name} are All-Ireland champions.`, 'honour'); }
-  if (W.comps.TC.champ && !W.log.includes(`tc${W.year}`)) { W.log.push(`tc${W.year}`); note(W, `${W.teams[W.comps.TC.champ].name} win the Tailteann Cup.`, 'honour'); }
-  if (W.comps.SFC.teams.length && !W.log.includes(`q${W.year}`)) {
+  if (W.comps.TC.champ && !W.log.includes(`tc${W.year}`)) { W.log.push(`tc${W.year}`); note(W, `${W.teams[W.comps.TC.champ].name} win the ${COMP.TC}.`, 'honour'); }
+  if (W.sport !== 'hurling' && W.comps.SFC.teams.length && !W.log.includes(`q${W.year}`)) {
     W.log.push(`q${W.year}`);
     const inS = W.comps.SFC.teams.includes(W.user);
     note(W, inS ? `${W.teams[W.user].name} are in the Sam Maguire draw.` : `${W.teams[W.user].name} go into the Tailteann Cup.`, 'info');

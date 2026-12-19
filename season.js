@@ -2,8 +2,8 @@
 // League: four divisions of eight, seven rounds, top two meet in each divisional final (Div 1 final decides the title).
 // Provincial championships: knockout, drawn at the start of the season.
 // All-Ireland SFC and Tailteann Cup: the 2026 format (GAA, "Format for 2026 All-Ireland SFC and Tailteann Cup").
-import { CONFIG, PROVINCES } from './config.js?v=20261219102030';
-import { rng, hash } from './rng.js?v=20261219102030';
+import { CONFIG, PROVINCES } from './config.js?v=20261219105302';
+import { rng, hash } from './rng.js?v=20261219105302';
 
 const C = CONFIG.calendar;
 let fxId = 1;
@@ -30,10 +30,13 @@ const pairs = arr => { const out = []; for (let i = 0; i + 1 < arr.length; i += 
 // ---------- league ----------
 export function leagueFixtures(W) {
   W.comps.NFL.divs.forEach((div, di) => {
-    const n = div.length; const arr = div.slice();
+    // An odd-sized division (hurling: seven) gets an empty slot, so each round one team has a bye.
+    const arr = div.slice(); if (arr.length % 2) arr.splice(Math.ceil(arr.length / 2), 0, null);
+    const n = arr.length;
     for (let rd = 0; rd < n - 1; rd++) {
       for (let i = 0; i < n / 2; i++) {
         let h = arr[i], a = arr[n - 1 - i];
+        if (!h || !a) continue;
         // Round 1 keeps the confirmed home sides; later rounds alternate so each side gets three or four home games.
         if (rd % 2 === 1) [h, a] = [a, h];
         addFx(W, { comp: 'NFL', grp: `D${di + 1}`, stage: `R${rd + 1}`, wk: C.league[rd], h, a });
@@ -43,12 +46,12 @@ export function leagueFixtures(W) {
   });
 }
 
-export function table(W, grp) {
+export function table(W, grp, comp = 'NFL', ids = null) {
   const rows = {};
-  const div = W.comps.NFL.divs[+grp.slice(1) - 1];
+  const div = ids || W.comps.NFL.divs[+grp.slice(1) - 1];
   for (const id of div) rows[id] = { id, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 };
   for (const f of W.fx) {
-    if (f.comp !== 'NFL' || f.grp !== grp || !f.res || f.stage === 'F') continue;
+    if (f.comp !== comp || f.grp !== grp || !f.res || !/^R\d/.test(f.stage)) continue;
     const h = rows[f.h], a = rows[f.a]; const th = f.res.h.g * 3 + f.res.h.p, ta = f.res.a.g * 3 + f.res.a.p;
     h.p++; a.p++; h.f += th; h.a += ta; a.f += ta; a.a += th;
     if (th > ta) { h.w++; a.l++; h.pts += 2; } else if (ta > th) { a.w++; h.l++; a.pts += 2; } else { h.d++; a.d++; h.pts++; a.pts++; }
@@ -79,6 +82,7 @@ function provRound(W, prov) {
 
 // ---------- season set-up ----------
 export function setupSeason(W) {
+  if (W.sport === 'hurling') return hSetup(W);
   const r = rng(hash(W.seed, 'season', W.year));
   W.fx = []; W.nextFx = W.nextFx || 1;
   leagueFixtures(W);
@@ -94,13 +98,18 @@ export function setupSeason(W) {
 }
 
 // Called after every week: creates the next round of each competition once its previous round is complete.
-export function advanceComps(W) {
-  const r = rng(hash(W.seed, 'draw', W.year, W.wk));
+function leagueFinals(W) {
   const N = W.comps.NFL;
   if (!N.finals && leagueDone(W)) {
     N.finals = true;
     N.divs.forEach((_, i) => { const t = table(W, `D${i + 1}`); addFx(W, { comp: 'NFL', grp: `D${i + 1}`, stage: 'F', wk: C.leagueFinal, h: t[0].id, a: t[1].id, ko: true, neutral: true }); });
   }
+}
+export function advanceComps(W) {
+  if (W.sport === 'hurling') return hAdvance(W);
+  const r = rng(hash(W.seed, 'draw', W.year, W.wk));
+  const N = W.comps.NFL;
+  leagueFinals(W);
   for (const prov of PROVINCES) {
     const P = W.comps.PROV[prov];
     const last = P.rounds[P.rounds.length - 1];
@@ -197,6 +206,7 @@ export const subsFor = f => f.comp === 'NFL' ? CONFIG.subs.league : CONFIG.subs.
 
 // Where a team stands: still in, out, or champions, for each competition.
 export function status(W, id) {
+  if (W.sport === 'hurling') return hStatus(W, id);
   const out = [];
   const t = W.teams[id];
   if (t.div) { const tb = table(W, `D${t.div}`); const row = tb.findIndex(x => x.id === id) + 1; out.push({ comp: 'NFL', text: tb[0].p ? `Division ${t.div}, ${ord(row)}` : `Division ${t.div}` }); }
@@ -207,3 +217,105 @@ export function status(W, id) {
   return out;
 }
 export const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
+
+// ---------- hurling (stage c) ----------
+// Munster (five) and Leinster (six) round robins: top two meet in the provincial final, third goes to an All-Ireland
+// quarter-final (Munster runners-up v Leinster third, Leinster runners-up v Munster third). Provincial champions meet the
+// quarter-final winners in the semi-finals, kept apart from a team of their own province where possible.
+// Joe McDonagh Cup: six-team round robin, second v third in a semi-final, first meets the semi-final winner in the final.
+function roundRobin(W, comp, grp, ids, weeks) {
+  const arr = ids.slice(); if (arr.length % 2) arr.push(null);
+  const n = arr.length;
+  for (let rd = 0; rd < n - 1; rd++) {
+    for (let i = 0; i < n / 2; i++) {
+      let h = arr[i], a = arr[n - 1 - i];
+      if (!h || !a) continue;
+      if ((rd + i) % 2 === 1) [h, a] = [a, h];
+      addFx(W, { comp, grp, stage: `R${rd + 1}`, wk: weeks[rd], h, a });
+    }
+    arr.splice(1, 0, arr.pop());
+  }
+}
+const groupDone = (W, comp, grp) => W.fx.every(f => f.comp !== comp || f.grp !== grp || !/^R\d/.test(f.stage) || f.res);
+const ofProv = (W, prov) => Object.keys(W.teams).filter(id => W.hprov[id] === prov);
+
+function hSetup(W) {
+  const r = rng(hash(W.seed, 'season', W.year));
+  W.fx = []; W.nextFx = W.nextFx || 1;
+  leagueFixtures(W);
+  W.comps.PROV = {};
+  for (const prov of ['Munster', 'Leinster']) {
+    const teams = shuffle(r.fork(prov), ofProv(W, prov));
+    W.comps.PROV[prov] = { teams, alive: teams.slice(), rounds: [], champ: null, ru: null, third: null, group: true };
+    roundRobin(W, 'PROV', prov, teams, C.prov);
+  }
+  const jmd = shuffle(r.fork('jmd'), ofProv(W, 'JMD'));
+  W.comps.TC = { teams: jmd, rounds: {}, champ: null, group: true };
+  roundRobin(W, 'TC', 'TC', jmd, C.jmd);
+  W.comps.SFC = { teams: [...W.comps.PROV.Munster.teams, ...W.comps.PROV.Leinster.teams], rounds: {}, champ: null };
+  W.comps.NFL.finals = false; W.comps.NFL.champ = null;
+}
+
+function hAdvance(W) {
+  leagueFinals(W);
+  for (const prov of ['Munster', 'Leinster']) {
+    const P = W.comps.PROV[prov];
+    if (P.champ) continue;
+    if (!P.rounds.length && groupDone(W, 'PROV', prov)) {
+      const tb = table(W, prov, 'PROV', P.teams);
+      P.third = tb[2].id; P.alive = [tb[0].id, tb[1].id];
+      const f = addFx(W, { comp: 'PROV', grp: prov, stage: 'F', wk: C.provFinal, h: tb[0].id, a: tb[1].id, ko: true, neutral: true });
+      P.rounds.push({ stage: 'F', fx: [f.id] });
+    } else if (P.rounds.length) {
+      const f = fxById(W, P.rounds[0].fx[0]);
+      if (played(f)) { P.champ = winner(f); P.ru = loser(f); P.alive = [P.champ]; }
+    }
+  }
+  const T = W.comps.TC;
+  if (!T.champ) {
+    if (!has(W, 'TC', 'SF') && groupDone(W, 'TC', 'TC')) {
+      const tb = table(W, 'TC', 'TC', T.teams); T.top = tb[0].id; T.bottom = tb[tb.length - 1].id;
+      mkRound(W, 'TC', 'SF', [[tb[1].id, tb[2].id]], C.jmdSF);
+    } else if (done(W, 'TC', 'SF') && !has(W, 'TC', 'F')) mkRound(W, 'TC', 'F', [[T.top, winner(roundFx(W, 'TC', 'SF')[0])]], C.jmdF, { neutral: true });
+    else if (done(W, 'TC', 'F')) T.champ = winner(roundFx(W, 'TC', 'F')[0]);
+  }
+  const S = W.comps.SFC, M = W.comps.PROV.Munster, L = W.comps.PROV.Leinster, w = C.shc;
+  if (!M.champ || !L.champ || S.champ) return;
+  if (!has(W, 'SFC', 'QF')) { mkRound(W, 'SFC', 'QF', [[M.ru, L.third], [L.ru, M.third]], w.QF, { neutral: true }); return; }
+  if (done(W, 'SFC', 'QF') && !has(W, 'SFC', 'SF')) {
+    const [q1, q2] = roundFx(W, 'SFC', 'QF').map(winner);
+    // Munster champions take a Leinster quarter-final winner where possible, and the other way round.
+    const swap = W.hprov[q1] === 'Munster' && W.hprov[q2] !== 'Munster';
+    const forM = swap ? q2 : q1, forL = swap ? q1 : q2;
+    mkRound(W, 'SFC', 'SF', [[M.champ, forM], [L.champ, forL]], w.SF, { neutral: true }); return;
+  }
+  if (done(W, 'SFC', 'SF') && !has(W, 'SFC', 'F')) { mkRound(W, 'SFC', 'F', [roundFx(W, 'SFC', 'SF').map(winner)], w.F, { neutral: true }); return; }
+  if (done(W, 'SFC', 'F')) S.champ = winner(roundFx(W, 'SFC', 'F')[0]);
+}
+
+// End of a hurling season: the Joe McDonagh winners join Leinster and the bottom Leinster side drops to the McDonagh
+// (as Laois and Kildare did for 2027). The bottom McDonagh side stays, because the Christy Ring Cup is not modelled.
+export function hurlingMoves(W) {
+  const L = W.comps.PROV.Leinster, T = W.comps.TC;
+  if (!T.champ || !L.teams) return null;
+  const bottom = table(W, 'Leinster', 'PROV', L.teams).slice(-1)[0].id;
+  W.hprov[T.champ] = 'Leinster'; W.hprov[bottom] = 'JMD';
+  W.teams[T.champ].prov = 'Leinster'; W.teams[bottom].prov = 'JMD';
+  return { up: T.champ, down: bottom };
+}
+
+function hStatus(W, id) {
+  const out = [];
+  const t = W.teams[id];
+  if (t.div) { const tb = table(W, `D${t.div}`); const row = tb.findIndex(x => x.id === id) + 1; out.push({ comp: 'NFL', text: tb[0].p ? `Division ${['1A', '1B', '2', '3'][t.div - 1]}, ${ord(row)}` : `Division ${['1A', '1B', '2', '3'][t.div - 1]}` }); }
+  const prov = W.hprov[id];
+  if (prov === 'Munster' || prov === 'Leinster') {
+    const P = W.comps.PROV[prov];
+    const tb = table(W, prov, 'PROV', P.teams); const row = tb.findIndex(x => x.id === id) + 1;
+    out.push({ comp: 'PROV', text: P.champ === id ? `${prov} champions` : P.rounds.length ? (P.alive.includes(id) ? `${prov} final` : P.third === id ? `${prov}: 3rd, into the All-Ireland` : `${prov}: out`) : tb[0].p ? `${prov}: ${ord(row)}` : `${prov} round robin` });
+    if (W.comps.SFC.champ === id) out.push({ comp: 'SFC', text: 'All-Ireland champions' });
+  } else if (prov === 'JMD') {
+    out.push({ comp: 'TC', text: W.comps.TC.champ === id ? 'Joe McDonagh Cup winners' : 'In the Joe McDonagh Cup' });
+  } else out.push({ comp: 'NFL', text: 'League only in the game' });
+  return out;
+}

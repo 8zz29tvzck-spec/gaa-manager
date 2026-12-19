@@ -1,0 +1,59 @@
+# Hurling team lists gathered for stage c (one line per county). Format: ID|source|XV 1-15|subs  (same as panels_raw.txt)
+# A "-" in place of the XV means the source gave a panel without positions: every line is then a game estimate.
+LIM|Irish Times + Irish Examiner team news, All-Ireland final v Galway, 17 Jul 2026|Nickie Quaid;Sean Finn;Mike Casey;Barry Nash;Diarmaid Byrnes;William O'Donoghue;Kyle Hayes;Adam English;Cian Lynch;Gearoid Hegarty;Aidan O'Connor;Cathal O'Neill;Aaron Gillane;Shane O'Brien;Peter Casey|Colin Ryan;Colin Coughlan;Fintan Fitzgerald;Matthew Fitzgerald;Hugh Flanagan;Ethan Hurley;Darragh Langan;Dan Morrissey;Tom Morrissey;Darragh O'Donovan;David Reidy
+GAL|Irish Times + Irish Examiner team news, All-Ireland final v Limerick, 17 Jul 2026 (also RTÉ Leinster R1 team, Apr 2026)|Darach Fahy;Joshua Ryan;Cillian Trayers;Darren Morrissey;Padraic Mannion;Daithí Burke;Ronan Glennon;Tiernan Killeen;Gavin Lee;Tom Monaghan;Cathal Mannion;Darragh Neary;Conor Whelan;Jason Rabbitte;Aaron Niland|Eanna Murphy;Shane Morgan;Fintan Burke;Cian Daniels;Cianan Fahy;Conor Cooney;John Fleming;Seán Linnane;Cillian Whelan;Colm Molloy;Brian Concannon;Rory Burke
+COR|Echo team news, All-Ireland SF v Galway, 3 Jul 2026 (also gaa.ie QF team and RTÉ Munster R1 team)|Patrick Collins;Niall O'Leary;Damien Cahalane;Seán O'Donoghue;Eoin Downey;Robert Downey;Mark Coleman;Tim O'Mahony;Tommy O'Connell;Darragh Fitzgibbon;Shane Barrett;Diarmuid Healy;Alan Walsh;Alan Connolly;Brian Hayes|Paudie O'Sullivan;Ger Millerick;Eoin Roche;Cormac O'Brien;Brian Roche;Hugh O'Connor;Robbie O'Flynn;Shane Kingston;Séamus Harnedy;William Buckley;Barry Walsh;Ciarán Joyce
+DUB|Dublin GAA team news, All-Ireland QF v Clare, Jun 2026 (also gaa.ie QF preview team)|Eddie Gibbons;Conor McHugh;Paddy Smyth;Eoghan O'Donnell;Chris Crummey;Paddy Doyle;Conor Burke;Brian Hayes;Conor Donohoe;Fergal Whitely;Donal Burke;Séan Currie;Ronan Hayes;John Hetherton;Conal Ó Riain|Sean Brennan;David Lucey;Darragh Power;Conor Groarke;Liam Rushe;John Bellew;Diarmaid Ó Dúlaing;Cian O'Sullivan;Andrew Dunphy;Cian Ó Cathasaigh;Brendan Kenny
+CLA|gaa.ie preview team, All-Ireland QF v Dublin, Jun 2026 (also RTÉ Munster R1 team, Apr 2026)|Éibhear Quilligan;Adam Hogan;Conor Leen;Darragh Lohan;Diarmuid Ryan;David McInerney;Niall O'Farrell;Sean Rynne;Ryan Taylor;Cathal Malone;Tony Kelly;Peter Duggan;Shane Meehan;Mark Rodgers;Shane O'Donnell|Rory Hayes;Conor Cleary
+OFF|gaa.ie preview team, All-Ireland QF v Cork, Jun 2026|Liam Hoare;Ciaran Burke;Ben Conneely;Patrick Taaffe;Ross Ravenhill;Killian Sampson;Ter Guinan;Dan Ravenhill;Cathal King;Shane Rigney;Conor Doyle;Daniel Bourke;Eoghan Cahill;Brian Duignan;Adam Screeney|
+TIP|RTÉ team news, Munster SHC R1 v Cork, 17 Apr 2026|Rhys Shelly;Robert Doyle;Eoghan Connolly;Michael Breen;Oisin O'Donoghue;Ronan Maher;Bryan O'Mara;Willie Connors;Craig Morgan;Jake Morris;Andrew Ormond;Conor Stakelum;Stefan Tobin;John McGrath;Jason Forde|Darragh McCarthy;Sam O'Farrell
+WAT|RTÉ team news, Munster SHC R1 v Clare, 17 Apr 2026|Billy Nolan;Ian Kenny;Mark Fitzgerald;Aaron O'Neill;Calum Lyons;Paddy Leavey;Shane Bennett;Darragh Lyons;Jack Prendergast;Jack Fagan;Stephen Bennett;Jamie Barron;Dessie Hutchinson;Sean Walsh;Michael Kiely|
+KLK|Irish Times report v Kildare, 16 May 2026 + Irish Examiner report v Wexford, Apr 2026 (full names from RTÉ R1 team)|E. Murphy;Mikey Butler;Mikey Carey;I. Bolger;David Blanchfield;Darragh Corcoran;Paddy Deegan;K. Doyle;Cian Kenny;Liam Moore;Eoin Cody;Tom Phelan;Martin Keoghan;TJ Reid;H. Shine|Aidan Tallis;A. Mullen;Richie Reid;T. Clifford;S. Donnelly;S. Murphy;Jordan Molloy;G. Dunne;John Donnelly
+WEX|Irish Examiner report, Leinster SHC v Kilkenny, Apr 2026|M. Fanning;S. Reck;L. Ryan;D. Carley;D. Reck;R. Lawlor;C. Foley;C. Hearne;D. O'Leary;J. O'Connor;S. Roche;R. Banville;K. Foley;L. Chin;J. Redmond|C. Byrne;S. Rowley;D. Clarke;J. Byrne;T. Kinsella
+LAO|Laois Nationalist team + Irish Times report, Joe McDonagh final v Carlow, 6 Jun 2026|Eoin Reilly;Ian Shanahan;Lee Cleere;Cody Comerford;Fiachra C. Fennell;Podge Delaney;Ryan Mullaney;David Dooley;Aidan Corby;Martin Phelan;Picky Maher;Aaron Dunphy;Ben Conroy;Cillian Dunne;T. Keyes|M. Dowling;J. Kelly;F. Mahoney;J. Keyes;G. Lynch
+CAR|Irish Times report, Joe McDonagh final v Laois, 6 Jun 2026|B. Tracey;J. McCullagh;D. Wall;P. Doyle;J. Nolan;K. McDonald;E. Kealy;F. Fitzpatrick;C. Whelan;C. Kehoe;J. Treacy;D. Murphy;J. Doyle;C. Nolan;M. Kavanagh|Kyle Foley;P. Boland;JM Nolan;F. O'Toole;Paidi O'Shea;Eric English;Colm Beck;Ted Joyce;Ruairi Murphy
+KIL|Irish Times report v Kilkenny, 16 May 2026 (full names and clubs from Kildare Nationalist squad list, Feb 2026)|Paddy McKenna;Liam O'Reilly;Rian Boran;Simon Leacy;Daire Guerin;Conan Boran;Paul Dolan;Daniel O'Meara;Cathal McCabe;Jack Travers;Cathal Dowling;Gerry Keegan;Darragh Melville;Muiris Curtin;Jack Sheridan|Cian Boran;Richy Hogan;Caolan Smith;Alan Goss;James Burke;Sean Whelan;Tim Ryan;James Dolan;Michael Owens;Cian Shanahan;Mark Doyle;Cormac Byrne;Cathal Derivan;Matt Eustace;Oran Byrne;Tom Power;David Qualter;Conn Kehoe;Harry Carroll
+ANT|Irish Examiner report v Carlow, 24 May 2026 (also Irish Examiner report v Down, Apr 2026)|Cormac McFadden;Ruairi McCormick;Niall O'Connor;Stephen Rooney;Oísin Donnelly;Joe Maskey;Gerard Walsh;Ryan McCambridge;Paul Boyle;Conall Bohill;Keelan Molloy;James McNaughton;Jack McCloskey;Conal Cunning;Joseph McLaughlin|Ruairi Donaghy;Scott Walsh;Rory McCloskey;Cormac McKeown;Ben McGarry;R. McNulty;P. Burke;E. O'Neill;S. Elliot
+DOW|Irish Examiner report, Joe McDonagh v Antrim, Apr 2026|P. Smyth;T. Murray;R. McCrickard;B. Teggart;B. Trainor;C. Taggart;N. McFarland;D. Hughes;L. Savage;D. Sands;F. Turpin;P. Óg McCrickard;T. McGrattan;T. Prenter;S. Pucci|M. Fisher;C. Coleman;R. Beatty;R. Smyth;O. McDermott
+WMH|Westmeath GAA 2026 senior hurling panel (Jan 2026; no positions given)|-|Johnny Bermingham;Peter Clarke;Sean Jackson;Naoise McKenna;Peter Murphy;David O'Reilly;Eoin Aughey;Darragh Smith;Conor Shaw;Conor McKeogh;Rory Keyes;Killian Doyle;Eamonn Cunneen;Eoin Keyes;Calum McKeogh;Brian McCabe;Jack Kearney;David Williams;Shane Williams;Kevin Regan;Jack Gillen;Conor Regan;Marc Cunningham;Charles Flynn;Darragh McCormack;Chris Daly;Cian McCarthy;Jonathon Keogh;Sean Dowd;Matthew Cunningham;John Fry;Thomas Meehan;Josh Coll;Dean Ennis
+DER|Irish Examiner report, Christy Ring Cup final v Kerry, 30 May 2026|Seán Kelly;Cathair McGilligan;Patrick Turner;Jamie Lee McGlade;Tiernan Melaugh;Conor Coyle;Eamon Cassidy;Cormac O'Doherty;Thomas Brady;Connor Melaugh;Deaghlan Foley;Darragh McGilligan;Rian Collins;Joe Mulholland;Shea Cassidy|Ryan McGarvey;Eamon McGill;Eunan Boylan;Seán Quinn;Ryan McGill
+KER|Irish Examiner report, Christy Ring Cup final v Derry, 30 May 2026|Conor Bohane;Eric Leen;Seán McGrath;Kyle O'Connor;Hugh Lenihan;Jason Diggins;Michael Leane;Kevin Goulding;Adam Segal;Jordan Brick;Ronan Walsh;Tom Doyle;Gavin Dooley;Pádraig Boyle;Michael Slattery|Jordan Conway;Oisín Maunsell;Ivan Conway;Liam Óg O'Connor;Daniel Casey
+# How many independent team lists each panel was checked against. Format: CHECK|ID|lists|what was compared
+CHECK|LIM|2|Irish Times and Irish Examiner final teams agree
+CHECK|GAL|3|Irish Times and Irish Examiner final teams; RTÉ Leinster R1 team (11 of the XV agree)
+CHECK|COR|3|Echo semi-final team (clubs); gaa.ie QF team; RTÉ Munster R1 team
+CHECK|DUB|2|Dublin GAA QF panel (clubs); gaa.ie QF preview team agree
+CHECK|CLA|2|gaa.ie QF team; RTÉ Munster R1 team
+CHECK|KLK|3|Irish Times v Kildare; Irish Examiner v Wexford; RTÉ Leinster R1 team
+CHECK|LAO|2|Laois Nationalist named team; Irish Times final report
+CHECK|KIL|2|Irish Times match report; Kildare Nationalist squad list (clubs)
+CHECK|ANT|2|Irish Examiner reports v Carlow and v Down
+# Known positions for substitutes (from the named team in another game, or the player they replaced). Format: POS|ID|name|line|source
+POS|KLK|Aidan Tallis|GK|RTÉ Leinster R1 team (No. 1)
+POS|KLK|A. Mullen|HF|Irish Times report (replaced L. Moore)
+POS|KLK|Jordan Molloy|MF|RTÉ Leinster R1 team (No. 9)
+POS|KLK|John Donnelly|HF|RTÉ Leinster R1 team (No. 11)
+POS|KLK|Richie Reid|HB|RTÉ Leinster R1 team (No. 7)
+POS|CAR|Kyle Foley|GK|Irish Examiner report v Antrim (No. 1)
+POS|CAR|Paidi O'Shea|HB|Irish Examiner report v Antrim (No. 7)
+POS|CAR|Eric English|MF|Irish Examiner report v Antrim (No. 8)
+POS|CAR|Colm Beck|MF|Irish Examiner report v Antrim (No. 9)
+POS|CAR|Ted Joyce|HF|Irish Examiner report v Antrim (No. 11)
+POS|CAR|Ruairi Murphy|FF|Irish Examiner report v Antrim (No. 15)
+POS|ANT|Ruairi Donaghy|FF|Irish Examiner report v Down (No. 14)
+POS|ANT|R. McNulty|HB|Irish Examiner report v Down (No. 5)
+POS|ANT|P. Burke|HB|Irish Examiner report v Down (No. 6)
+POS|ANT|E. O'Neill|MF|Irish Examiner report v Down (No. 8)
+POS|ANT|S. Elliot|FF|Irish Examiner report v Down (No. 15)
+POS|KIL|Cian Boran|HB|Irish Times report (replaced P. Dolan)
+POS|GAL|Rory Burke|HF|RTÉ Leinster R1 team (No. 10)
+POS|GAL|Cian Daniels|MF|RTÉ Leinster R1 team (No. 8)
+POS|GAL|John Fleming|HF|RTÉ Leinster R1 team (No. 12)
+POS|COR|Ciarán Joyce|FB|RTÉ Munster R1 team (No. 3)
+POS|COR|Barry Walsh|HF|RTÉ Munster R1 team (No. 12)
+POS|COR|William Buckley|FF|RTÉ Munster R1 team (No. 13)
+POS|COR|Brian Roche|MF|gaa.ie QF team (No. 8)
+POS|COR|Hugh O'Connor|HF|gaa.ie QF team (No. 10)
+POS|CLA|Rory Hayes|FB|RTÉ Munster R1 team (No. 2)
+POS|CLA|Conor Cleary|FB|RTÉ Munster R1 team (No. 3)
+# Retired since the 2026 championship. Format: RETIRED|ID|name|source

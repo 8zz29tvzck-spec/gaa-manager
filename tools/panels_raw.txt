@@ -1,22 +1,22 @@
 # Raw team lists gathered for stage b (one line per county). Format: ID|source|XV (15, positions 1-15, ';')|subs (';')
 KER|Hogan Stand 341186 + Irish Examiner 41885017, All-Ireland final v Mayo, 26 Jul 2026|Shane Murphy;Paul Murphy;Jason Foley;Dylan Casey;Graham O'Sullivan;Mike Breen;Gavin White;Mark O'Shea;Seán O'Brien;Joe O'Connor;Seán O'Shea;Tom O'Sullivan;Paudie Clifford;David Clifford;Dylan Geaney|Shane Ryan;Evan Looney;Tomás Kennedy;Keith Evans;Paul Geaney;Armin Heinrich;Brian Ó Beaglaoich;Tadhg Morley;Micheál Burns;Cillian Trant;Killian Spillane;Diarmuid O'Connor;Tony Brosnan
-MAY|Hogan Stand 341186, All-Ireland final v Kerry, 26 Jul 2026|Jack Livingstone;Jack Coyne;Donnacha McHugh;Eoin McGreal;Sam Callinan;David McBrien;Enda Hession;Bob Tuohy;Jack Carney;Diarmuid O'Connor;Paul Towey;Jordan Flynn;Darragh Beirne;Ryan O'Donoghue;Kobe McDonald|Rob Hennelly;Fenton Kelly;Paddy Durcan;Rory Brickenden;Conal Dawson;Aidan O'Shea;Matthew Ruane;John McMonagle;Tommy Conroy;Cian McHale;Stephen Coen;Conor Loftus;Hugh O'Loughlin;Diarmuid Duffy
-DUB|Dublin GAA team news v Galway, All-Ireland QF, Jun 2026|Evan Comerford;Seán MacMahon;Eoin Kennedy;David Byrne;Lee Gannon;Theo Clancy;Charlie McMorrow;Peadar Ó Cofaigh Byrne;Brian Howard;Colm Basquel;Con O'Callaghan;Niall Scully;Paddy Small;Ciarán Kilkenny;Cormac Costello|Hugh O'Sullivan;Tom Lahiff;Liam Smith;Greg McEneaney;Cian Murphy;Seán Guiden;Josh Bannon;Ross McGarry;Alex Gavin;Seán Bugler;Tim Deering;Nathan Doran
-LOU|Irish Examiner 41877140, All-Ireland SF v Mayo, Jul 2026|N. McDonnell;E. Carolan;D. McKenny;D. Nally;C. McKeever;D. McDonnell;C. Lennon;C. Early;P. Mathews;J. Maguire;S. Mulroy;C. Grimes;K. McArdle;C. Downey;R. Burns|T. Markey;C. Branigan;C. Byrne;T. Durnin;L. Gray;C. Keenan;C. McCaul;T. McDonnell;S. Reynolds;P. Tinnelly;A. Williams;B. Callaghan
+MAY|Hogan Stand 341186, All-Ireland final v Kerry, 26 Jul 2026 + Irish News squad guide (extra panel members)|Jack Livingstone;Jack Coyne;Donnacha McHugh;Eoin McGreal;Sam Callinan;David McBrien;Enda Hession;Bob Tuohy;Jack Carney;Diarmuid O'Connor;Paul Towey;Jordan Flynn;Darragh Beirne;Ryan O'Donoghue;Kobe McDonald|Rob Hennelly;Fenton Kelly;Paddy Durcan;Rory Brickenden;Conal Dawson;Aidan O'Shea;Matthew Ruane;John MacMonagle;Tommy Conroy;Cian McHale;Stephen Coen;Conor Loftus;Hugh O'Loughlin;Diarmuid Duffy;Cillian O'Connor;Darren McHale;James Carr;Fergal Boland;Sean Morahan
+DUB|Dublin GAA team news v Galway, All-Ireland QF, Jun 2026 + Dublin GAA team news v Cavan, R2B (clubs)|Evan Comerford;Seán MacMahon;Eoin Kennedy;David Byrne;Lee Gannon;Theo Clancy;Charlie McMorrow;Peadar Ó Cofaigh Byrne;Brian Howard;Colm Basquel;Con O'Callaghan;Niall Scully;Paddy Small;Ciarán Kilkenny;Cormac Costello|Hugh O'Sullivan;Tom Lahiff;Liam Smith;Greg McEneaney;Cian Murphy;Seán Guiden;Josh Bannon;Ross McGarry;Alex Gavin;Seán Bugler;Tim Deering;Nathan Doran
+LOU|Irish Examiner 41877140, All-Ireland SF v Mayo, Jul 2026 + Western People report (full names)|Niall McDonnell;Emmet Carolan;Donal McKenny;Daire Nally;Conal McKeever;Dara McDonnell;Craig Lennon;Conor Early;P. Mathews;James Maguire;Sam Mulroy;Conor Grimes;Kieran McArdle;Ciaran Downey;Ryan Burns|T. Markey;C. Branigan;Ciaran Byrne;Tommy Durnin;L. Gray;Ciaran Keenan;Conall McCaul;Tadhg McDonnell;S. Reynolds;P. Tinnelly;Anthony Williams;B. Callaghan
 WIC|Irish Examiner 41877140, Tailteann Cup final v Down, Jul 2026|M. Jackson;T. Moran;M. Nolan;M. Stone;D. Fee;E. Murtagh;G. Fogarty;D. Healy;J. Kirwan;J. Carlin;P. O'Toole;C. O'Brien;O. McGraynor;K. Quinn;E. D'Arcy|C. Fitzgerald;M. Kenny;C. Deering;J. Prendergast;L. O'Neill;J.P. Nolan;C. Ó Gallchobhair;J. McCall;C. Fee;S. Murphy;C. Baker
-MEA|RTÉ teams 21 May 2026, All-Ireland R1 v Cork|Seán Brennan;Donal Keogan;Seán Rafferty;Brian O'Halloran;Seán Coffey;Bryan Menton;Ciarán Caulfield;Cian McBride;Adam O'Neill;Jack O'Connor;Jordan Morris;Cathal Hickey;Mathew Costello;Eoghan Frayne;Aaron Lynch|Billy Hogan;Ronan Ryan;Killian Smyth;Charlie O'Connor;Ronan Jones;Keith Curtis;James Conlon;Oisín Martin;James McEntee;Jamie Murphy;Seamus Lavin
+MEA|Hogan Stand 340786, All-Ireland R3 v Mayo, 19 Jun 2026 (checked against RTÉ R1 v Cork list)|Seán Brennan;Seamus Lavin;Seán Rafferty;Ronan Ryan;Donal Keogan;Bryan Menton;Seán Coffey;Cian McBride;Adam O'Neill;Charlie O'Connor;Mathew Costello;Ciarán Caulfield;Jordan Morris;James Conlon;Eoghan Frayne|Billy Hogan;Brian O'Halloran;Killian Smyth;Cathal Hickey;Jack Flynn;Jack O'Connor;Ronan Jones;Keith Curtis;James McEntee;Conor Duke;Aaron Lynch;Oisín Martin;Jamie Murphy
 GAL|Irish Examiner 41869392, All-Ireland QF v Dublin, Jun 2026 (full names from RTÉ 21 May 2026)|Connor Gleeson;Jack Glynn;Cian Hernon;Liam Silke;Dylan McHugh;John Daly;Seán Kelly;Paul Conroy;John Maher;Céin Darcy;Shane McGrath;Cillian McDaid;Rob Finnerty;Matthew Tierney;Shane Walsh|Conor Flaherty;Brian Cogger;Seán Ó Maoilchiaráin;Johnny McGrath;Kieran Molloy;F. McDonagh;Daniel O'Flaherty;F. Ó Laoí;J. Mullen;Damien Comer;L. Ó Conghaile;Ciarán Mulhern;Ryan Roche;Shay McGlinchey
-DON|Irish Examiner 41849262, All-Ireland R1 v Kerry, May 2026|C. Mulreany;C. McColgan;B. McCole;P. Mogan;R. McHugh;E. Gallagher;F. Roarty;C. McGonagle;H. McFadden;S. Martin;S. O'Donnell;C. Moore;C. O'Donnell;M. Murphy;S. Malone|S. Patton;S. McMenamin;J. Brennan;M. Campbell;D. Ó Baoill;J. McGee;O. Gallen;P. O'Hare;T. Carr;K. Gallagher;M. Langan
-COR|Irish Examiner 41869392, All-Ireland R2/QF stage v Mayo, Jun 2026|P. Doyle;M. Shanley;D. O'Mahony;S. Meehan;B. O'Driscoll;T. Walsh;L. Fahy;I. Maguire;C. O'Callaghan;P. Walsh;D. Sheedy;S. McDonnell;M. Cronin;C. Jones;S. Sherlock|M.A. Martin;J. O'Driscoll;S. Brady;R. Maguire;S. Walsh;D. Buckley;C. Cahalane;E. McSweeney;R. Deane;C. Corbett;B. Hurley;M. Taylor;D. Cashman;C. Daly
+DON|Irish Examiner 41849262 + Gaelic Life team news 22 May 2026, All-Ireland R1 v Kerry|Gavin Mulreany;Caolan McColgan;Brendan McCole;Peadar Mogan;Ryan McHugh;Eoghan Bán Gallagher;Finnbarr Roarty;Caolan McGonagle;Hugh McFadden;Sean Martin;Shane O'Donnell;Ciarán Moore;Conor O'Donnell;Michael Murphy;Shea Malone|Shaun Patton;Stephen McMenamin;Jamie Brennan;Max Campbell;Dáire Ó Baoill;Jason McGee;Oisín Gallen;Paul O'Hare;Turlough Carr;Kieran Gallagher;Michael Langan
+COR|Irish Examiner 41869392 + Southern Star team news 26 Jun 2026 (clubs), All-Ireland QF v Mayo|Patrick Doyle;Maurice Shanley;Daniel O'Mahony;Seán Meehan;Brian O'Driscoll;Tommy Walsh;Luke Fahy;Ian Maguire;Colm O'Callaghan;Paul Walsh;Dara Sheedy;Seán McDonnell;Mark Cronin;Chris Óg Jones;Steven Sherlock|Micheál Aodh Martin;Jacob O'Driscoll;Seán Brady;Rory Maguire;Seán Walsh;David Buckley;Conor Cahalane;Eoghan McSweeney;Ruairi Deane;Conor Corbett;Brian Hurley;M. Taylor;D. Cashman;C. Daly
 KIL|Irish Examiner 41849262, All-Ireland R1 v Galway, May 2026|C. Burke;R. Burke;M. Dempsey;H. O'Neill;J. McGrath;E. Lawlor;B. Byrne;K. Feely;B. Gibbons;B. McLoughlin;D. Swords;T. Gill;B. Loakman;D. Kirwan;E. Cully|E. Sheehan;P. Spillane;J. Harris;C. Moran;S. Farrell;S. Doran;C. Dalton;B. McCormack;A. Beirne;N. Flynn;J. Robinson
-TYR|Irish Examiner 41869392, All-Ireland QF v Kerry, Jun 2026|N. Morgan;C. Quinn;P. Teague;J. Clarke;M. McKernan;N. Devlin;K. McGeary;B. Kennedy;C. Kilpatrick;S. O'Donnell;R. Cassidy;C. Daly;E. McElholm;M. Donnelly;E. Jordan|O. O'Kane;M. Rafferty;A. Clarke;B. Cullen;F. Burns;R. McHugh;O. McCann;C. O'Neill;C. Bogue;L. McGarrity;D. McCurry
-MON|Irish Examiner 41869392, All-Ireland QF v Louth, Jun 2026|R. Beggan;R. Wylie;K. Lavelle;D. Byrne;D. Ward;R. O'Toole;C. McCarthy;M. McCarville;K. Gallagher;A. Carey;M. Bannigan;S. O'Hanlon;J. McCarron;A. Woods;S. Mooney|K. Mulligan;F. Carolan;R. Hanratty;C. Dowd;O. McGorman;R. McAnespie;D. McElearney;T. Hughes;M. Maguire;D. Garland;T. Doherty
-DER|Irish News report, All-Ireland R2B v Meath, 13 Jun 2026|S. McGuckin;P. McGrogan;B. Rogers;C. McCluskey;C. Doherty;G. McKinless;E. McEvoy;C. Glass;D. Higgins;E. Doherty;J. Sargent;R. Forbes;P. Cassidy;S. McGuigan;L. Murray|D. Baker;N. Loughlin;N. O'Donnell;S. Young;C. Higgins
+TYR|Irish Examiner 41869392 + Gaelic Life team news 26 Jun 2026, All-Ireland QF v Kerry|Niall Morgan;Cormac Quinn;Peter Teague;Joey Clarke;Michael McKernan;Niall Devlin;Kieran McGeary;Brian Kennedy;Conn Kilpatrick;Seanie O'Donnell;Ronan Cassidy;Ciarán Daly;Eoin McElholm;Matthew Donnelly;Ethan Jordan|Oisin O'Kane;Michael Rafferty;Aidan Clarke;Ben Cullen;Frank Burns;Ruairi McHugh;Oisin McCann;Conor O'Neill;Ciarán Bogue;Lorcan McGarrity;Darren McCurry
+MON|Irish Examiner 41869392 + Gaelic Life team news 26 Jun 2026, All-Ireland QF v Louth|Rory Beggan;Ryan Wylie;Killian Lavelle;Dylan Byrne;Dessie Ward;Ryan O'Toole;Conor McCarthy;Micheál McCarville;Karl Gallagher;Aaron Carey;Mícheál Bannigan;Stephen O'Hanlon;Jack McCarron;Andrew Woods;Stephen Mooney|Kian Mulligan;Fionan Carolan;Robbie Hanratty;Cameron Dowd;Oisin McGorman;Ryan McAnespie;Darragh McElarney;Thomas Hughes;Max Maguire;David Garland;Tom Doherty
+DER|Irish News report R2B v Meath 13 Jun 2026 + Gaelic Life team news 12 Jun 2026|Shea McGuckin;Paudi McGrogan;Brendan Rogers;Conor McCluskey;Conor Doherty;Gareth McKinless;Eoin McEvoy;Conor Glass;Dan Higgins;Ethan Doherty;James Sargent;Ruairí Forbes;Paul Cassidy;Shane McGuigan;Lachlan Murray|Odhrán Lynch;Diarmuid Baker;Niall Loughlin;Niall O'Donnell;Sean Young;Conall Higgins;Charlie Diamond;Shea Downey;Sean Kearney;Ruairí Ó Mianáin;Niall Toner;Patrick McGurk;James Murray;Ryan Mulholland;Matthew Downey
 CAV|Irish News report, All-Ireland R2B v Dublin, 14 Jun 2026|L. Brady;P. Meade;B. O'Connell;J. McLoughlin;G. Smith;Ciarán Brady;J. Tynan;Conor Brady;R. Donohoe;N. Carolan;T. Madden;E. Shehu;B. Donnelly;P. Lynch;D. Lovett|O. Brady;D. McVeety;C. Madden;R. Tobin
 DOW|Irish Times report, Tailteann Cup SF v Fermanagh, 20 Jun 2026|R. Burns;P. Fegan;R. McEvoy;P. Laverty;C. Rogers;P. McCarthy;S. Annett;O. Murdock;D. Guinness;M. Rooney;A. Crimmins;R. Magill;E. Brown;C. Doherty;P. Havern|R. McCormack;C. Mooney;R. Carr;J. McGeough
 FER|Irish Times report, Tailteann Cup SF v Down, 20 Jun 2026|S. McNally;J. Cassidy;O. Smyth;Shane McGullion;U. Kelm;R. McCaffrey;J. Largo Ellis;C. McGee;Stephen McGullion;D. McGurn;C. O'Hanlon;J. McDade;C. Love;G. Jones;M. McDermott|C. Corrigan;A. Kelm;S. Cassidy;O. Kelm;D. McCusker;C. O'Brien
 ROS|Irish Times report, All-Ireland R2B v Monaghan, 13 Jun 2026|Conor Carroll;Eoin McCormack;Caelim Keogh;Brian Stack;Eoin Ward;Ronan Daly;Senan Lambe;Keith Doyle;Conor Ryan;Darragh Heneghan;Dylan Ruane;Colm Neary;Robert Heneghan;Diarmuid Murtagh;Dáire Cregg|Shane Cunnane;Jack Duggan;Conor Hand;Cian McKeon;Enda Smith;Ruaidhrí Fallon
-ARM|Irish Times report, All-Ireland R2A v Louth, 14 Jun 2026|E. Rafferty;P. McGrane;A. McKay;G. Murphy;G. McCabe;T. Kelly;J. Óg Burns;R. McQuillan;J. McElroy;C. McConville;D. McMullan;T. McCormack;C. Turbitt;J. Duffy;O. Conaty|O. O'Neill;D. Magee;R. Grugan;A. Forker;A. Murnin;P. Burns
+ARM|Irish Times report R2A v Louth 14 Jun 2026 (who started) + Gaelic Life team news 11 Jun 2026 (named panel)|Ethan Rafferty;Peter McGrane;Aaron McKay;Gareth Murphy;Greg McCabe;Tiernan Kelly;Jarly Óg Burns;Ross McQuillan;Joe McElroy;Cian McConville;Darragh McMullan;Tomás McCormack;Conor Turbitt;Jason Duffy;Oisin Conaty|Blaine Hughes;Oisin O'Neill;Daniel Magee;Rory Grugan;Aidan Forker;Andrew Murnin;Paddy Burns;Barry McCambridge;Ryan Duffy;Callum O'Neill;Aaron O'Neill;Ciaran Mackin;Ruairí McDonald;Fionn Downey;Eoin Duffy
 WMH|Irish Times report, All-Ireland R2A v Galway, 14 Jun 2026|J. Daly;C. Dillon;C. Drumm;D. Scahill;T. Baker;R. Wallace;S. Allen;B. Cooney;R. Connellan;K. O'Sullivan;S. McCartan;M. Whittaker;J. Heslin;S. Baker;B. Kelly|S. Corcoran;H. Niall;S. Ormsby;J. Duncan;R. Forde
 OFF|RTÉ report, Tailteann Cup R1 v Clare, 9 May 2026|Conor Melia;Shane O'Toole Greene;Lee Pearson;David Dempsey;Cormac Egan;Diarmuid Egan;Jordan Hayes;Jack McEvoy;Kyle Higgins;Marcas Dalton;Nathan Poland;Aaron Leavy;Keith O'Neill;Dylan Hyland;Shane Tierney|Harry Plunkett;Rory Egan;Darragh Flynn
 CLA|RTÉ report, Tailteann Cup R1 v Offaly, 9 May 2026|Tristan O'Callaghan;Ikem Ugwueru;Ronan Lanigan;Manus Doherty;Brendy Rouine;Cillian Brennan;Alan Sweeney;Brian McNamara;Josh Vaughan;Connor Meaney;Gavin Murray;Fionn Kelleher;Mark McInerney;Cormac Murray;Aaron Griffin|Morgan Garry;Joe Rafferty;Daniel Walsh;Shane Griffin;Jamie Stack
@@ -33,9 +33,50 @@ LFD|RTÉ report, Tailteann Cup R1 v Fermanagh, 10 May 2026|Eoin McGuinness;Patri
 LEI|RTÉ report, Tailteann Cup R1 v Down, 16 May 2026|K. Gaffey;E. McNamara;C. Reynolds;S. Harkin;E. McLoughlin;M. Diffley;K. Keegan;C. Quinn;K. Clancy;F. McLoughlin;B. Guckion;Riordan O'Rourke;P. Honeyman;Ryan O'Rourke;O. McLoughlin|A. Oberwan;J. Kelly;J. Rooney;T. Plunkett;C. McLoughlin
 NY|Irish News report, Tailteann Cup preliminary QF v Fermanagh, Jun 2026|C. Dungan;T. O'Riordan;S. Wilson;C. O'Dea;D. Naughton;M. Queenan;R. Wharton;J. Walsh;J. Oates;S. Brosnan;F. O'Reilly;T. Mathers;J. O'Grady;J. McKenna;K. Butler|A. Loughlin Stones;M. Argue;C. Keenan;J. Healy;O. Mathers
 # Retired since the 2026 championship (left out of the game). Format: RETIRED|ID|name as above|source
-RETIRED|DON|M. Murphy|RTÉ 5 Nov 2026, Michael Murphy retires
+RETIRED|DON|Michael Murphy|RTÉ 5 Nov 2026, Michael Murphy retires
 RETIRED|DUB|Ciarán Kilkenny|TheJournal Jul 2026, Kilkenny retires
-RETIRED|LOU|T. Durnin|The42 Dec 2026, Tommy Durnin retires
-RETIRED|ARM|A. Forker|Irish Times 5 Oct 2026, Aidan Forker retires
-RETIRED|ARM|R. Grugan|Irish Examiner 2026, Rory Grugan retires
+RETIRED|LOU|Tommy Durnin|The42 Dec 2026, Tommy Durnin retires
+RETIRED|ARM|Aidan Forker|Irish Times 5 Oct 2026, Aidan Forker retires
+RETIRED|ARM|Rory Grugan|Irish Examiner 2026, Rory Grugan retires
 RETIRED|KER|Tadhg Morley|Irish Times 13 Oct 2026, Tadhg Morley retires
+# How many independent team lists each panel was checked against (stage c check, Dec 2026). Format: CHECK|ID|lists|what was compared
+CHECK|KER|3|Hogan Stand + Irish Examiner final teams; Irish News squad guide (clubs); Irish Times named team
+CHECK|MAY|3|Hogan Stand final team; Mayo GAA team news v Kerry and v Cork (clubs); Irish News squad guide (clubs)
+CHECK|DUB|2|Dublin GAA team news v Galway and v Cavan (clubs agree)
+CHECK|COR|2|Irish Examiner team news; Southern Star team news (full names, clubs)
+CHECK|DER|2|Irish News match report; Gaelic Life team news
+CHECK|DON|2|Irish Examiner team news; Gaelic Life team news
+CHECK|TYR|2|Irish Examiner team news; Gaelic Life team news
+CHECK|MON|2|Irish Examiner team news; Gaelic Life team news
+CHECK|ARM|2|Irish Times match report (starters); Gaelic Life named panel
+CHECK|MEA|2|RTÉ R1 v Cork team; Hogan Stand R3 v Mayo squad (newer list used)
+CHECK|LOU|2|Irish Examiner semi-final team; Western People match report; Irish News semi-final team news
+CHECK|GAL|2|RTÉ R1 team; Irish Examiner QF team
+CHECK|ROS|2|Irish Times match report; Roscommon Herald team news (changes agree)
+# Known positions for substitutes, taken from a source's description (otherwise a sub's line is a game estimate). Format: POS|ID|name|line|source
+POS|MAY|Rob Hennelly|GK|Irish News squad guide
+POS|MAY|Fenton Kelly|HB|Irish News squad guide (4 to 12)
+POS|MAY|Paddy Durcan|HB|Irish News squad guide
+POS|MAY|Rory Brickenden|FB|Irish News squad guide
+POS|MAY|Conal Dawson|HF|Irish News squad guide
+POS|MAY|Aidan O'Shea|MF|Irish News squad guide
+POS|MAY|Matthew Ruane|MF|Irish News squad guide
+POS|MAY|Tommy Conroy|FF|Irish News squad guide
+POS|MAY|Cian McHale|FF|Irish News squad guide
+POS|MAY|Cillian O'Connor|FF|Irish News squad guide
+POS|MAY|Darren McHale|FF|Irish News squad guide
+POS|MAY|James Carr|FF|Irish News squad guide
+POS|MAY|Sean Morahan|FB|Irish News squad guide
+POS|MAY|John MacMonagle|FB|Irish News squad guide
+POS|MAY|Conor Loftus|HF|Irish News squad guide
+POS|ARM|Blaine Hughes|GK|Gaelic Life named team (No. 1)
+POS|ARM|Andrew Murnin|MF|Gaelic Life named team (No. 8)
+POS|LOU|Ciaran Keenan|MF|Western People report (started at 9 v Mayo)
+POS|DUB|Nathan Doran|FB|Dublin GAA team v Cavan (No. 3)
+POS|DUB|Greg McEneaney|FB|Dublin GAA team v Cavan (No. 2)
+POS|DUB|Seán Bugler|HF|Dublin GAA team v Cavan (No. 10)
+POS|MEA|Brian O'Halloran|FB|RTÉ R1 team (No. 4)
+POS|MEA|Cathal Hickey|HF|RTÉ R1 team (No. 12)
+POS|MEA|Jack O'Connor|HF|RTÉ R1 team (No. 10)
+POS|MEA|Aaron Lynch|FF|RTÉ R1 team (No. 15)
+POS|TYR|Darren McCurry|FF|Tyrone GAA 2025 semi-final team (No. 13)

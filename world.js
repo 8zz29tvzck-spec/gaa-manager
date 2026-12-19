@@ -1,28 +1,40 @@
 // The world object W is the only game state. Built from a seed: the same seed gives the same players and draws.
-import { CONFIG } from './config.js?v=20261219102030';
-import { rng, hash } from './rng.js?v=20261219102030';
-import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219102030';
-import { PANELS } from './data/panels.js?v=20261219102030';
-import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219102030';
-import { setupSeason, table } from './season.js?v=20261219102030';
-import { autoPick } from './club.js?v=20261219102030';
-import { defaultTactics } from './engine.js?v=20261219102030';
-import { developPlayer } from './dev.js?v=20261219102030';
+import { CONFIG, applySport } from './config.js?v=20261219105302';
+import { rng, hash } from './rng.js?v=20261219105302';
+import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219105302';
+import { PANELS } from './data/panels.js?v=20261219105302';
+import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261219105302';
+import { HPANELS } from './data/hpanels.js?v=20261219105302';
+import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219105302';
+import { setupSeason, table, hurlingMoves } from './season.js?v=20261219105302';
+import { autoPick } from './club.js?v=20261219105302';
+import { defaultTactics } from './engine.js?v=20261219105302';
+import { developPlayer } from './dev.js?v=20261219105302';
 
-export function buildWorld(seed = 'gaa', userCty = null) {
+// The teams, divisions, panels and 2026 honours for each sport. Hurling teams borrow names and colours from the football list.
+export function sportData(sport) {
+  if (sport !== 'hurling') return { teams: COUNTIES, divs: DIVISIONS_2027, panels: PANELS, honours: HONOURS_2026 };
+  const teams = HURLING_TEAMS.map(h => { const f = COUNTIES.find(c => c.id === h.id) || {}; return { short: h.id, colours: ['#666666', '#ffffff'], ...f, ...h }; });
+  return { teams, divs: HDIVISIONS_2027, panels: HPANELS, honours: HHONOURS_2026 };
+}
+
+export function buildWorld(seed = 'gaa', userCty = null, sport = 'football') {
+  applySport(sport);
   resetIds(1);
-  const r = rng(hash('world', seed));
+  const D = sportData(CONFIG.sport);
+  const r = rng(CONFIG.sport === 'hurling' ? hash('world', seed, 'hurling') : hash('world', seed));
   const W = {
-    e: CONFIG.version, seed: String(seed), year: CONFIG.startYear, wk: 0, user: userCty, teams: {}, players: {},
-    fx: [], nextFx: 1, comps: { NFL: { divs: DIVISIONS_2027.map(d => d.slice()) } }, tcHolder: TAILTEANN_HOLDER_2026,
-    news: [], hist: [{ year: 2026, ...HONOURS_2026 }], log: [], tactics: {}, auto: true,
+    e: CONFIG.version, sport: CONFIG.sport, seed: String(seed), year: CONFIG.startYear, wk: 0, user: userCty, teams: {}, players: {},
+    fx: [], nextFx: 1, comps: { NFL: { divs: D.divs.map(d => d.slice()) } }, tcHolder: CONFIG.sport === 'hurling' ? null : TAILTEANN_HOLDER_2026,
+    news: [], hist: [{ year: 2026, ...D.honours }], log: [], tactics: {}, auto: true,
   };
-  for (const c of COUNTIES) {
-    const div = DIVISIONS_2027.findIndex(d => d.includes(c.id)) + 1 || null;
+  if (CONFIG.sport === 'hurling') W.hprov = Object.fromEntries(D.teams.map(t => [t.id, t.prov]));
+  for (const c of D.teams) {
+    const div = D.divs.findIndex(d => d.includes(c.id)) + 1 || null;
     const t = { ...c, div, players: [] };
     W.teams[c.id] = t;
     // A sub-stream per county: changing one county's data doesn't reshuffle the rest.
-    for (const p of makeSquad(r.fork(c.id), c.id, c.rep, PANELS[c.id])) { W.players[p.id] = p; t.players.push(p.id); }
+    for (const p of makeSquad(r.fork(c.id), c.id, c.rep, D.panels[c.id])) { W.players[p.id] = p; t.players.push(p.id); }
     W.tactics[c.id] = defaultTactics();
   }
   W.pid = getNextId();
@@ -30,7 +42,7 @@ export function buildWorld(seed = 'gaa', userCty = null) {
   for (const id in W.teams) {
     autoPick(W, id);
     // Counties with a real panel start with the fifteen they last named, in those positions.
-    if (PANELS[id]) { const t = W.teams[id]; const xi = t.players.slice(0, 15); t.sheet.xi = xi; t.sheet.bench = t.players.filter(p => !xi.includes(p)).map(p => W.players[p]).filter(p => !p.inj).sort((a, b) => (b.line === 'GK') - (a.line === 'GK') || ratingFor(b) - ratingFor(a)).slice(0, 11).map(p => p.id); }
+    if (D.panels[id] && D.panels[id].xv.length) { const t = W.teams[id]; const xi = t.players.slice(0, 15); t.sheet.xi = xi; t.sheet.bench = t.players.filter(p => !xi.includes(p)).map(p => W.players[p]).filter(p => !p.inj).sort((a, b) => (b.line === 'GK') - (a.line === 'GK') || ratingFor(b) - ratingFor(a)).slice(0, 11).map(p => p.id); }
   }
   return W;
 }
@@ -49,6 +61,7 @@ export function advanceYear(W) {
   const nflF = W.fx.find(f => f.comp === 'NFL' && f.grp === 'D1' && f.stage === 'F');
   W.hist.push({ year: W.year, SFC: W.comps.SFC.champ, NFL: nflF?.res?.win || null, TC: W.comps.TC.champ, ...prov });
   W.tcHolder = W.comps.TC.champ;
+  if (W.sport === 'hurling') { const mv = hurlingMoves(W); if (mv) W.news.unshift({ y: W.year, wk: W.wk, kind: 'honour', text: `${W.teams[mv.up].name} go up to the Leinster SHC; ${W.teams[mv.down].name} drop to the Joe McDonagh Cup.` }); }
   // Top two up, bottom two down, between each pair of divisions.
   const tabs = W.comps.NFL.divs.map((_, i) => table(W, `D${i + 1}`).map(x => x.id));
   const nd = tabs.map(t => t.slice());

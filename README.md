@@ -1,10 +1,12 @@
 # GAA Manager
 
-A Gaelic football management game in the spirit of Football Manager, built the same way as RL Manager: plain ES modules, one world object, seeded randomness, phone first.
+A Gaelic football and hurling management game in the spirit of Football Manager, built the same way as RL Manager: plain ES modules, one world object, seeded randomness, phone first.
 
 **Stage a (this build):** pick any of the 32 league counties, set your fifteen, bench and tactics, and play the 2027 season week by week: the Allianz League (four divisions, finals, promotion and relegation), your provincial championship, then the Sam Maguire or the Tailteann Cup. Play matches live with commentary, tactics changes and substitutions, or quick-sim them. Seasons roll over with ageing, development and retirements.
 
-Hurling, club championships, finance, scouting, staff and media come in later stages.
+**Stage c:** hurling. Choose Football or Hurling on the start screen. Hurling covers the 2027 Allianz Hurling League (Divisions 1A to 3), the Munster and Leinster round robins, the All-Ireland quarter-finals, semi-finals and final, and the Joe McDonagh Cup. Stage c also cross-checked the football panels against second sources and added clubs.
+
+Club championships, finance, scouting, staff and media come in later stages.
 
 ## Data is estimated
 
@@ -15,7 +17,18 @@ Real-world structure was checked online in December 2026:
 - All-Ireland SFC and Tailteann Cup format: gaa.ie, "Format for 2026 All-Ireland SFC and Tailteann Cup" (provincial finalists plus next eight league teams; Round 1, 2A/2B, 3, quarter-finals). Wicklow won the 2026 Tailteann Cup, so they are in the 2027 Sam Maguire.
 - Provinces and 2026 honours: Wikipedia, 2026 All-Ireland SFC and 2026 National Football League.
 
-**Panels (stage b):** each county starts with the real players named in its most recent 2026 championship team list (starting fifteen in their named positions, then the named or used substitutes). Sources are recorded per county in `tools/panels_raw.txt`, which `tools/build_panels.py` turns into `data/panels.js`. Players who retired after the 2026 season are listed there and left out. Some sources print initials only, so those players appear as, for example, "D. Clifford". Panels are topped up to 34 with generated players, marked "gen" in the game. 2026 All-Star winners and nominees (pwc.ie) get a rating lift (`data/stars.js`). County strengths, player ratings and attributes are game estimates, not official figures. Fixture dates after league round 1 are estimates based on the 2026 calendar. Provincial draws, venues and knockout draws are made by the game. Level knockout games go to extra time and then penalties (no replays).
+**Panels (stage b):** each county starts with the real players named in its most recent 2026 championship team list (starting fifteen in their named positions, then the named or used substitutes). Sources are recorded per county in `tools/panels_raw.txt`, which `tools/build_panels.py` turns into `data/panels.js`. Players who retired after the 2026 season are listed there and left out. Some sources print initials only, so those players appear as, for example, "D. Clifford". Panels are topped up to 34 with generated players, marked "gen" in the game. 2026 All-Star winners and nominees (pwc.ie) get a rating lift (`data/stars.js`). County strengths, player ratings and attributes are game estimates, not official figures. Fixture weeks follow the GAA 2027 master fixtures schedule. Provincial draws, venues and knockout draws are made by the game. Level knockout games go to extra time and then penalties (no replays).
+
+**Player check (stage c):** football panels were compared with at least one more team list for 13 counties (all of Division 1 plus Dublin, Louth, Derry, Monaghan and Tyrone; Kerry and Mayo against three). `CHECK` lines in `tools/panels_raw.txt` record what was compared, and the game shows it on each player. Clubs come from county board and newspaper team lists (`tools/clubs_raw.txt`); 112 football players have one so far. Positions: starters play where they were named; substitutes' positions come from a source where one was found (`POS` lines), otherwise they are game estimates, and the player sheet says which. Ratings: each real player's rating now lands on a target built from his county's 2026 strength, with lifts for 2026 All-Stars, nominees and Footballer of the Year (Ryan O'Donoghue). There are no official player ratings, so these stay estimates.
+
+**Hurling (stage c):** sources are in the header of `data/hurling.js` and in `tools/hpanels_raw.txt`.
+
+- 2027 league divisions follow from the 2026 National Hurling League results (Wikipedia; Waterford and Offaly relegated from 1A, Clare and Dublin promoted). Kilkenny's 2027 fixture order is confirmed (Kilkenny GAA, Nov 2026) and the game reproduces it; other pairings are estimates.
+- Calendar: GAA 2027 master fixtures schedule (Hogan Stand, Dec 2026).
+- Format: 2026 All-Ireland SHC (Wikipedia): Munster five and Leinster six in round robins, top two to the provincial final, third to a quarter-final against the other province's runners-up. Laois (2026 Joe McDonagh winners) replace Kildare in Leinster. Derry (2026 Christy Ring winners) replace London in the Joe McDonagh Cup, which adds a second-v-third semi-final from 2027.
+- Scoring: goal 3, point 1, no two-pointer. The hurling advisory group recommended no experimental rules for 2027 (Irish Times, 16 Nov 2026).
+- 2026 honours: Limerick won the All-Ireland (1-29 to 1-18 v Galway), the league and Munster; Galway won Leinster; Laois won the Joe McDonagh Cup.
+- Panels: 18 counties from 2026 team lists (All-Ireland final, semi-final and quarter-final teams, provincial games, Joe McDonagh and Christy Ring finals); 9 are checked against a second list. Westmeath's list has no positions, so their lines are estimates. Counties in the Christy Ring Cup and below are generated and play the league only. 2026 hurling All-Stars, Hurler of the Year (Gearóid Hegarty) and Young Hurler of the Year (Jason Rabbitte) get a rating lift.
 
 ## Running it
 
@@ -28,7 +41,7 @@ Opening `index.html` from disk will not work: browsers block ES modules on `file
 ## Tests
 
 ```sh
-npm test   # two full seasons from a fixed seed, plus an exact replay of a live match with changes
+npm test   # two football seasons, an exact replay of a live match with changes, and two hurling seasons
 ```
 
 ## Deploying
@@ -39,7 +52,8 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 
 - `config.js` every tunable number, scoring, calendar
 - `data/counties.js` counties, provinces, 2027 divisions, estimated strengths
-- `data/panels.js` real players from 2026 team lists (generated by `tools/build_panels.py`)
+- `data/panels.js` real players from 2026 team lists (generated by `tools/build_panels.py`); `data/hpanels.js` the hurling equivalent (`python3 tools/build_panels.py hurling`)
+- `data/hurling.js` hurling teams, 2027 divisions and championships; `data/stars.js` All-Star lifts for both codes
 - `gen.js` player generation and position ratings; `dev.js` yearly development
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)

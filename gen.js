@@ -1,9 +1,13 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { starLift } from './data/stars.js?v=20261219102030';
-import { CONFIG } from './config.js?v=20261219102030';
+import { starLift } from './data/stars.js?v=20261219105302';
+import { CONFIG } from './config.js?v=20261219105302';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
+export const HURLING_LABEL = {
+  kick: 'Striking', free: 'Free taking', range: 'Long range', pass: 'Distribution', catch: 'Catching', tackle: 'Hooking and blocking',
+  mark: 'Marking', pace: 'Pace', stamina: 'Stamina', strength: 'Strength', vision: 'Vision', keep: 'Goalkeeping',
+};
 export const ATTR_LABEL = {
   kick: 'Finishing', free: 'Free taking', range: 'Long range', pass: 'Kick-passing', catch: 'High fielding', tackle: 'Tackling',
   mark: 'Marking', pace: 'Pace', stamina: 'Stamina', strength: 'Strength', vision: 'Vision', keep: 'Goalkeeping',
@@ -54,6 +58,12 @@ export function makePlayer(r, cty, line, target, age) {
   }
   if (line === 'GK') { a.kick = clamp(a.kick - 15); a.range = clamp(a.range - 10); }
   if (line === 'FF' || line === 'HF') a.free = clamp(a.free + r.normal(0, 10));
+  // Nudge the key attributes so the rating lands on the target: the attribute mix varies, the overall level does not.
+  for (let i = 0; i < 3; i++) {
+    let s = 0; for (const k in w) s += w[k] * a[k];
+    const d = target - s; if (Math.abs(d) < 0.5) break;
+    for (const k in w) a[k] = clamp(a[k] + d);
+  }
   const p = { id: nextId++, n: `${r.pick(FIRST)} ${r.pick(LAST)}`, cty, line, age, a, gen: true, pot: 0, cond: 100, inj: 0, form: 0, caps: 0, sc: { g: 0, p: 0, t: 0, apps: 0 } };
   // Youngsters carry room to grow; potential is hidden behind the rating shown.
   p.pot = clamp(ratingFor(p) + (age < 24 ? r.int(2, 14) - (age - 18) : r.int(0, 3)), 30, 97);
@@ -66,23 +76,29 @@ export function makeSquad(r, cty, rep, panel = null) {
   const out = [];
   const clampAge = a => clamp(a, 18, 35);
   const need = { ...CONFIG.lineMix };
-  const add = (line, target, name, real) => {
+  // pk records where a real player's position came from: n = named jersey, s = source description, e = game estimate.
+  const add = (line, target, name, real, pk) => {
     const p = makePlayer(r, cty, line, target, clampAge(r.normal(26, 3.8)));
     if (name) p.n = name;
-    if (real) { p.real = true; delete p.gen; }
+    if (name && panel && panel.clubs && panel.clubs[name]) p.club = panel.clubs[name];
+    if (real) { p.real = true; p.pk = pk; delete p.gen; }
     need[line] = (need[line] || 0) - 1;
     out.push(p);
   };
   if (panel) {
-    panel.xv.forEach((n, i) => add(CONFIG.slots[i], rep - 3 + r.normal(0, 2.5) + starLift(cty, n), n, true));
+    // A panel given without positions (xv empty) puts every player in a line by need; all are game estimates.
+    panel.xv.forEach((n, i) => add(CONFIG.slots[i], rep - 3 + r.normal(0, 1.5) + starLift(cty, n, CONFIG.sport), n, true, 'n'));
     // A full matchday list names the reserve keeper first (No. 16); a list of subs used does not.
     panel.subs.forEach((n, i) => {
-      let line;
-      if (i === 0 && panel.subs.length >= 8) line = 'GK';
+      let line, pk = 'e';
+      if (panel.pos && panel.pos[n]) { line = panel.pos[n]; pk = 's'; }
+      else if (i === 0 && panel.subs.length >= 8 && panel.xv.length) { line = 'GK'; pk = 'n'; }
       else line = r.weighted(CONFIG.lines.filter(l => l !== 'GK').map(l => [l, Math.max(0.2, need[l])]));
-      add(line, rep - 7 + r.normal(0, 3) + starLift(cty, n), n, true);
+      add(line, rep - (panel.xv.length ? 6 : 4) + r.normal(0, 2) + starLift(cty, n, CONFIG.sport), n, true, pk);
     });
   }
+  // A panel given without positions names no keeper, so two generated keepers are added.
+  if (panel && !panel.xv.length) while (need.GK > 0) add('GK', rep - 8 + r.normal(0, 3), null, false);
   // Top up with generated players, filling the lines that are short first.
   while (out.length < CONFIG.squad.size) {
     const short = CONFIG.lines.filter(l => need[l] > 0);
