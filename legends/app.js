@@ -1,0 +1,243 @@
+// GAA Legends XV: draft fifteen players from random county/decade spins, then simulate a season.
+import football from './data/football.js';
+import hurling from './data/hurling.js';
+import { rng, hash } from './rng.js';
+import { SLOTS, GROUP_NAME, GROUP_SHORT, LINES, SEASONS, fit, teamStrength, simulateSeason } from './rules.js';
+import { COLOURS } from './counties.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MIN_POOL = 4;
+const KEY = 'gaa-legends-v1';
+
+// ---------- data ----------
+function load(rows) {
+  const players = rows.map((r, i) => ({ i, name: r[0], county: r[1], groups: r[2].split(' '), decades: r[3].split(' ').map(Number), rating: r[4], years: r[5], honours: r[6], wiki: r[7] }));
+  const pools = new Map();
+  for (const p of players) for (const d of p.decades) {
+    const k = `${p.county}|${d}`;
+    if (!pools.has(k)) pools.set(k, []);
+    pools.get(k).push(p);
+  }
+  for (const [k, v] of pools) if (v.length < MIN_POOL) pools.delete(k);
+  return { players, pools };
+}
+const DATA = { football: load(football), hurling: load(hurling) };
+
+// ---------- state ----------
+let S = null; // { code, mode, picks: {slotKey: {pi, pen, spin}}, spin: {county, decade, n}, respin: {county, decade}, sel, day, result }
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(S));
+    // Remember a finished daily so it is played once a day.
+    if (S?.mode === 'daily' && S.result) localStorage.setItem(`${KEY}-daily-${S.code}-${S.day}`, JSON.stringify(S));
+  } catch (e) { }
+}
+function restore() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+const D = () => DATA[S.code];
+const P = i => D().players[i];
+const team = () => Object.fromEntries(Object.entries(S.picks).map(([k, v]) => [k, { player: P(v.pi), pen: v.pen, spin: v.spin }]));
+const openSlots = () => SLOTS.filter(s => !S.picks[s.k]);
+
+// ---------- spins ----------
+function poolFor(spin) { return D().pools.get(`${spin.county}|${spin.decade}`) || []; }
+function poolValid(pool) {
+  const open = openSlots();
+  return pool.some(p => open.some(s => p.groups.includes(s.g)));
+}
+function candidates(filter) {
+  const out = [];
+  for (const [k, pool] of D().pools) {
+    const [county, d] = k.split('|');
+    const spin = { county, decade: +d };
+    if (filter && !filter(spin)) continue;
+    if (poolValid(pool)) out.push(spin);
+  }
+  return out.sort((a, b) => (a.county + a.decade).localeCompare(b.county + b.decade));
+}
+function spinRng(tag) {
+  if (S.mode === 'daily') return rng(`daily|${S.day}|${S.code}|${Object.keys(S.picks).length}|${tag}`);
+  return rng(Math.floor(Math.random() * 2 ** 32));
+}
+function newSpin(filter, tag = 'spin') {
+  let c = candidates(filter);
+  if (!c.length) c = candidates();
+  const r = spinRng(tag);
+  const s = r.pick(c);
+  S.spin = { ...s, n: (S.spin?.n || 0) + 1 };
+  S.sel = null;
+}
+
+// ---------- rendering ----------
+const light = hex => { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) > 170; };
+const jersey = county => { const [a, b] = COLOURS[county] || ['#888888', '#ffffff']; return `--a:${a};--b:${b};--t:${light(a) ? '#111' : '#fff'};--sh:${light(a) ? 'none' : '0 1px 2px rgba(0,0,0,.7)'}`; };
+function chip(county) {
+  const [a, b] = COLOURS[county] || ['#888', '#fff'];
+  return `<i class="chip" style="--a:${a};--b:${b}"></i>`;
+}
+const showRatings = () => S.mode !== 'blind' || S.result;
+function surname(n) { const p = n.split(' '); return p.length > 1 ? p.slice(1).join(' ') : n; }
+
+function renderStatus() {
+  if (!S) { $('status').textContent = ''; return; }
+  const n = Object.keys(S.picks).length;
+  $('status').textContent = `${S.code === 'football' ? 'Football' : 'Hurling'} · ${S.mode === 'daily' ? 'Daily ' + S.day : S.mode === 'blind' ? 'Blind' : 'Classic'} · ${n}/15`;
+}
+
+function renderSpin(animate) {
+  const sp = S.spin, el = $('spin');
+  const rs = S.mode === 'daily' ? '' : `
+    <div class="respins">
+      <button id="rsCounty" ${S.respin.county ? '' : 'disabled'}>New county <b>${S.respin.county}</b></button>
+      <button id="rsDecade" ${S.respin.decade ? '' : 'disabled'}>New decade <b>${S.respin.decade}</b></button>
+    </div>`;
+  el.setAttribute('style', jersey(sp.county));
+  el.innerHTML = `
+    <div class="card ${animate ? 'roll' : ''}">
+      <span class="pickno">Pick ${Object.keys(S.picks).length + 1} of 15</span>
+      <strong id="spinCounty">${esc(sp.county)}</strong>
+      <span id="spinDecade">${sp.decade}s</span>
+    </div>${rs}`;
+  if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const names = Object.keys(COLOURS), c = $('spinCounty'), d = $('spinDecade');
+    let t = 0;
+    const iv = setInterval(() => {
+      c.textContent = names[Math.floor(Math.random() * names.length)];
+      d.textContent = (1900 + 10 * Math.floor(Math.random() * 13)) + 's';
+      if (++t > 9) { clearInterval(iv); c.textContent = sp.county; d.textContent = sp.decade + 's'; }
+    }, 55);
+  }
+  $('rsCounty')?.addEventListener('click', () => { S.respin.county--; newSpin(s => s.decade === S.spin.decade && s.county !== S.spin.county, 'county'); save(); render(true); });
+  $('rsDecade')?.addEventListener('click', () => { S.respin.decade--; newSpin(s => s.county === S.spin.county && s.decade !== S.spin.decade, 'decade'); save(); render(true); });
+}
+
+function slotTargets() {
+  if (S.sel == null) return {};
+  const p = P(S.sel), t = {};
+  for (const s of openSlots()) { const f = fit(p, s); if (f.ok) t[s.k] = f.pen; }
+  return t;
+}
+
+function renderPitch() {
+  const tg = slotTargets();
+  const rows = [['GK'], ['RCB', 'FB', 'LCB'], ['RWB', 'CHB', 'LWB'], ['MF1', 'MF2'], ['RWF', 'CHF', 'LWF'], ['RCF', 'FF', 'LCF']];
+  const cell = k => {
+    const s = SLOTS.find(x => x.k === k), pk = S.picks[k];
+    if (pk) {
+      const p = P(pk.pi);
+      const r = showRatings() ? `<em>${p.rating - pk.pen}${pk.pen ? '*' : ''}</em>` : '';
+      return `<div class="slot full" style="${jersey(p.county)}" title="${esc(p.name)}, ${esc(s.label)}"><span class="num">${s.n}</span><b>${esc(surname(p.name))}</b>${r}</div>`;
+    }
+    const on = k in tg;
+    return `<button class="slot ${on ? (tg[k] ? 'target adj' : 'target') : ''}" data-slot="${k}" ${on ? '' : 'disabled'} aria-label="${esc(s.label)}"><span class="num">${s.n}</span><b>${GROUP_SHORT[s.g]}</b>${on && tg[k] ? `<em>−${tg[k]}</em>` : ''}</button>`;
+  };
+  $('pitch').innerHTML = rows.map(r => `<div class="row r${r.length}">${r.map(cell).join('')}</div>`).join('');
+  $('pitch').querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => place(b.dataset.slot)));
+}
+
+function renderPool() {
+  const pool = [...poolFor(S.spin)];
+  const open = openSlots();
+  const fits = p => open.some(s => fit(p, s).ok);
+  if (showRatings()) pool.sort((a, b) => b.rating - a.rating || a.name.localeCompare(b.name));
+  else pool.sort((a, b) => a.name.localeCompare(b.name));
+  pool.sort((a, b) => fits(b) - fits(a));
+  $('poolHead').innerHTML = `${chip(S.spin.county)} ${esc(S.spin.county)}, ${S.spin.decade}s <small>${pool.length} players · tap one, then tap a glowing position</small>`;
+  $('pool').innerHTML = pool.map(p => {
+    const ok = fits(p);
+    return `<li><button class="pl ${S.sel === p.i ? 'sel' : ''}" data-i="${p.i}" ${ok ? '' : 'disabled'}>
+      ${showRatings() ? `<span class="rt">${p.rating}</span>` : ''}
+      <span class="nm"><b>${esc(p.name)}</b><small>${p.groups.map(g => GROUP_NAME[g]).join(' / ')} · ${esc(p.years)}</small>${p.honours ? `<small class="hon">${esc(p.honours)}</small>` : ''}</span>
+      ${ok ? '' : '<span class="nofit">No open position</span>'}
+    </button></li>`;
+  }).join('');
+  $('pool').querySelectorAll('.pl').forEach(b => b.addEventListener('click', () => select(+b.dataset.i)));
+}
+
+function select(i) {
+  S.sel = S.sel === i ? null : i;
+  const tg = slotTargets(), ks = Object.keys(tg);
+  if (ks.length === 1) return place(ks[0]);
+  renderPitch(); renderPool();
+  if (S.sel != null) $('pitch').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
+}
+
+function place(k) {
+  if (S.sel == null) return;
+  const s = SLOTS.find(x => x.k === k), f = fit(P(S.sel), s);
+  if (!f.ok) return;
+  S.picks[k] = { pi: S.sel, pen: f.pen, spin: `${S.spin.county}|${S.spin.decade}` };
+  toast(`${P(S.sel).name} → ${s.label}${f.pen ? ` (out of position, −${f.pen})` : ''}`);
+  S.sel = null;
+  if (openSlots().length) { newSpin(); save(); render(true); $('spin').scrollIntoView({ block: 'nearest' }); }
+  else { finish(); }
+}
+
+function finish() {
+  const seed = S.mode === 'daily' ? `season|${S.day}|${S.code}|${JSON.stringify(S.picks)}` : `season|${Math.random()}`;
+  S.result = simulateSeason(team(), S.code, hash(seed));
+  save(); render();
+  window.scrollTo(0, 0);
+}
+
+function renderResult() {
+  const R = S.result, season = SEASONS[S.code], st = teamStrength(team());
+  const perfect = R.w === season.target;
+  const head = perfect ? `${R.w}-0. Perfect season.` : R.exit ? `${R.w}-${R.l}, out in the ${R.exit.replace('All-Ireland ', 'All-Ireland ')}` : `${R.w}-${R.l}`;
+  const lines = Object.entries(st.lineAvg).map(([k, v]) => `<div class="bar"><span>${LINES[k].name}</span><i style="width:${Math.max(4, (v - 50) * 2)}%"></i><b>${v.toFixed(1)}</b></div>`).join('');
+  const games = R.games.map(g => g.skipped ? `<li class="skip"><span>${esc(g.stage)}</span><span>Not played</span></li>` :
+    `<li class="${g.win ? 'w' : 'l'}"><span>${esc(g.stage)}<small>v ${esc(g.opp)}</small></span><span class="sc">${g.us.g}-${g.us.p} v ${g.them.g}-${g.them.p}</span><b>${g.win ? 'W' : 'L'}</b></li>`).join('');
+  const xv = SLOTS.map(s => { const t = S.picks[s.k], p = P(t.pi); return `<li><span class="num">${s.n}</span>${chip(p.county)}<b>${esc(p.name)}</b><small>${esc(p.county)} ${S.picks[s.k].spin.split('|')[1]}s · ${p.rating - t.pen}${t.pen ? ' (out of position)' : ''}</small></li>`; }).join('');
+  $('result').innerHTML = `
+    <section class="hero ${perfect ? 'gold' : ''}">
+      <p class="kicker">${S.code === 'football' ? 'Football' : 'Hurling'} season · can you go ${season.target}-0?</p>
+      <h1>${esc(head)}</h1>
+      <p>${R.cups.length ? 'Won: ' + R.cups.join(', ') + '.' : 'No silverware this year.'} Team rating ${R.strength.toFixed(1)}${st.chem ? `, including +${st.chem.toFixed(2)} for ${st.mates} team-mate link${st.mates > 1 ? 's' : ''}` : ''}${st.gap ? `, less ${(st.gap * 0.5).toFixed(1)} for a weak ${weakName(st)}` : ''}.</p>
+      <div class="act"><button id="again" class="cta">Play again</button><button id="share">Copy result</button></div>
+    </section>
+    <section class="cols">
+      <div><h2>Season</h2><ol class="games">${games}</ol></div>
+      <div><h2>Lines</h2>${lines}<h2>Your fifteen</h2><ol class="xv">${xv}</ol></div>
+    </section>`;
+  $('again').addEventListener('click', () => newGame(S.code, S.mode === 'daily' ? 'classic' : S.mode));
+  $('share').addEventListener('click', () => {
+    const txt = `Legends XV ${S.code} ${S.mode === 'daily' ? S.day : S.mode}: ${R.w}-${R.l}\n${R.games.map(g => g.skipped ? '⬜' : g.win ? '🟩' : '🟥').join('')}\n${R.cups.join(', ') || 'No silverware'}`;
+    navigator.clipboard?.writeText(txt).then(() => toast('Result copied'), () => toast('Copy not allowed here'));
+  });
+}
+function weakName(st) { const k = Object.entries(st.lineAvg).sort((a, b) => a[1] - b[1])[0][0]; return LINES[k].name.toLowerCase(); }
+
+function render(animate) {
+  const v = !S ? 'start' : S.result ? 'result' : 'draft';
+  for (const id of ['start', 'draft', 'result']) $(id).hidden = id !== v;
+  renderStatus();
+  if (v === 'draft') { renderSpin(animate); renderPitch(); renderPool(); }
+  if (v === 'result') renderResult();
+}
+
+let tt;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 2200); }
+
+function newGame(code, mode) {
+  S = { code, mode, picks: {}, spin: null, respin: mode === 'daily' ? { county: 0, decade: 0 } : { county: 1, decade: 1 }, sel: null, day: today(), result: null };
+  if (mode === 'daily') {
+    try {
+      const done = JSON.parse(localStorage.getItem(`${KEY}-daily-${code}-${S.day}`) || 'null');
+      if (done) { S = done; render(); toast('You have played today\'s daily. Here is your result.'); return; }
+    } catch (e) { }
+  }
+  newSpin(); save(); render(true);
+}
+
+// ---------- boot ----------
+$('go').addEventListener('click', () => newGame(document.querySelector('[name=code]:checked').value, document.querySelector('[name=mode]:checked').value));
+$('home').addEventListener('click', () => { S = null; try { localStorage.removeItem(KEY); } catch (e) { } render(); });
+$('dataMeta').textContent = `${DATA.football.players.length.toLocaleString()} footballers and ${DATA.hurling.players.length.toLocaleString()} hurlers across ${DATA.football.pools.size + DATA.hurling.pools.size} county-decade teams.`;
+function start(d) {
+  const saved = d?.S || restore();
+  if (saved && DATA[saved.code] && saved.spin) S = saved;
+  render();
+}
+window.claude?.hot?.snapshot?.(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
