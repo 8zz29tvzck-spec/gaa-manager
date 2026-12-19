@@ -1,10 +1,10 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261219100851';
-import { rng, hash } from './rng.js?v=20261219100851';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261219100851';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261219100851';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261219100851';
-import { teamRating } from './world.js?v=20261219100851';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261219102030';
+import { rng, hash } from './rng.js?v=20261219102030';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261219102030';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261219102030';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261219102030';
+import { teamRating } from './world.js?v=20261219102030';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];

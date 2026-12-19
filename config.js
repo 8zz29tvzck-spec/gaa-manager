@@ -2,7 +2,7 @@
 // Real-world facts used below were checked online in December 2026; sources are listed in the README.
 
 export const CONFIG = {
-  version: 1,           // save format version (W.e)
+  version: 2,           // save format version (W.e); 2 = real panels (players carry real or gen)
   startYear: 2027,
   sport: 'football',    // stage a covers Gaelic football; hurling follows in a later stage
 

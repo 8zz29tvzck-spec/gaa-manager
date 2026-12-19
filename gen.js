@@ -1,6 +1,7 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { CONFIG } from './config.js?v=20261219100851';
+import { starLift } from './data/stars.js?v=20261219102030';
+import { CONFIG } from './config.js?v=20261219102030';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const ATTR_LABEL = {
@@ -43,6 +44,7 @@ export function ratingFor(p, line = p.line) {
 // target is the rating the player should land near in his own line.
 export function makePlayer(r, cty, line, target, age) {
   const a = {};
+  if (target > 84) target = 84 + (target - 84) * 0.5; // keep the very top of the scale for the very best
   const w = WEIGHTS[line];
   for (const k of ATTRS) {
     const key = w[k] || 0;
@@ -52,27 +54,42 @@ export function makePlayer(r, cty, line, target, age) {
   }
   if (line === 'GK') { a.kick = clamp(a.kick - 15); a.range = clamp(a.range - 10); }
   if (line === 'FF' || line === 'HF') a.free = clamp(a.free + r.normal(0, 10));
-  const p = { id: nextId++, n: `${r.pick(FIRST)} ${r.pick(LAST)}`, cty, line, age, a, pot: 0, cond: 100, inj: 0, form: 0, caps: 0, sc: { g: 0, p: 0, t: 0, apps: 0 } };
+  const p = { id: nextId++, n: `${r.pick(FIRST)} ${r.pick(LAST)}`, cty, line, age, a, gen: true, pot: 0, cond: 100, inj: 0, form: 0, caps: 0, sc: { g: 0, p: 0, t: 0, apps: 0 } };
   // Youngsters carry room to grow; potential is hidden behind the rating shown.
   p.pot = clamp(ratingFor(p) + (age < 24 ? r.int(2, 14) - (age - 18) : r.int(0, 3)), 30, 97);
   return p;
 }
 
-// Builds a full panel for a county from its estimated strength.
-export function makeSquad(r, cty, rep) {
+// Builds a full panel for a county. Real players from the 2026 team lists come first (starters in their
+// named positions, then the substitutes); the panel is topped up with generated players.
+export function makeSquad(r, cty, rep, panel = null) {
   const out = [];
-  const mix = { ...CONFIG.lineMix };
-  const lines = [];
-  for (const l of CONFIG.lines) for (let i = 0; i < mix[l]; i++) lines.push(l);
-  while (lines.length < CONFIG.squad.size) lines.push(r.pick(['HB', 'HF', 'MF', 'FB', 'FF']));
-  const seen = {};
-  lines.forEach(l => {
-    // The first choice in each line is near the county's level; the rest of the panel sits a few points below.
-    const depth = seen[l] = (seen[l] ?? -1) + 1;
-    const target = rep - 4 + r.normal(0, 4) - depth * 2.5;
-    const age = clamp(r.normal(26, 3.8), 18, 35);
-    out.push(makePlayer(r, cty, l, target, age));
-  });
+  const clampAge = a => clamp(a, 18, 35);
+  const need = { ...CONFIG.lineMix };
+  const add = (line, target, name, real) => {
+    const p = makePlayer(r, cty, line, target, clampAge(r.normal(26, 3.8)));
+    if (name) p.n = name;
+    if (real) { p.real = true; delete p.gen; }
+    need[line] = (need[line] || 0) - 1;
+    out.push(p);
+  };
+  if (panel) {
+    panel.xv.forEach((n, i) => add(CONFIG.slots[i], rep - 3 + r.normal(0, 2.5) + starLift(cty, n), n, true));
+    // A full matchday list names the reserve keeper first (No. 16); a list of subs used does not.
+    panel.subs.forEach((n, i) => {
+      let line;
+      if (i === 0 && panel.subs.length >= 8) line = 'GK';
+      else line = r.weighted(CONFIG.lines.filter(l => l !== 'GK').map(l => [l, Math.max(0.2, need[l])]));
+      add(line, rep - 7 + r.normal(0, 3) + starLift(cty, n), n, true);
+    });
+  }
+  // Top up with generated players, filling the lines that are short first.
+  while (out.length < CONFIG.squad.size) {
+    const short = CONFIG.lines.filter(l => need[l] > 0);
+    const line = short.length ? short[0] : r.pick(['HB', 'HF', 'MF', 'FB', 'FF']);
+    const depth = out.filter(p => p.line === line).length;
+    add(line, rep - (panel ? 10 : 4) + r.normal(0, 4) - depth * (panel ? 1 : 2.5), null, false);
+  }
   return out;
 }
 

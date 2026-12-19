@@ -1,6 +1,6 @@
 // Saving W: local storage, plus an export code that can be pasted into another browser.
-import { CONFIG } from './config.js?v=20261219100851';
-import { resetIds } from './gen.js?v=20261219100851';
+import { CONFIG } from './config.js?v=20261219102030';
+import { resetIds } from './gen.js?v=20261219102030';
 
 const KEY = 'gaam.save';
 
@@ -16,6 +16,8 @@ export function unpack(s) {
 function migrate(W) {
   W.e = W.e || 1;
   if (W.auto === undefined) W.auto = true;
+  // Stage a saves have only generated players.
+  if (W.e < 2) for (const id in W.players) if (!W.players[id].real) W.players[id].gen = true;
   W.e = CONFIG.version;
 }
 

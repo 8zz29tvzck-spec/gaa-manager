@@ -1,5 +1,5 @@
 // Player development each year: growth towards potential when young, decline after thirty.
-import { ATTRS, ratingFor } from './gen.js?v=20261219100851';
+import { ATTRS, ratingFor } from './gen.js?v=20261219102030';
 
 export function developPlayer(r, p) {
   const now = ratingFor(p);

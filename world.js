@@ -1,12 +1,13 @@
 // The world object W is the only game state. Built from a seed: the same seed gives the same players and draws.
-import { CONFIG } from './config.js?v=20261219100851';
-import { rng, hash } from './rng.js?v=20261219100851';
-import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219100851';
-import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219100851';
-import { setupSeason, table } from './season.js?v=20261219100851';
-import { autoPick } from './club.js?v=20261219100851';
-import { defaultTactics } from './engine.js?v=20261219100851';
-import { developPlayer } from './dev.js?v=20261219100851';
+import { CONFIG } from './config.js?v=20261219102030';
+import { rng, hash } from './rng.js?v=20261219102030';
+import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219102030';
+import { PANELS } from './data/panels.js?v=20261219102030';
+import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219102030';
+import { setupSeason, table } from './season.js?v=20261219102030';
+import { autoPick } from './club.js?v=20261219102030';
+import { defaultTactics } from './engine.js?v=20261219102030';
+import { developPlayer } from './dev.js?v=20261219102030';
 
 export function buildWorld(seed = 'gaa', userCty = null) {
   resetIds(1);
@@ -21,12 +22,16 @@ export function buildWorld(seed = 'gaa', userCty = null) {
     const t = { ...c, div, players: [] };
     W.teams[c.id] = t;
     // A sub-stream per county: changing one county's data doesn't reshuffle the rest.
-    for (const p of makeSquad(r.fork(c.id), c.id, c.rep)) { W.players[p.id] = p; t.players.push(p.id); }
+    for (const p of makeSquad(r.fork(c.id), c.id, c.rep, PANELS[c.id])) { W.players[p.id] = p; t.players.push(p.id); }
     W.tactics[c.id] = defaultTactics();
   }
   W.pid = getNextId();
   setupSeason(W);
-  for (const id in W.teams) autoPick(W, id);
+  for (const id in W.teams) {
+    autoPick(W, id);
+    // Counties with a real panel start with the fifteen they last named, in those positions.
+    if (PANELS[id]) { const t = W.teams[id]; const xi = t.players.slice(0, 15); t.sheet.xi = xi; t.sheet.bench = t.players.filter(p => !xi.includes(p)).map(p => W.players[p]).filter(p => !p.inj).sort((a, b) => (b.line === 'GK') - (a.line === 'GK') || ratingFor(b) - ratingFor(a)).slice(0, 11).map(p => p.id); }
+  }
   return W;
 }
 

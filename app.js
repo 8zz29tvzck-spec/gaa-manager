@@ -1,13 +1,14 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219100851';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219100851';
-import { buildWorld, advanceYear, squadOf, teamRating } from './world.js?v=20261219100851';
-import { ratingFor, ATTRS, ATTR_LABEL } from './gen.js?v=20261219100851';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219100851';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219100851';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219100851';
-import * as L from './loop.js?v=20261219100851';
-import * as SV from './save.js?v=20261219100851';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219102030';
+import { PANELS } from './data/panels.js?v=20261219102030';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219102030';
+import { buildWorld, advanceYear, squadOf, teamRating } from './world.js?v=20261219102030';
+import { ratingFor, ATTRS, ATTR_LABEL } from './gen.js?v=20261219102030';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219102030';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219102030';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219102030';
+import * as L from './loop.js?v=20261219102030';
+import * as SV from './save.js?v=20261219102030';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -55,7 +56,7 @@ function renderStart() {
     return `<section class="card"><h2>Division ${d}</h2><div class="pickgrid">${list.map(c => `<button data-pick="${c.id}">${badge(c.id)}<span>${esc(c.name)}<small>${esc(c.prov)}</small></span></button>`).join('')}</div></section>`;
   }).join('');
   $('#main').innerHTML = `<div class="wide start" style="padding:0">
-    <section class="card"><h1>Pick your county</h1><p class="sub">Manage a county football team through the ${CONFIG.startYear} Allianz League, your provincial championship and the All-Ireland series. Divisions are the confirmed ${CONFIG.startYear} line-ups. Players are generated for now, and every rating is a game estimate.</p>
+    <section class="card"><h1>Pick your county</h1><p class="sub">Manage a county football team through the ${CONFIG.startYear} Allianz League, your provincial championship and the All-Ireland series. Divisions are the confirmed ${CONFIG.startYear} line-ups. Panels are built from each county's 2026 championship team lists, and every rating is a game estimate.</p>
     <details><summary>Game seed</summary><p class="sub">The same seed gives the same players and draws.</p><input type="text" id="seed" value="${Math.random().toString(36).slice(2, 8)}" aria-label="Seed"></details>
     <details><summary>Load a saved game code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
     ${divs}</div>`;
@@ -171,7 +172,7 @@ function panel() {
   const role = id => t.sheet.xi.includes(id) ? 'Starter' : t.sheet.bench.includes(id) ? 'Bench' : '';
   return `<section class="card wide"><div class="row"><h2 class="grow">Panel (${ps.length})</h2></div>
   <div class="seg" role="group" aria-label="Sort">${[['r', 'Rating'], ['line', 'Position'], ['age', 'Age'], ['sc', 'Scoring']].map(([k, l]) => `<button data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</div>
-  <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.age} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
+  <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}${p.gen ? ' <span class="tag">gen</span>' : ''}<br><span class="sub">${p.age} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
 }
 function tacticsView() {
   const tac = W.tactics[W.user];
@@ -234,7 +235,7 @@ function more() {
   return `<section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
     <details style="margin-top:8px"><summary>Load a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
   <section class="card"><h2>Display</h2><div class="seg" role="group" aria-label="Theme">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" aria-pressed="${(document.documentElement.dataset.theme || '') === k}">${l}</button>`).join('')}</div></section>
-  <section class="card"><h2>About</h2><p class="sub">Divisions, provinces, competition formats and scoring rules follow the real ${CONFIG.startYear} set-up as published by December 2026 (goal 3, point 1, two points from outside the 40m arc). Players are generated for this first stage, and all ratings are game estimates, not official figures. Seed: ${esc(W.seed)}.</p></section>
+  <section class="card"><h2>About</h2><p class="sub">Divisions, provinces, competition formats and scoring rules follow the real ${CONFIG.startYear} set-up as published by December 2026 (goal 3, point 1, two points from outside the 40m arc). Panels start from the real players named in each county's 2026 championship team lists (players who have since retired are left out), topped up with generated players marked "gen". Ages, ratings and attributes are game estimates, not official figures. Seed: ${esc(W.seed)}.</p></section>
   <section class="card"><h2>New game</h2><p class="sub">Starts again with a new county. Your current career is replaced.</p><button class="btn alt sm" data-act="newgame">Start a new game</button></section>`;
 }
 
@@ -350,7 +351,7 @@ function playerSheet() {
     <p class="sub">${esc(tn(p.cty))} · age ${p.age} · condition ${Math.round(p.cond)}%${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}</p>
     <p class="sub">This season: ${p.sc.apps} appearances, ${p.sc.g}-${p.sc.p}${p.sc.t ? ` (${p.sc.t} two-pointers)` : ''}</p></section>
     <section class="card"><h3>Rating by position</h3><div class="chips">${byLine}</div></section>
-    <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">Generated player. Attributes are game estimates.</p></section>`;
+    <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">${p.gen ? 'Generated player to fill out the panel.' : `Real player, named in ${esc(PANELS[p.cty]?.src || '2026 team lists')}.`} Age, ratings and attributes are game estimates.</p></section>`;
 }
 function fxSheet() {
   const f = fxById(W, O.id);
