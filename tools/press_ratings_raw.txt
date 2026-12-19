@@ -1,20 +1,5 @@
 # Post-match player marks out of 10 from newspapers. Format: ID|name as in panels|mark|game|source
 # Mayo v Kerry, All-Ireland final, Jul 2026 (Irish Examiner "How Mayo and Kerry players rated")
-MAY|Jack Livingstone|7|AI final|Irish Examiner
-MAY|Jack Coyne|8|AI final|Irish Examiner
-MAY|Donnacha McHugh|7.5|AI final|Irish Examiner
-MAY|Eoin McGreal|7|AI final|Irish Examiner
-MAY|Sam Callinan|7|AI final|Irish Examiner
-MAY|David McBrien|8.5|AI final|Irish Examiner
-MAY|Enda Hession|8|AI final|Irish Examiner
-MAY|Bob Tuohy|7|AI final|Irish Examiner
-MAY|Jack Carney|8.5|AI final|Irish Examiner
-MAY|Diarmuid O'Connor|6.5|AI final|Irish Examiner
-MAY|Jordan Flynn|9|AI final|Irish Examiner
-MAY|Paul Towey|5|AI final|Irish Examiner
-MAY|Darragh Beirne|8|AI final|Irish Examiner
-MAY|Ryan O'Donoghue|9.5|AI final|Irish Examiner
-MAY|Kobe McDonald|8|AI final|Irish Examiner
 KER|Shane Murphy|6|AI final|Irish Examiner
 KER|Paul Murphy|5|AI final|Irish Examiner
 KER|Jason Foley|5|AI final|Irish Examiner
@@ -139,3 +124,110 @@ DON|Peadar Mogan|5.0|2025 final|Irish Examiner and RTÉ average
 DON|Ryan McHugh|5.5|2025 final|Irish Examiner and RTÉ average
 DON|Shane O'Donnell|7.0|2025 final|Irish Examiner and RTÉ average
 DON|Shaun Patton|6.0|2025 final|Irish Examiner and RTÉ average
+# Kerry v Dublin, All-Ireland SF semi-final, 12 Jul 2026 (Irish Examiner player ratings)
+KER|Shane Murphy|8|SF Dublin|Irish Examiner
+KER|Paul Murphy|6|SF Dublin|Irish Examiner
+KER|Jason Foley|7|SF Dublin|Irish Examiner
+KER|Dylan Casey|6|SF Dublin|Irish Examiner
+KER|Graham O'Sullivan|7|SF Dublin|Irish Examiner
+KER|Mike Breen|7|SF Dublin|Irish Examiner
+KER|Gavin White|7|SF Dublin|Irish Examiner
+KER|Mark O'Shea|6|SF Dublin|Irish Examiner
+KER|Seán O'Brien|6|SF Dublin|Irish Examiner
+KER|Joe O'Connor|7|SF Dublin|Irish Examiner
+KER|Seán O'Shea|8|SF Dublin|Irish Examiner
+KER|Diarmuid O'Connor|6|SF Dublin|Irish Examiner
+KER|Paudie Clifford|9|SF Dublin|Irish Examiner
+KER|David Clifford|8|SF Dublin|Irish Examiner
+KER|Dylan Geaney|6|SF Dublin|Irish Examiner
+# Kerry v Armagh, All-Ireland SF round 3 (Irish Examiner, 20 Jun 2026)
+KER|Shane Murphy|7.5|R3 Armagh|Irish Examiner
+KER|Paul Murphy|7.5|R3 Armagh|Irish Examiner
+KER|Jason Foley|7|R3 Armagh|Irish Examiner
+KER|Dylan Casey|7|R3 Armagh|Irish Examiner
+KER|Brian Ó Beaglaoich|6.5|R3 Armagh|Irish Examiner
+KER|Mike Breen|7.5|R3 Armagh|Irish Examiner
+KER|Graham O'Sullivan|7|R3 Armagh|Irish Examiner
+KER|Mark O'Shea|6.5|R3 Armagh|Irish Examiner
+KER|Seán O'Brien|7|R3 Armagh|Irish Examiner
+KER|Joe O'Connor|7.5|R3 Armagh|Irish Examiner
+KER|Paudie Clifford|7|R3 Armagh|Irish Examiner
+KER|Diarmuid O'Connor|7|R3 Armagh|Irish Examiner
+KER|David Clifford|9|R3 Armagh|Irish Examiner
+KER|Paul Geaney|7.5|R3 Armagh|Irish Examiner
+KER|Dylan Geaney|9|R3 Armagh|Irish Examiner
+KER|Gavin White|6|R3 Armagh|Irish Examiner
+KER|Seán O'Shea|6|R3 Armagh|Irish Examiner
+KER|Keith Evans|7.5|R3 Armagh|Irish Examiner
+ARM|Ethan Rafferty|6|R3 Kerry|Irish Examiner
+ARM|Peter McGrane|6|R3 Kerry|Irish Examiner
+ARM|Aaron McKay|5|R3 Kerry|Irish Examiner
+ARM|Paddy Burns|6|R3 Kerry|Irish Examiner
+ARM|Gareth Murphy|5|R3 Kerry|Irish Examiner
+ARM|Tiernan Kelly|6|R3 Kerry|Irish Examiner
+ARM|Joe McElroy|5|R3 Kerry|Irish Examiner
+ARM|Andrew Murnin|6|R3 Kerry|Irish Examiner
+ARM|Jarly Óg Burns|5|R3 Kerry|Irish Examiner
+ARM|Cian McConville|5|R3 Kerry|Irish Examiner
+ARM|Darragh McMullan|6|R3 Kerry|Irish Examiner
+ARM|Ross McQuillan|7|R3 Kerry|Irish Examiner
+ARM|Conor Turbitt|5|R3 Kerry|Irish Examiner
+ARM|Jason Duffy|6|R3 Kerry|Irish Examiner
+ARM|Oisín Conaty|6|R3 Kerry|Irish Examiner
+DUB|Evan Comerford|6|SF Kerry|Irish Examiner
+DUB|Alex Gavin|6|SF Kerry|Irish Examiner
+DUB|Eoin Kennedy|7|SF Kerry|Irish Examiner
+DUB|David Byrne|8|SF Kerry|Irish Examiner
+DUB|Lee Gannon|6|SF Kerry|Irish Examiner
+DUB|Theo Clancy|6|SF Kerry|Irish Examiner
+DUB|Charlie McMorrow|7|SF Kerry|Irish Examiner
+DUB|Peadar Ó Cofaigh Byrne|6|SF Kerry|Irish Examiner
+DUB|Brian Howard|8|SF Kerry|Irish Examiner
+DUB|Colm Basquel|7|SF Kerry|Irish Examiner
+DUB|Con O'Callaghan|6|SF Kerry|Irish Examiner
+DUB|Niall Scully|6|SF Kerry|Irish Examiner
+DUB|Paddy Small|6|SF Kerry|Irish Examiner
+DUB|Ciarán Kilkenny|6|SF Kerry|Irish Examiner
+DUB|Cormac Costello|7|SF Kerry|Irish Examiner
+DUB|Ross McGarry|6|SF Kerry|Irish Examiner
+DUB|Seán Bugler|6|SF Kerry|Irish Examiner
+# Mayo v Kerry, All-Ireland final, 26 Jul 2026: average of Irish Examiner and Irish News marks
+MAY|Jack Livingstone|7.0|AI final|Irish Examiner and Irish News average
+MAY|Jack Coyne|7.5|AI final|Irish Examiner and Irish News average
+MAY|Donnacha McHugh|7.5|AI final|Irish Examiner and Irish News average
+MAY|Eoin McGreal|7.25|AI final|Irish Examiner and Irish News average
+MAY|Sam Callinan|7.0|AI final|Irish Examiner and Irish News average
+MAY|David McBrien|8.5|AI final|Irish Examiner and Irish News average
+MAY|Enda Hession|8.0|AI final|Irish Examiner and Irish News average
+MAY|Bob Tuohy|7.75|AI final|Irish Examiner and Irish News average
+MAY|Jack Carney|8.5|AI final|Irish Examiner and Irish News average
+MAY|Diarmuid O'Connor|6.75|AI final|Irish Examiner and Irish News average
+MAY|Paul Towey|5.5|AI final|Irish Examiner and Irish News average
+MAY|Jordan Flynn|8.5|AI final|Irish Examiner and Irish News average
+MAY|Darragh Beirne|7.5|AI final|Irish Examiner and Irish News average
+MAY|Ryan O'Donoghue|9.25|AI final|Irish Examiner and Irish News average
+MAY|Kobe McDonald|8.5|AI final|Irish Examiner and Irish News average
+# Mayo subs in the final (Irish News only)
+MAY|Tommy Conroy|7.5|AI final|Irish News
+MAY|Matthew Ruane|6|AI final|Irish News
+MAY|Rory Brickenden|6|AI final|Irish News
+MAY|Conor Loftus|6|AI final|Irish News
+# Armagh v Derry, Ulster final, 30 May 2026 (Irish News; Derry marks not published)
+ARM|Blaine Hughes|6.5|Ulster final v Derry|Irish News
+ARM|Peter McGrane|7|Ulster final v Derry|Irish News
+ARM|Aaron McKay|7|Ulster final v Derry|Irish News
+ARM|Gareth Murphy|6|Ulster final v Derry|Irish News
+ARM|Joe McElroy|7.5|Ulster final v Derry|Irish News
+ARM|Tiernan Kelly|7.5|Ulster final v Derry|Irish News
+ARM|Greg McCabe|6|Ulster final v Derry|Irish News
+ARM|Jarly Óg Burns|6|Ulster final v Derry|Irish News
+ARM|Andrew Murnin|6|Ulster final v Derry|Irish News
+ARM|Cian McConville|7|Ulster final v Derry|Irish News
+ARM|Darragh McMullan|7|Ulster final v Derry|Irish News
+ARM|Tomás McCormack|8|Ulster final v Derry|Irish News
+ARM|Conor Turbitt|7|Ulster final v Derry|Irish News
+ARM|Jason Duffy|6.5|Ulster final v Derry|Irish News
+ARM|Oisín Conaty|7|Ulster final v Derry|Irish News
+ARM|Ross McQuillan|7|Ulster final v Derry|Irish News
+ARM|Oisín O'Neill|6.5|Ulster final v Derry|Irish News
+ARM|Rory Grugan|6|Ulster final v Derry|Irish News
