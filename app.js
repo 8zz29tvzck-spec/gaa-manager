@@ -1,14 +1,14 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219105302';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219105302';
-import { HDIVISIONS_2027 } from './data/hurling.js?v=20261219105302';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261219105302';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261219105302';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219105302';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219105302';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219105302';
-import * as L from './loop.js?v=20261219105302';
-import * as SV from './save.js?v=20261219105302';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219111025';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219111025';
+import { HDIVISIONS_2027 } from './data/hurling.js?v=20261219111025';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261219111025';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261219111025';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219111025';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219111025';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219111025';
+import * as L from './loop.js?v=20261219111025';
+import * as SV from './save.js?v=20261219111025';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -392,7 +392,8 @@ const PK = { n: 'Position from the named jersey number.', s: "Position from a so
 function PANEL_CHECK(p) {
   const P = curPanels()[p.cty]; if (!P) return '';
   const chk = P.chk > 1 ? `Panel checked against ${P.chk} separate team lists.` : 'Panel from one team list (not yet cross-checked).';
-  return `${chk} ${PK[p.pk] || ''}${p.club ? '' : ' Club not yet confirmed by a source.'}`;
+  const pr = p.press ? ` Press marks: ${p.press[0]} out of 10 average over ${p.press[1]} game${p.press[1] > 1 ? 's' : ''}.` : '';
+  return `${chk} ${PK[p.pk] || ''}${p.club ? '' : ' Club not yet confirmed by a source.'}${pr}`;
 }
 function playerSheet() {
   const p = W.players[O.pid];

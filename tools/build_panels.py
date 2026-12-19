@@ -43,8 +43,19 @@ for ln in (root / f'tools/{pre}clubs_raw.txt').read_text().splitlines():
     if not ln.strip() or ln.startswith('#'): continue
     cid, name, club, _src = ln.split('|')
     clubs.setdefault(cid, {})[key(name)] = club
+press = {}
+if not H:
+    for ln in (root / 'tools/press_ratings_raw.txt').read_text().splitlines():
+        if not ln.strip() or ln.startswith('#'): continue
+        cid, name, mark, _g, _s = ln.split('|')
+        press.setdefault(cid, {}).setdefault(key(name), []).append(float(mark))
 nclub = 0
 for cid, r in rows.items():
+    pm = press.get(cid, {})
+    r['press'] = {}
+    for n in r['xv'] + r['subs']:
+        ms = pm.get(key(n))
+        if ms: r['press'][n] = [round(sum(ms) / len(ms), 2), len(ms)]
     r['chk'] = checks.get(cid, 1)
     cm = {}
     for n in r['xv'] + r['subs']:

@@ -1,7 +1,7 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { starLift } from './data/stars.js?v=20261219105302';
-import { CONFIG } from './config.js?v=20261219105302';
+import { starLift } from './data/stars.js?v=20261219111025';
+import { CONFIG } from './config.js?v=20261219111025';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const HURLING_LABEL = {
@@ -87,14 +87,14 @@ export function makeSquad(r, cty, rep, panel = null) {
   };
   if (panel) {
     // A panel given without positions (xv empty) puts every player in a line by need; all are game estimates.
-    panel.xv.forEach((n, i) => add(CONFIG.slots[i], rep - 3 + r.normal(0, 1.5) + starLift(cty, n, CONFIG.sport), n, true, 'n'));
+    panel.xv.forEach((n, i) => add(CONFIG.slots[i], rep - 3 + r.normal(0, 1.5) + starLift(cty, n, CONFIG.sport) + pressLift(panel, n), n, true, 'n'));
     // A full matchday list names the reserve keeper first (No. 16); a list of subs used does not.
     panel.subs.forEach((n, i) => {
       let line, pk = 'e';
       if (panel.pos && panel.pos[n]) { line = panel.pos[n]; pk = 's'; }
       else if (i === 0 && panel.subs.length >= 8 && panel.xv.length) { line = 'GK'; pk = 'n'; }
       else line = r.weighted(CONFIG.lines.filter(l => l !== 'GK').map(l => [l, Math.max(0.2, need[l])]));
-      add(line, rep - (panel.xv.length ? 6 : 4) + r.normal(0, 2) + starLift(cty, n, CONFIG.sport), n, true, pk);
+      add(line, rep - (panel.xv.length ? 6 : 4) + r.normal(0, 2) + starLift(cty, n, CONFIG.sport) + pressLift(panel, n), n, true, pk);
     });
   }
   // A panel given without positions names no keeper, so two generated keepers are added.
@@ -107,6 +107,14 @@ export function makeSquad(r, cty, rep, panel = null) {
     add(line, rep - (panel ? 10 : 4) + r.normal(0, 4) - depth * (panel ? 1 : 2.5), null, false);
   }
   return out;
+}
+
+// Press marks (out of 10, from match reports) nudge a real player's target by up to +4 or -3, and count for less with few games.
+export function pressLift(panel, n) {
+  const v = panel && panel.press && panel.press[n];
+  if (!v) return 0;
+  const [avg, k] = v;
+  return Math.max(-3, Math.min(4, (avg - 6) * 1.5)) * Math.min(k, 3) / 3;
 }
 
 export function youth(r, cty, rep) {
