@@ -108,3 +108,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
 .tc{--a:#888;--b:#fff;--t:#fff;--sh:none;display:flex;align-items:center;gap:8px;min-height:48px;border-radius:10px;border:2px solid var(--b);background:var(--a);color:var(--t);text-shadow:var(--sh);padding:6px 10px;font-weight:700;font-size:16px}
 .tc.dec{justify-content:center;font-family:"Barlow Condensed";font-size:22px}
+
+.tc .ct{margin-left:auto;background:var(--a);filter:brightness(.6);color:#fff;border-radius:999px;padding:0 8px;font-size:14px}
+#chooser .chq small{font-weight:400;color:var(--mute)}
+.card-img{width:100%;max-width:420px;border-radius:12px;display:block;margin-top:8px}

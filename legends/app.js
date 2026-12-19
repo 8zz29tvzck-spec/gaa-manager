@@ -1,6 +1,7 @@
 // GAA Legends XV: draft fifteen players from random county/decade spins, then simulate a season.
 import football from './data/football.js';
 import hurling from './data/hurling.js';
+import camogie from './data/camogie.js';
 import { rng, hash } from './rng.js';
 import { SLOTS, GROUP_NAME, GROUP_SHORT, LINES, SEASONS, fit, teamStrength, simulateSeason } from './rules.js';
 import { COLOURS } from './counties.js';
@@ -22,7 +23,8 @@ function load(rows) {
   for (const [k, v] of pools) if (v.length < MIN_POOL) pools.delete(k);
   return { players, pools };
 }
-const DATA = { football: load(football), hurling: load(hurling) };
+const DATA = { football: load(football), hurling: load(hurling), camogie: load(camogie) };
+const CODE = { football: 'Football', hurling: 'Hurling', camogie: 'Camogie' };
 
 // ---------- state ----------
 let S = null; // { code, mode, picks: {slotKey: {pi, pen, spin}}, spin: {county, decade, n}, respin: {county, decade}, sel, day, result }
@@ -82,7 +84,7 @@ function surname(n) { const p = n.split(' '); return p.length > 1 ? p.slice(1).j
 function renderStatus() {
   if (!S) { $('status').textContent = ''; return; }
   const n = Object.keys(S.picks).length;
-  $('status').textContent = `${S.code === 'football' ? 'Football' : 'Hurling'} · ${S.mode === 'daily' ? 'Daily ' + S.day : S.mode === 'blind' ? 'Blind' : 'Classic'} · ${n}/15`;
+  $('status').textContent = `${CODE[S.code]} · ${S.mode === 'daily' ? 'Daily ' + S.day : S.mode === 'blind' ? 'Blind' : 'Classic'} · ${n}/15`;
 }
 
 function renderSpin(animate) {
@@ -124,7 +126,8 @@ function renderChooser() {
   const counties = [...new Set(pools.map(x => x.c))].sort();
   const cc = S.choosing.county;
   if (!cc) {
-    box.innerHTML = `<p class="chq">Pick a county</p><div class="grid">${counties.map(c => `<button class="tc" data-c="${esc(c)}" style="${jersey(c)}"><i class="chip"></i>${esc(c)}</button>`).join('')}</div>`;
+    const n = c => pools.filter(x => x.c === c).length;
+    box.innerHTML = `<p class="chq">Pick a county <small>(number of decades still playable)</small></p><div class="grid">${counties.map(c => `<button class="tc" data-c="${esc(c)}" style="${jersey(c)}"><i class="chip"></i>${esc(c)}<span class="ct">${n(c)}</span></button>`).join('')}</div>`;
     box.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { S.choosing = { county: b.dataset.c }; renderChooser(); }));
   } else {
     const decs = pools.filter(x => x.c === cc).map(x => x.d).sort((a, b) => a - b);
@@ -172,7 +175,7 @@ function renderPool() {
   $('pool').innerHTML = pool.map(p => {
     const ok = fits(p);
     return `<li><button class="pl ${S.sel === p.i ? 'sel' : ''}" data-i="${p.i}" ${ok ? '' : 'disabled'}>
-      ${showRatings() ? `<span class="rt">${p.rating}</span>` : ''}
+      ${showRatings() ? `<span class="rt" title="Rating from honours: ${esc(p.honours || 'none listed')}">${p.rating}</span>` : ''}
       <span class="nm"><b>${esc(p.name)}</b><small>${p.groups.map(g => GROUP_NAME[g]).join(' / ')} · ${esc(p.years)}</small>${p.honours ? `<small class="hon">${esc(p.honours)}</small>` : ''}</span>
       ${ok ? '' : '<span class="nofit">No open position</span>'}
     </button></li>`;
@@ -216,20 +219,44 @@ function renderResult() {
   const xv = SLOTS.map(s => { const t = S.picks[s.k], p = P(t.pi); return `<li><span class="num">${s.n}</span>${chip(p.county)}<b>${esc(p.name)}</b><small>${esc(p.county)} ${S.picks[s.k].spin.split('|')[1]}s · ${p.rating - t.pen}${t.pen ? ' (out of position)' : ''}</small></li>`; }).join('');
   $('result').innerHTML = `
     <section class="hero ${perfect ? 'gold' : ''}">
-      <p class="kicker">${S.code === 'football' ? 'Football' : 'Hurling'} season · can you go ${season.target}-0?</p>
+      <p class="kicker">${CODE[S.code]} season · can you go ${season.target}-0?</p>
       <h1>${esc(head)}</h1>
       <p>${R.cups.length ? 'Won: ' + R.cups.join(', ') + '.' : 'No silverware this year.'} Team rating ${R.strength.toFixed(1)}${st.chem ? `, including +${st.chem.toFixed(2)} for ${st.mates} team-mate link${st.mates > 1 ? 's' : ''}` : ''}${st.gap ? `, less ${(st.gap * 0.5).toFixed(1)} for a weak ${weakName(st)}` : ''}.</p>
-      <div class="act"><button id="again" class="cta">Play again</button><button id="share">Copy result</button></div>
+      <div class="act"><button id="again" class="cta">Play again</button><button id="share">Copy result</button><button id="card">Make share card</button></div>
+      <div id="cardOut"></div>
     </section>
     <section class="cols">
       <div><h2>Season</h2><ol class="games">${games}</ol></div>
       <div><h2>Lines</h2>${lines}<h2>Your fifteen</h2><ol class="xv">${xv}</ol></div>
     </section>`;
   $('again').addEventListener('click', () => newGame(S.code, S.mode === 'daily' ? 'classic' : S.mode));
+  $('card').addEventListener('click', () => shareCard(R));
   $('share').addEventListener('click', () => {
     const txt = `Legends XV ${S.code} ${S.mode === 'daily' ? S.day : S.mode}: ${R.w}-${R.l}\n${R.games.map(g => g.skipped ? '⬜' : g.win ? '🟩' : '🟥').join('')}\n${R.cups.join(', ') || 'No silverware'}`;
     navigator.clipboard?.writeText(txt).then(() => toast('Result copied'), () => toast('Copy not allowed here'));
   });
+}
+// Share card: drawn to a canvas and shown; on a phone, press and hold to save.
+function shareCard(R) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1080;
+  const g = c.getContext('2d'), tc = CODE[S.code];
+  const perfect = R.w === SEASONS[S.code].target;
+  g.fillStyle = perfect ? '#7a5b00' : '#1d6b3a'; g.fillRect(0, 0, 1080, 1080);
+  g.fillStyle = '#f2b705'; g.font = '700 48px Barlow Condensed, Arial'; g.fillText(`LEGENDS XV · ${tc.toUpperCase()}`, 70, 110);
+  g.fillStyle = '#ffffff'; g.font = '800 200px Barlow Condensed, Arial'; g.fillText(`${R.w}-${R.l}`, 70, 330);
+  g.font = '500 44px Barlow, Arial'; g.fillText(perfect ? 'Perfect season' : R.exit ? `Out in the ${R.exit}` : 'Season complete', 70, 400);
+  g.font = '600 40px Barlow, Arial'; g.fillText(R.cups.join(' · ') || 'No silverware', 70, 460);
+  const pl = SLOTS.map(s => ({ s, t: S.picks[s.k], p: P(S.picks[s.k].pi) }));
+  g.font = '500 30px Barlow, Arial';
+  pl.forEach((x, i) => {
+    const col = i % 3, row = Math.floor(i / 3), x0 = 70 + col * 330, y0 = 540 + row * 150;
+    const [a, b] = COLOURS[x.p.county] || ['#888', '#fff'];
+    g.fillStyle = a; g.fillRect(x0, y0, 300, 120); g.fillStyle = b; g.fillRect(x0, y0 + 100, 300, 20);
+    g.fillStyle = light(a) ? '#111' : '#fff'; g.font = '700 30px Barlow, Arial'; g.fillText(surname(x.p.name).slice(0, 14), x0 + 14, y0 + 50);
+    g.font = '500 24px Barlow, Arial'; g.fillText(`${x.p.county} ${x.t.spin.split('|')[1]}s`, x0 + 14, y0 + 84);
+  });
+  g.fillStyle = '#ffffff'; g.font = '500 28px Barlow, Arial'; g.fillText('Can you go unbeaten? Play Legends XV', 70, 1040);
+  $('cardOut').innerHTML = `<p class="meta">Press and hold the image to save it.</p><img alt="Your season share card" class="card-img" src="${c.toDataURL('image/png')}">`;
 }
 function weakName(st) { const k = Object.entries(st.lineAvg).sort((a, b) => a[1] - b[1])[0][0]; return LINES[k].name.toLowerCase(); }
 
@@ -258,7 +285,7 @@ function newGame(code, mode) {
 // ---------- boot ----------
 $('go').addEventListener('click', () => newGame(document.querySelector('[name=code]:checked').value, document.querySelector('[name=mode]:checked').value));
 $('home').addEventListener('click', () => { S = null; try { localStorage.removeItem(KEY); } catch (e) { } render(); });
-$('dataMeta').textContent = `${DATA.football.players.length.toLocaleString()} footballers and ${DATA.hurling.players.length.toLocaleString()} hurlers across ${DATA.football.pools.size + DATA.hurling.pools.size} county-decade teams.`;
+$('dataMeta').textContent = `${DATA.football.players.length.toLocaleString()} footballers, ${DATA.hurling.players.length.toLocaleString()} hurlers and ${DATA.camogie.players.length} camogie players, across ${DATA.football.pools.size + DATA.hurling.pools.size + DATA.camogie.pools.size} county-decade teams.`;
 function start(d) {
   const saved = d?.S || restore();
   if (saved && DATA[saved.code] && saved.spin) S = saved;

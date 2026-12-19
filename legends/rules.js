@@ -33,7 +33,7 @@ export const LINES = {
 // A season for each code. ko = a loss ends the season.
 export const SEASONS = {
   football: {
-    target: 17, trophy: 'Sam Maguire',
+    target: 17, trophy: 'Sam Maguire', tune: -5,
     games: [
       ...[1, 2, 3, 4, 5, 6, 7].map(r => ({ stage: `League round ${r}`, opp: 70 })),
       { stage: 'League final', opp: 75 },
@@ -49,8 +49,12 @@ export const SEASONS = {
     ],
     opponents: ['Kerry', 'Dublin', 'Mayo', 'Galway', 'Tyrone', 'Donegal', 'Armagh', 'Derry', 'Kildare', 'Monaghan', 'Roscommon', 'Meath', 'Cork', 'Cavan', 'Down', 'Louth'],
   },
+  camogie: {
+    target: 17, trophy: 'Camogie All-Ireland', tune: -5,
+    games: null, opponents: null,
+  },
   hurling: {
-    target: 13, trophy: 'Liam MacCarthy',
+    target: 13, trophy: 'Liam MacCarthy', tune: -5,
     games: [
       ...[1, 2, 3, 4, 5].map(r => ({ stage: `League round ${r}`, opp: 73 })),
       { stage: 'League final', opp: 78 },
@@ -113,7 +117,7 @@ export function simulateSeason(team, code, seed) {
   season.games.forEach((g, i) => {
     if (over) { out.push({ ...g, skipped: true }); return; }
     const opp = opps[i % opps.length];
-    const oppStr = g.opp + r.normal() * 2;
+    const oppStr = g.opp + (season.tune || 0) + r.normal() * 2;
     const p = 1 / (1 + Math.exp(-(S - oppStr) / 3.2));
     const win = r() < p;
     let a = scoreline(r, S, code), b = scoreline(r, oppStr, code);
@@ -137,3 +141,6 @@ export function simulateSeason(team, code, seed) {
   const exit = out.find(x => x.ko && x.win === false);
   return { games: out, w, l, cups, exit: exit ? exit.stage : null, strength: S };
 }
+
+SEASONS.camogie.games = SEASONS.football.games;
+SEASONS.camogie.opponents = SEASONS.football.opponents;

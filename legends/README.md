@@ -5,12 +5,16 @@ A GAA draft game in the style of 82-0. Each spin lands on a county and a decade.
 - Football: can you go **17-0**? (7 league games, league final, 3 provincial games, 3 All-Ireland group games, then quarter-final, semi-final and final.)
 - Hurling: can you go **13-0**? (5 league games, league final, 4 provincial round-robin games, provincial final, All-Ireland semi-final and final.)
 
+Three codes: Football (17-0), Hurling (13-0) and Camogie (17-0, All Stars from 2004 only). Ladies' football is not included.
+
 Plain ES modules, no build step, phone first. Open `index.html` from any static host.
 
 ## Rules (kept close to 82-0 and the NRL 27-0 game)
 
 - A spin picks a county and decade that has at least 4 players and at least one who fits an open position.
 - Classic mode: ratings shown, one county re-spin and one decade re-spin per draft.
+- Team picker counts: each county shows how many decades are still playable.
+- Share card: after a season, Make share card draws a square image you can press and hold to save on a phone.
 - Choose a team: on any pick you can open the team picker, choose a county, then a decade with a valid pool. It doesn't use up a re-spin.
 - Blind mode: ratings hidden until the season ends; you judge on positions, years and honours.
 - Daily mode: everyone gets the same spins for the same picks that day, no re-spins, one scored run.
@@ -29,6 +33,13 @@ Plain ES modules, no build step, phone first. Open `index.html` from any static 
 ## UX review
 
 The layout was checked against the usability heuristics (visibility of status, match between the game and the GAA vocabulary, error prevention through disabled out-of-position slots, recognition over recall through the pitch and pool, and reversible picks through the re-spins), and against WCAG 2.1 contrast and target size (44px minimum). Next UX work to consider: a persuasive-UX pass on the Daily streak, and a short user test with three GAA fans before launch.
+
+## Camogie
+
+- Source: [Camogie All Stars Awards](https://en.wikipedia.org/wiki/Camogie_All_Stars_Awards), 2004 to 2026, 345 awards and 139 players.
+- Positions use the same fifteen slots as football (the camogie line-up is the same shape).
+- Only All Star winners are included, so pools are thin: 14 county-decade teams with at least 4 players. Finals line-ups and older players are not in yet.
+- Season: the football schedule, tuned slightly easier.
 
 ## Sources
 
