@@ -1,6 +1,6 @@
 // Saving W: local storage, plus an export code that can be pasted into another browser.
-import { CONFIG } from './config.js?v=20261219100838';
-import { resetIds } from './gen.js?v=20261219100838';
+import { CONFIG } from './config.js?v=20261219100851';
+import { resetIds } from './gen.js?v=20261219100851';
 
 const KEY = 'gaam.save';
 

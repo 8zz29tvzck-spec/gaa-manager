@@ -1,13 +1,13 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219100838';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219100838';
-import { buildWorld, advanceYear, squadOf, teamRating } from './world.js?v=20261219100838';
-import { ratingFor, ATTRS, ATTR_LABEL } from './gen.js?v=20261219100838';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219100838';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219100838';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219100838';
-import * as L from './loop.js?v=20261219100838';
-import * as SV from './save.js?v=20261219100838';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219100851';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219100851';
+import { buildWorld, advanceYear, squadOf, teamRating } from './world.js?v=20261219100851';
+import { ratingFor, ATTRS, ATTR_LABEL } from './gen.js?v=20261219100851';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219100851';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219100851';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219100851';
+import * as L from './loop.js?v=20261219100851';
+import * as SV from './save.js?v=20261219100851';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -1,6 +1,6 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { CONFIG } from './config.js?v=20261219100838';
+import { CONFIG } from './config.js?v=20261219100851';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const ATTR_LABEL = {

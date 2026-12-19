@@ -1,12 +1,12 @@
 // The world object W is the only game state. Built from a seed: the same seed gives the same players and draws.
-import { CONFIG } from './config.js?v=20261219100838';
-import { rng, hash } from './rng.js?v=20261219100838';
-import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219100838';
-import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219100838';
-import { setupSeason, table } from './season.js?v=20261219100838';
-import { autoPick } from './club.js?v=20261219100838';
-import { defaultTactics } from './engine.js?v=20261219100838';
-import { developPlayer } from './dev.js?v=20261219100838';
+import { CONFIG } from './config.js?v=20261219100851';
+import { rng, hash } from './rng.js?v=20261219100851';
+import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219100851';
+import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219100851';
+import { setupSeason, table } from './season.js?v=20261219100851';
+import { autoPick } from './club.js?v=20261219100851';
+import { defaultTactics } from './engine.js?v=20261219100851';
+import { developPlayer } from './dev.js?v=20261219100851';
 
 export function buildWorld(seed = 'gaa', userCty = null) {
   resetIds(1);
