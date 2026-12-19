@@ -231,3 +231,78 @@ ARM|Oisín Conaty|7|Ulster final v Derry|Irish News
 ARM|Ross McQuillan|7|Ulster final v Derry|Irish News
 ARM|Oisín O'Neill|6.5|Ulster final v Derry|Irish News
 ARM|Rory Grugan|6|Ulster final v Derry|Irish News
+# Kerry v Donegal, Championship R1, Killarney, 23 May 2026 (Irish Examiner)
+KER|Shane Murphy|6|R1 v Donegal|Irish Examiner
+KER|Evan Looney|6|R1 v Donegal|Irish Examiner
+KER|Jason Foley|6.5|R1 v Donegal|Irish Examiner
+KER|Dylan Casey|6|R1 v Donegal|Irish Examiner
+KER|Tadhg Morley|6.5|R1 v Donegal|Irish Examiner
+KER|Mike Breen|6|R1 v Donegal|Irish Examiner
+KER|Graham O'Sullivan|7|R1 v Donegal|Irish Examiner
+KER|Mark O'Shea|7.5|R1 v Donegal|Irish Examiner
+KER|Seán O'Brien|6.5|R1 v Donegal|Irish Examiner
+KER|Micheál Burns|5.5|R1 v Donegal|Irish Examiner
+KER|Paudie Clifford|5|R1 v Donegal|Irish Examiner
+KER|Diarmuid O'Connor|5.5|R1 v Donegal|Irish Examiner
+KER|David Clifford|6.5|R1 v Donegal|Irish Examiner
+KER|Dylan Geaney|8.5|R1 v Donegal|Irish Examiner
+KER|Keith Evans|5.5|R1 v Donegal|Irish Examiner
+KER|Tony Brosnan|7.5|R1 v Donegal|Irish Examiner
+KER|Joe O'Connor|6|R1 v Donegal|Irish Examiner
+KER|Brian Ó Beaglaoich|6|R1 v Donegal|Irish Examiner
+KER|Cillian Trant|7|R1 v Donegal|Irish Examiner
+KER|Killian Spillane|6|R1 v Donegal|Irish Examiner
+DON|Gavin Mulreany|6|R1 v Kerry|Irish Examiner
+DON|Eoghan Bán Gallagher|7|R1 v Kerry|Irish Examiner
+DON|Brendan McCole|8|R1 v Kerry|Irish Examiner
+DON|Peadar Mogan|7|R1 v Kerry|Irish Examiner
+DON|Ryan McHugh|7|R1 v Kerry|Irish Examiner
+DON|Max Campbell|7|R1 v Kerry|Irish Examiner
+DON|Finnbarr Roarty|8|R1 v Kerry|Irish Examiner
+DON|Caolan McGonagle|7|R1 v Kerry|Irish Examiner
+DON|Hugh McFadden|7|R1 v Kerry|Irish Examiner
+DON|Michael Langan|9|R1 v Kerry|Irish Examiner
+DON|Jason McGee|7|R1 v Kerry|Irish Examiner
+DON|Ciarán Moore|7|R1 v Kerry|Irish Examiner
+DON|Conor O'Donnell|6|R1 v Kerry|Irish Examiner
+DON|Michael Murphy|7|R1 v Kerry|Irish Examiner
+DON|Oisín Gallen|9|R1 v Kerry|Irish Examiner
+# Donegal v Dublin, NFL round, Jan 2026 (donegalnews.com; a league game, counted as 2026)
+DON|Gavin Mulreany|8|NFL v Dublin Jan 2026|donegalnews.com
+DON|Caolan McColgan|7|NFL v Dublin Jan 2026|donegalnews.com
+DON|Brendan McCole|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Peadar Mogan|7|NFL v Dublin Jan 2026|donegalnews.com
+DON|Ryan McHugh|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Caolan McGonagle|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Finnbarr Roarty|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Michael Langan|8.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Hugh McFadden|7|NFL v Dublin Jan 2026|donegalnews.com
+DON|Dáire Ó Baoill|8|NFL v Dublin Jan 2026|donegalnews.com
+DON|Shane O'Donnell|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Ciarán Moore|7|NFL v Dublin Jan 2026|donegalnews.com
+DON|Conor O'Donnell|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Jason McGee|7.5|NFL v Dublin Jan 2026|donegalnews.com
+DON|Shea Malone|7|NFL v Dublin Jan 2026|donegalnews.com
+DON|Eoghan Bán Gallagher|7|NFL v Dublin Jan 2026|donegalnews.com
+DON|Kieran Gallagher|7|NFL v Dublin Jan 2026|donegalnews.com
+# Cork v Roscommon, All-Ireland R3, 14 Jun 2025 (Echo; last season, half weight). Roscommon marks not published.
+COR|Míchéal Aodh Martin|8|2025 R3 v Roscommon|Echo
+COR|Seán Meehan|6|2025 R3 v Roscommon|Echo
+COR|Daniel O'Mahony|8|2025 R3 v Roscommon|Echo
+COR|Maurice Shanley|7|2025 R3 v Roscommon|Echo
+COR|Brian O'Driscoll|7|2025 R3 v Roscommon|Echo
+COR|Seán Brady|7|2025 R3 v Roscommon|Echo
+COR|Matty Taylor|6|2025 R3 v Roscommon|Echo
+COR|Ian Maguire|9|2025 R3 v Roscommon|Echo
+COR|Colm O'Callaghan|8|2025 R3 v Roscommon|Echo
+COR|Paul Walsh|6|2025 R3 v Roscommon|Echo
+COR|Seán Walsh|7|2025 R3 v Roscommon|Echo
+COR|Seán McDonnell|8|2025 R3 v Roscommon|Echo
+COR|Mark Cronin|7|2025 R3 v Roscommon|Echo
+COR|Brian Hurley|7|2025 R3 v Roscommon|Echo
+COR|Chris Óg Jones|6|2025 R3 v Roscommon|Echo
+COR|Rory Maguire|6|2025 R3 v Roscommon|Echo
+COR|Eoghan McSweeney|7|2025 R3 v Roscommon|Echo
+COR|Seán Powter|7|2025 R3 v Roscommon|Echo
+COR|Ruairí Deane|6|2025 R3 v Roscommon|Echo
+COR|Cathail O'Mahony|7|2025 R3 v Roscommon|Echo

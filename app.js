@@ -1,14 +1,14 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219111956';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219111956';
-import { HDIVISIONS_2027 } from './data/hurling.js?v=20261219111956';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261219111956';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261219111956';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219111956';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219111956';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219111956';
-import * as L from './loop.js?v=20261219111956';
-import * as SV from './save.js?v=20261219111956';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219112133';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219112133';
+import { HDIVISIONS_2027 } from './data/hurling.js?v=20261219112133';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261219112133';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261219112133';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219112133';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219112133';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219112133';
+import * as L from './loop.js?v=20261219112133';
+import * as SV from './save.js?v=20261219112133';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
