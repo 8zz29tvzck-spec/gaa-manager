@@ -96,3 +96,46 @@ COR|Steven Sherlock|6|QF Mayo|Irish Examiner
 COR|Ruairí Deane|7|QF Mayo|Irish Examiner
 COR|Conor Corbett|5|QF Mayo|Irish Examiner
 COR|Brian Hurley|6|QF Mayo|Irish Examiner
+# Kerry v Donegal, All-Ireland final, 27 Jul 2025 (2025 season: counts half in the rating). Average of Irish Examiner and RTÉ marks; RTÉ only for Donegal subs.
+KER|Brian Ó Beaglaoich|7.0|2025 final|Irish Examiner and RTÉ average
+KER|David Clifford|9.0|2025 final|Irish Examiner and RTÉ average
+KER|Diarmuid O'Connor|6.75|2025 final|Irish Examiner and RTÉ average
+KER|Dylan Casey|7.0|2025 final|Irish Examiner and RTÉ average
+KER|Dylan Geaney|7.75|2025 final|Irish Examiner and RTÉ average
+KER|Evan Looney|7.0|2025 final|Irish Examiner and RTÉ average
+KER|Gavin White|9.0|2025 final|Irish Examiner and RTÉ average
+KER|Graham O'Sullivan|7.25|2025 final|Irish Examiner and RTÉ average
+KER|Jason Foley|7.5|2025 final|Irish Examiner and RTÉ average
+KER|Joe O'Connor|8.0|2025 final|Irish Examiner and RTÉ average
+KER|Killian Spillane|6.5|2025 final|Irish Examiner and RTÉ average
+KER|Mark O'Shea|7.5|2025 final|Irish Examiner and RTÉ average
+KER|Micheal Burns|6.0|2025 final|Irish Examiner and RTÉ average
+KER|Mike Breen|7.0|2025 final|Irish Examiner and RTÉ average
+KER|Paudie Clifford|8.75|2025 final|Irish Examiner and RTÉ average
+KER|Paul Murphy|7.25|2025 final|Irish Examiner and RTÉ average
+KER|Sean O'Brien|7.5|2025 final|Irish Examiner and RTÉ average
+KER|Sean O'Shea|8.0|2025 final|Irish Examiner and RTÉ average
+KER|Seán O'Brien|8.0|2025 final|Irish Examiner and RTÉ average
+KER|Seán O'Shea|8.0|2025 final|Irish Examiner and RTÉ average
+KER|Shane Ryan|7.0|2025 final|Irish Examiner and RTÉ average
+DON|Brendan McCole|5.75|2025 final|Irish Examiner and RTÉ average
+DON|Caolan McColgan|5.0|2025 final|Irish Examiner and RTÉ average
+DON|Caolan McGonagle|5.5|2025 final|Irish Examiner and RTÉ average
+DON|Ciarán Moore|5.0|2025 final|Irish Examiner and RTÉ average
+DON|Ciarán Thompson|5.5|2025 final|Irish Examiner and RTÉ average
+DON|Conor O'Donnell|8.0|2025 final|Irish Examiner and RTÉ average
+DON|Dáire Ó Baoill|6.0|2025 final|Irish Examiner and RTÉ average
+DON|Eoghan Bán Gallagher|5.5|2025 final|Irish Examiner and RTÉ average
+DON|Finbarr Roarty|6.0|2025 final|Irish Examiner and RTÉ average
+DON|Finnbarr Roarty|5.0|2025 final|Irish Examiner and RTÉ average
+DON|Hugh McFadden|6.0|2025 final|Irish Examiner and RTÉ average
+DON|Jamie Brennan|5.0|2025 final|Irish Examiner and RTÉ average
+DON|Jason McGee|7.0|2025 final|Irish Examiner and RTÉ average
+DON|Michael Langan|5.75|2025 final|Irish Examiner and RTÉ average
+DON|Michael Murphy|7.25|2025 final|Irish Examiner and RTÉ average
+DON|Oisín Gallen|7.0|2025 final|Irish Examiner and RTÉ average
+DON|Paddy McBrearty|5.0|2025 final|Irish Examiner and RTÉ average
+DON|Peadar Mogan|5.0|2025 final|Irish Examiner and RTÉ average
+DON|Ryan McHugh|5.5|2025 final|Irish Examiner and RTÉ average
+DON|Shane O'Donnell|7.0|2025 final|Irish Examiner and RTÉ average
+DON|Shaun Patton|6.0|2025 final|Irish Examiner and RTÉ average

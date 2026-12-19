@@ -1,15 +1,15 @@
 // The world object W is the only game state. Built from a seed: the same seed gives the same players and draws.
-import { CONFIG, applySport } from './config.js?v=20261219111025';
-import { rng, hash } from './rng.js?v=20261219111025';
-import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219111025';
-import { PANELS } from './data/panels.js?v=20261219111025';
-import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261219111025';
-import { HPANELS } from './data/hpanels.js?v=20261219111025';
-import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219111025';
-import { setupSeason, table, hurlingMoves } from './season.js?v=20261219111025';
-import { autoPick } from './club.js?v=20261219111025';
-import { defaultTactics } from './engine.js?v=20261219111025';
-import { developPlayer } from './dev.js?v=20261219111025';
+import { CONFIG, applySport } from './config.js?v=20261219111634';
+import { rng, hash } from './rng.js?v=20261219111634';
+import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219111634';
+import { PANELS } from './data/panels.js?v=20261219111634';
+import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261219111634';
+import { HPANELS } from './data/hpanels.js?v=20261219111634';
+import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219111634';
+import { setupSeason, table, hurlingMoves } from './season.js?v=20261219111634';
+import { autoPick } from './club.js?v=20261219111634';
+import { defaultTactics } from './engine.js?v=20261219111634';
+import { developPlayer } from './dev.js?v=20261219111634';
 
 // The teams, divisions, panels and 2026 honours for each sport. Hurling teams borrow names and colours from the football list.
 export function sportData(sport) {

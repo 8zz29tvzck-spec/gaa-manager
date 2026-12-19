@@ -1,7 +1,7 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { starLift } from './data/stars.js?v=20261219111025';
-import { CONFIG } from './config.js?v=20261219111025';
+import { starLift } from './data/stars.js?v=20261219111634';
+import { CONFIG } from './config.js?v=20261219111634';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const HURLING_LABEL = {
@@ -113,7 +113,7 @@ export function makeSquad(r, cty, rep, panel = null) {
 export function pressLift(panel, n) {
   const v = panel && panel.press && panel.press[n];
   if (!v) return 0;
-  const [avg, k] = v;
+  const [avg, k] = v; // k is games rated, with a 2025 mark counting half
   return Math.max(-3, Math.min(4, (avg - 6) * 1.5)) * Math.min(k, 3) / 3;
 }
 
