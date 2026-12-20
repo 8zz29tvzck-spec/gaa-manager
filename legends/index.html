@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GAA Legends XV</title>
+<meta name="claude:search" content="A Gaelic games draft game: spin a random county and decade, pick one real player from that county's history for each of the fifteen positions, then simulate a season and try to go unbeaten (17-0 in football, 13-0 in hurling). Played on a green pitch with county-coloured cards. Similar to 82-0 style all-time draft games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="home" class="brand" aria-label="Back to start">Legends <b>XV</b></button>
+  <span id="status"></span>
+</header>
+
+<main id="start" class="view">
+  <h1>Pick fifteen legends. Go unbeaten.</h1>
+  <p class="lede">Each spin lands on a county and a decade. Pick one player from that county's team of that era for an open position. Fill all fifteen, then play the season.</p>
+  <fieldset class="seg" id="codeSeg"><legend>Code</legend>
+    <label><input type="radio" name="code" value="football" checked><span><b>Football</b><small>Can you go 17-0?</small></span></label>
+    <label><input type="radio" name="code" value="hurling"><span><b>Hurling</b><small>Can you go 13-0?</small></span></label>
+    <label><input type="radio" name="code" value="camogie"><span><b>Camogie</b><small>Can you go 17-0? Since 2004 only</small></span></label>
+  </fieldset>
+  <fieldset class="seg" id="modeSeg"><legend>Mode</legend>
+    <label><input type="radio" name="mode" value="classic" checked><span><b>Classic</b><small>Ratings shown, 1 county and 1 decade re-spin</small></span></label>
+    <label><input type="radio" name="mode" value="blind"><span><b>Blind</b><small>Ratings hidden, judge on honours</small></span></label>
+    <label><input type="radio" name="mode" value="daily"><span><b>Daily</b><small>Same spins for everyone today, no re-spins</small></span></label>
+  </fieldset>
+  <button id="go" class="cta">Start the draft</button>
+  <details class="rules"><summary>How it works</summary>
+    <ul>
+      <li>A spin picks a county and decade that still has someone who fits one of your open positions.</li>
+      <li>Players fit their own positions. Some can also cover a neighbouring one (corner-back to full-back, wing-forward to centre-forward and so on) at a cost of 4 rating points.</li>
+      <li>Players drafted from the same spin's county and decade played together, worth a small team-mates bonus.</li>
+      <li>The season is weighted towards midfield and the forward lines, and a weak line drags the whole team down.</li>
+      <li>Football: 7 league games, league final, 3 provincial games, 3 All-Ireland group games, then quarter-final, semi-final and final. Hurling: 5 league games, league final, 4 provincial round-robin games, provincial final, All-Ireland semi-final and final. Lose an All-Ireland knockout game and your season ends there.</li>
+      <li>Camogie covers All Star winners from 2004 onwards only, so its pools are thinner.</li>
+      <li>Ratings are estimates built from honours: All Stars, Cú Chulainn awards, All-Ireland, provincial and league medals, Player of the Year awards, Team of the Century and Millennium selections, and All-Ireland final starts. Sources are listed in the README.</li>
+    </ul>
+  </details>
+  <p class="meta" id="dataMeta"></p>
+</main>
+
+<main id="draft" class="view" hidden>
+  <section id="spin" aria-live="polite"></section>
+  <section id="pitch" aria-label="Your team"></section>
+  <section id="poolWrap"><h2 id="poolHead"></h2><ol id="pool"></ol></section>
+</main>
+
+<main id="result" class="view" hidden></main>
+
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
