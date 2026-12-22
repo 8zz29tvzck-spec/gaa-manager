@@ -1,11 +1,12 @@
 // The noise around your county: supporters, the press and the chair reacting to results, what you promise the board,
 // and the chapter written about each season. No DOM here. State lives in W.uni and W.board.
-import { rng, hash } from './rng.js?v=20261222053139';
-import { ratingFor } from './gen.js?v=20261222053139';
-import { squadOf, teamRating } from './world.js?v=20261222053139';
-import { total } from './engine.js?v=20261222053139';
-import { table, ord, teamFixtures } from './season.js?v=20261222053139';
-import * as UNI from './universe.js?v=20261222053139';
+import { CONFIG } from './config.js?v=20261222071146';
+import { rng, hash } from './rng.js?v=20261222071146';
+import { ratingFor } from './gen.js?v=20261222071146';
+import { squadOf, teamRating } from './world.js?v=20261222071146';
+import { total } from './engine.js?v=20261222071146';
+import { table, ord, teamFixtures, champWins } from './season.js?v=20261222071146';
+import * as UNI from './universe.js?v=20261222071146';
 
 const { clamp, surname, chron, chairX, past } = UNI;
 export const fanWord = f => (f >= 80 ? 'In love' : f >= 62 ? 'Behind you' : f >= 45 ? 'Watching' : f >= 30 ? 'Grumbling' : 'In revolt');
@@ -122,6 +123,7 @@ export function dealOptions(W, id = W.user) {
   return UNI.shuffled(r, Object.keys(DEALS).filter(k => DEALS[k].ok(x))).slice(0, 3).map(k => ({ k, t: DEALS[k].t, from: W.year, until: W.year + DEALS[k].years - 1 }));
 }
 const lc = t => t[0].toLowerCase() + t.slice(1);
+export const missCost = (W, k) => Math.round(DEALS[k].down * 1.6) + CONFIG.board.broke * (W.uni.broke || 0); // each promise broken in a row makes the next one dearer
 export const takeDeal = (W, d) => { W.uni.deal = d; chron(W, 'deal', `Told the board: ${lc(d.t)}.`); };
 export function dealLine(W) { const d = W.uni?.deal; if (!d) return null; const p = DEALS[d.k].prog?.(W); return { t: d.t, sub: [d.until === W.year ? 'Due this season' : `Due by the end of ${d.until}`, p].filter(Boolean).join(' · ') }; }
 
@@ -138,8 +140,8 @@ export function endSeason(W) {
   const d = u.deal;
   if (d) {
     const x = DEALS[d.k];
-    if (x.test(W)) { B.conf = clamp(B.conf + x.up, 0, 100); news.push(`You kept your word to the board: ${lc(d.t)}.`); chron(W, 'deal', `Kept your word to the board: ${lc(d.t)}.`); u.deal = null; u.kept = (u.kept || 0) + 1; }
-    else if (W.year >= d.until) { B.conf = clamp(B.conf - x.down, 0, 100); news.push(`You told the board you would ${lc(d.t)}. It did not happen.`); chron(W, 'deal', 'Fell short of what you promised the board.'); u.deal = null; }
+    if (x.test(W)) { B.conf = clamp(B.conf + x.up, 0, 100); news.push(`You kept your word to the board: ${lc(d.t)}.`); chron(W, 'deal', `Kept your word to the board: ${lc(d.t)}.`); u.deal = null; u.kept = (u.kept || 0) + 1; u.broke = 0; }
+    else if (W.year >= d.until) { B.conf = clamp(B.conf - missCost(W, d.k), 0, 100); u.broke = (u.broke || 0) + 1; news.push(`You told the board you would ${lc(d.t)}. It did not happen.${u.broke > 1 ? ` That is ${u.broke} promises in a row.` : ''}`); chron(W, 'deal', 'Fell short of what you promised the board.'); u.deal = null; }
   }
   const title = r.pick(sam ? (rank > 6 ? ['The Miracle', 'Nobody Saw It Coming'] : ['Champions', 'The Summit', 'Sam Comes Home']) : stage === 5 ? ['Seventy Minutes Short', 'So Close'] : tc ? ['A Cup for the Mantelpiece', 'The Long Road Back'] : prov ? ['Kings of the Province', 'A Day Out to Remember']
     : diff >= 1 ? ['On the Rise', 'Better Than Billed'] : diff <= -1.5 ? ['The Collapse', 'How Did It Come to This?'] : diff <= -0.8 ? ['The Hangover', 'Less Than the Sum'] : ['Holding Pattern', 'The Year Between', 'Nearly Men']);
@@ -147,7 +149,11 @@ export function endSeason(W) {
   const how = sam ? 'won the All-Ireland' : stage === 5 ? 'lost the All-Ireland final' : stage === 4 ? 'reached the All-Ireland semi-final' : stage === 3 ? 'reached the All-Ireland quarter-final' : tc ? 'won the Tailteann Cup' : stage === 2 ? 'played in the Sam Maguire' : 'played in the Tailteann Cup';
   chron(W, 'chapter', `${title}${/[?!]$/.test(title) ? '' : '.'} Rated ${ord(rank)} in the country, you ${how}${prov ? ` and took the ${t.prov} title` : ''}: ${w} win${w === 1 ? '' : 's'}, ${l} loss${l === 1 ? '' : 'es'}.${best ? ` ${best.n} was your player of the year.` : ''}`);
   if (sam) u.fans = clamp(u.fans + 20, 0, 100);
-  const sacked = B.conf <= 14;
+  // If you put your job on it after the league, that comes first.
+  const ult = B.ult?.y === W.year ? B.ult : null, won = ult && champWins(W, W.user) >= ult.n; delete B.ult;
+  if (won) { B.conf = clamp(B.conf + 16, 45, 100); news.push('You put your job on the championship and you delivered. The board will remember it.'); chron(W, 'deal', 'Put the job on the line, and kept it.'); }
+  const sacked = ult ? !won : B.conf <= CONFIG.board.sack;
+  if (sacked && ult) news.push(`You said ${ult.n} championship win${ult.n > 1 ? 's' : ''}. You got ${champWins(W, W.user)}.`);
   if (sacked) { news.push(`${u.cast.chair.n} rings on the Monday night. The county board will not be asking you back.`); chron(W, 'job', `Let go by ${t.name}.`); }
   u.end = { y: W.year, title, news, sacked, offers: offers(W, sacked, diff, r) };
   return u.end;
@@ -160,7 +166,7 @@ function offers(W, sacked, diff, r) {
   return UNI.shuffled(r, cands.filter(x => x[1] < mine && x[1] >= mine - 9)).slice(0, 1).map(x => x[0]);
 }
 export function moveCounty(W, id) {
-  const from = W.user, u = W.uni; W.user = id; u.deal = null; u.st = null; W.board = { conf: 55 };
+  const from = W.user, u = W.uni; W.user = id; u.deal = null; u.broke = 0; u.st = null; W.board = { conf: 55 };
   UNI.changedCounty(W, from); chron(W, 'job', `Took over ${W.teams[id].name}.`); begin(W, u.you, true);
 }
 

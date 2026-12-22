@@ -29,11 +29,17 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 
 **Inbox and swipes** (`desk.js`, `swipe.js`). Everything that wants an answer sits in the Inbox. Dismissing only hides it: nothing is decided, and it can be brought back until it lapses. Things that could cost you a player, a leader or the job cannot be dismissed. A swipe always ends by pressing a button that is on screen, so tapping works everywhere. Choices need a long drag, dragging back cancels, the outer 24 px are left to the phone, and More has an off switch.
 
-**Backroom team** (`staff.js`, `delegate.js`). Five people, ability 1 to 20, where 10 changes nothing. Five kinds of decision can be handed over for good, or any one of them once. The helper tries each answer on a copy of the world and picks the best with a chance that depends on ability (55% at 5, 70% at 11, 88% at 18 in `test/delegate.mjs`). All of these numbers are game estimates. Over 40 seeded seasons a county, handing over the team changes gave 77.6% wins against 80.0% for Kerry and 71.1% against 71.1% for Dublin, which is within the noise of about 2.4 points.
+**Backroom team** (`staff.js`, `delegate.js`). Five people, ability 1 to 20, where 10 changes nothing. Six kinds of decision can be handed over for good, or any one of them once. The helper tries each answer on a copy of the world and picks the best with a chance that depends on ability (55% at 5, 70% at 11, 88% at 18 in `test/delegate.mjs`). All of these numbers are game estimates. Over 40 seeded seasons a county, handing over the team changes gave 77.6% wins against 80.0% for Kerry and 71.1% against 71.1% for Dublin, which is within the noise of about 2.4 points.
 
 **Match highlights** (`highlights.js` works out the movement, `pitch2d.js` and `pitch3d.js` draw it, `replay.js` plays it). The engine decides what happened and records who was on the field; a clip only shows it, and `test/highlights.mjs` checks that every ball goes where the score says, that two-pointers come from outside the arc, and that filming changes no result. The score and commentary wait for the clip. A turnover or an intercepted kick-out is shown with the shot it led to, and every clip runs until the ball is over the line or saved. In 3D the camera goes behind the kicker for the strike, and shots at goal play at half speed. Pitch: GAA Official Guide Part 2, rule 1 (lines at 13, 20, 45 and 65 m, rectangles 14 by 4.5 and 19 by 13, 40 m arc, posts 6.5 m apart, bar at 2.5 m), drawn at 140 by 86 m. Green, white and orange umpire flags and three outfield players a side in each half follow the [GAA's rule explainer](https://www.gaa.ie/article/football-review-committee-rule-enhancements-explainer). `vendor/three.mjs` is three.js (MIT) and loads only when 3D is used; without 3D the clip carries on in 2D.
 
 **The desk** (`desk.js`). Everything that needs an answer from you, from any module, waits in one queue and lapses in one way.
+
+**Tired legs and training** (`training.js`). A match takes about 35 points of condition off a man who plays it all, and below 90 it takes the edge off everything he does (`legs` in `gen.js`, about 6% at 50), for you and for every rival. Each week you pick one thing to work on: a bit of everything, rest, hard running, set plays or the young lads. When your season is over you can spend evenings at club games; the invented players in your notebook can be rung in the winter.
+
+**The board** (`board.js`). After the league the board compares your table position with what they expected. If they are worried you have to answer, and one of the answers stakes your job on a number of championship wins. Broken promises cost more each time in a row, and at 30 confidence or less you are let go at the end of the season.
+
+**Scouting and rivals who adjust** (`playbook.js`, `engine.js`). The free tip and the full report both show how often they are right (about 58% and 84% with an average analyst). Do the same thing three games running and rival managers may come ready for it. They may also change one thing at half-time. At half-time in a live match you get one team talk and one suggestion.
 
 **Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
 
@@ -78,7 +84,7 @@ Opening `index.html` from disk will not work: browsers block ES modules on `file
 ## Tests
 
 ```sh
-npm test   # two football seasons, an exact replay of a live match with changes, and two hurling seasons
+npm test   # every file in test/, a few at a time; also runs on GitHub for each push to main and each pull request
 ```
 
 ## Deploying
@@ -95,6 +101,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
+- `training.js` the week's work and club games; `board.js` the review after the league
 - `leaders.js` leadership group; `desk.js` decisions waiting for you; `scandals.js` incidents and the end-of-season day
 - `season.js` league fixtures and tables, provincial brackets, Sam Maguire and Tailteann Cup draws
 - `loop.js` the weekly loop; `club.js` team sheet and fitness

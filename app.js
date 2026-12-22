@@ -1,26 +1,28 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222053139';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222053139';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222053139';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222053139';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222053139';
-import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222053139';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222053139';
-import * as L from './loop.js?v=20261222053139';
-import * as UNI from './universe.js?v=20261222053139';
-import * as VO from './voices.js?v=20261222053139';
-import * as ST from './stories.js?v=20261222053139';
-import * as PB from './playbook.js?v=20261222053139';
-import * as HL from './replay.js?v=20261222053139';
-import * as SC from './scandals.js?v=20261222053139';
-import * as LD from './leaders.js?v=20261222053139';
-import * as DG from './delegate.js?v=20261222053139';
-import * as STAFF from './staff.js?v=20261222053139';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222053139';
-import * as DESK from './desk.js?v=20261222053139';
-import * as MV from './moves.js?v=20261222053139';
-import * as MG from './mini.js?v=20261222053139';
-import * as SV from './save.js?v=20261222053139';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222071146';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222071146';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222071146';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222071146';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222071146';
+import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222071146';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222071146';
+import * as L from './loop.js?v=20261222071146';
+import * as UNI from './universe.js?v=20261222071146';
+import * as VO from './voices.js?v=20261222071146';
+import * as ST from './stories.js?v=20261222071146';
+import * as PB from './playbook.js?v=20261222071146';
+import * as HL from './replay.js?v=20261222071146';
+import * as SC from './scandals.js?v=20261222071146';
+import * as LD from './leaders.js?v=20261222071146';
+import * as DG from './delegate.js?v=20261222071146';
+import * as STAFF from './staff.js?v=20261222071146';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222071146';
+import * as DESK from './desk.js?v=20261222071146';
+import * as MV from './moves.js?v=20261222071146';
+import * as TR from './training.js?v=20261222071146';
+import * as BD from './board.js?v=20261222071146';
+import * as MG from './mini.js?v=20261222071146';
+import * as SV from './save.js?v=20261222071146';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,7 +100,7 @@ function renderSetup() {
   $('#main').innerHTML = `<div class="wide start" style="padding:0">
     <section class="hero"><p class="eyebrow">The job</p><h1>${esc(b[0])}</h1><p class="meta" style="margin-bottom:0">${esc(b[1].replace('{p} was', 'One of your best players was').replace('{p} is', 'One of your best players is'))}<br>Chair: ${esc(ch.n)}. ${UNI.CHAIRS[ch.k][0]}: ${UNI.CHAIRS[ch.k][1]}</p></section>
     <section class="card"><h3>Who are you?</h3><input type="text" id="mname" maxlength="28" placeholder="Your name" value="${esc(P.name)}" aria-label="Your name" style="margin-bottom:8px">${pickRows(Object.entries(UNI.PASTS).map(([k, x]) => [k, x[0], x[1], x[2]]), 'past', P.past)}</section>
-    <section class="card"><h3>What do you promise the board?</h3>${pickRows(P.deals.map((d, i) => [i, d.t, `${VO.DEALS[d.k].years} season${VO.DEALS[d.k].years > 1 ? 's' : ''} · keep it +${VO.DEALS[d.k].up}, miss it −${VO.DEALS[d.k].down} board confidence`]), 'deal', P.deal)}</section>
+    <section class="card"><h3>What do you promise the board?</h3>${pickRows(P.deals.map((d, i) => [i, d.t, `${VO.DEALS[d.k].years} season${VO.DEALS[d.k].years > 1 ? 's' : ''} · keep it +${VO.DEALS[d.k].up}, miss it −${VO.missCost(P ? P.W : W, d.k)} board confidence`]), 'deal', P.deal)}</section>
     <button class="btn" data-act="takejob">Take the job</button></div>`;
 }
 const DIV = {};
@@ -163,23 +165,38 @@ function home() {
     hero = `<p class="eyebrow">${thisWeek ? 'This weekend' : 'Next match'} · ${weekLabel(W, nf.wk)}</p><h1>${nf.h === W.user ? 'v' : 'at'} ${esc(tn(opp))}</h1>
       <p class="meta">${esc(compLabel(nf))} · ${esc(venue(nf))}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}</p>
       <div class="row wrap">${thisWeek ? `<button class="btn" data-act="go">Go to match</button>` : `<button class="btn" data-act="tonext">Play on to it</button>`}<button class="btn alt" data-tab="squad">Team sheet</button></div>`;
-  } else hero = `<p class="eyebrow">Week ${W.wk}</p><h1>No game fixed</h1><p class="meta">Your next game depends on a draw still to be made.</p><button class="btn" data-act="go">Continue</button>`;
+  } else if (W.uni && TR.seasonDone(W)) hero = `<p class="eyebrow">Week ${W.wk}</p><h1>Your season is over</h1><p class="meta">The championship goes on without you. There are club games to see and young players to bring on.</p><div class="row wrap"><button class="btn" data-act="go">Continue</button><button class="btn alt" data-simto="end">Skip to the season review</button></div>`;
+  else hero = `<p class="eyebrow">Week ${W.wk}</p><h1>No game fixed</h1><p class="meta">Your next game depends on a draw still to be made.</p><button class="btn" data-act="go">Continue</button>`;
   const issues = sheetIssues(W, W.user);
   const st = status(W, W.user).map(s => `<span class="chip on">${esc(s.text)}</span>`).join('');
   const recent = teamFixtures(W, W.user).filter(f => f.res).slice(-5).reverse();
   return `<section class="hero wide">${hero}</section>${inboxCard()}
   ${issues.length ? `<section class="card wide"><h3 class="warn">Team sheet needs a look</h3><p class="sub">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
-  ${countyMood()}
+  ${W.uni && !over ? clubCard() + trainCard() : ''}${countyMood()}
   <section class="card"><h2>Where you stand</h2><div class="chips">${st}</div>${W.teams[W.user].div ? miniTable() : ''}</section>
   <section class="card"><h2>Recent results</h2>${recent.length ? `<ul class="list">${recent.map(f => `<li><button class="rowbtn" data-fx="${f.id}">${resultMark(f)}<span class="grow">${fxLine(f)}</span></button></li>`).join('')}</ul>` : '<p class="empty">No games played yet.</p>'}</section>
   <section class="card wide"><h2>News</h2><ul class="list news">${W.news.slice(0, W.uni ? 4 : 8).map(n => `<li><span class="sub" style="min-width:52px">${n.wk < 1 ? 'Pre' : 'Wk ' + n.wk}</span><span>${esc(n.text)}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>'}</ul></section>`;
+}
+// ---------- training, and club games once you are out ----------
+function trainCard() {
+  const T = TR.ensure(W), by = DG.isOn(W, 'train') && DG.holder(W, 'train');
+  const now = TR.legsOf(W, W.user), state = `Your fifteen are at ${now}% condition. Fitness built up: ${TR.fitWord(T.base)}.`;
+  return `<section class="card"><h2>This week's training</h2><p class="sub">${state}${by ? ` ${esc(by.n)} is choosing.` : ''}</p>
+    ${by ? `<p style="margin:0"><b>${TR.PLAN[T.k][0]}</b> <span class="sub">${TR.PLAN[T.k][1]}</span></p><button class="btn alt sm" style="margin-top:8px" data-act="staff">Who decides</button>` : `<div class="opts">${Object.entries(TR.PLAN).map(([k, x]) => `<button data-train="${k}" aria-pressed="${T.k === k}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>`}
+    ${T.say ? `<p class="good" style="margin:8px 0 0">${esc(T.say)}</p>` : ''}</section>`;
+}
+function clubCard() {
+  if (!TR.seasonDone(W)) return ''; const T = TR.ensure(W), ev = W.mv.ev, off = ev < 1 ? 'disabled' : '';
+  return `<section class="card"><div class="row"><h2 class="grow" style="margin:0">Club games</h2><span class="sub">${evText(ev)}</span></div><p class="sub">Go looking for next year's panel. The men in your notebook can be rung this winter, and they will remember that you came.</p>
+    ${T.saw ? `<p style="margin:0 0 8px">${esc(T.saw)}</p>` : ''}${T.watch.length ? `<ul class="list">${T.watch.map((w, i) => `<li><span class="ln">${w.p.line}</span><span class="grow"><b>${esc(w.p.n)}</b><br><span class="sub">${w.p.age}, rated ${TR.verdict(w)}</span></span>${w.seen < 3 ? `<button class="btn alt sm" data-watch="${i}" ${off}>See again</button>` : ''}<button class="drop" data-forget="${i}" aria-label="Cross out ${esc(w.p.n)}">✕</button></li>`).join('')}</ul>` : ''}
+    <button class="btn sm" style="margin-top:8px" data-watch="new" ${off || (TR.full(W) ? 'disabled' : '')}>${TR.full(W) ? 'Notebook full' : 'Go to a game: 1 evening'}</button></section>`;
 }
 // ---------- inbox ----------
 // Everything that wants something from you. `vital` ones cannot be dismissed; the rest can be hidden and brought back.
 function allItems() {
   if (!W.uni) return [];
   const wk = n => (n <= 1 ? 'last week to answer' : `${n} weeks to answer`);
-  const ds = DESK.waiting(W).map(d => ({ key: d.id, cat: d.type === 'lead' ? 'Leaders' : 'Decision', t: d.t, sub: d.x, when: wk(d.left), a: `data-story="${d.id}"`, vital: DG.big(d), d }));
+  const ds = DESK.waiting(W).map(d => ({ key: d.id, cat: d.type === 'lead' ? 'Leaders' : d.type === 'board' ? 'Board' : 'Decision', t: d.t, sub: d.x, when: wk(d.left), a: `data-story="${d.id}"`, vital: DG.big(d), d }));
   const ts = (W.mv?.talks || []).map(t => ({ key: `t${t.id}`, cat: 'Talks', t: `${W.players[t.pid]?.n || 'A player'} ${t.ask ? 'has asked you for something' : t.n <= 1 ? 'is about to decide' : t.kind === 'stay' ? 'may be leaving' : 'might join you'}`, sub: t.h[0] || '', when: t.n <= 1 ? 'decides this week' : `decides in ${t.n} weeks`, a: `data-talk="${t.id}"`, vital: t.n <= 1 || !!t.ask }));
   if (!ts.length && W.wk < 3 && W.mv?.free.length) ts.push({ key: `f${W.year}`, cat: 'Talks', t: 'Players could declare for you', sub: 'See who has a link to your county.', when: 'until 31 March', a: 'data-gotalks="1"' });
   return [...ds, ...ts].sort((x, y) => !!y.vital - !!x.vital);
@@ -223,7 +240,7 @@ function countyMood() {
   const sq = squadOf(W, W.user), mo = sq.reduce((a, p) => a + (p.mo ?? 60), 0) / sq.length, d = VO.dealLine(W), th = UNI.themeOf(W);
   return `<section class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">Around the county</h2><button class="btn alt sm" data-act="story">Your story</button></div>
     <div class="meters">${meter('Board', W.board.conf, VO.boardWord(W.board.conf))}${meter('Public', u.fans, VO.fanWord(u.fans))}${meter('Panel', mo, VO.moodWord(mo))}</div>
-    ${d ? `<p class="sub" style="margin:8px 0 0"><b>Your promise:</b> ${esc(d.t)}. ${esc(d.sub)}.</p>` : ''}${u.sea.theme !== 'none' ? `<p class="sub" style="margin:4px 0 0"><b>This year:</b> ${esc(th[0])}. ${esc(th[1])}</p>` : ''}
+    ${BD.ultLine(W) ? `<p class="bad" style="margin:8px 0 0"><b>${BD.ultLine(W)}</b></p>` : ''}${d ? `<p class="sub" style="margin:8px 0 0"><b>Your promise:</b> ${esc(d.t)}. ${esc(d.sub)}.</p>` : ''}${u.sea.theme !== 'none' ? `<p class="sub" style="margin:4px 0 0"><b>This year:</b> ${esc(th[0])}. ${esc(th[1])}</p>` : ''}
     ${(u.voices || []).map(v => `<blockquote>${esc(v[2])}<cite>${esc(v[0])}, ${esc(v[1])}</cite></blockquote>`).join('')}</section>`;
 }
 function careerSheet() {
@@ -236,7 +253,7 @@ function winterSheet() {
   const ds = O.deals;
   return `<section class="hero"><p class="eyebrow">Pre-season</p><h1>${W.year}</h1><p class="meta" style="margin:0">${esc(UNI.themeOf(W)[0])}. ${esc(UNI.themeOf(W)[1])}</p></section>
     ${O.heard.length ? `<section class="card"><h3>What you hear over the winter</h3><ul class="list news">${O.heard.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
-    ${ds ? `<section class="card"><h3>What do you promise the board this time?</h3>${pickRows(ds.map((d, i) => [i, d.t, `${VO.DEALS[d.k].years} season${VO.DEALS[d.k].years > 1 ? 's' : ''} · keep it +${VO.DEALS[d.k].up}, miss it −${VO.DEALS[d.k].down} board confidence`]), 'newdeal', O.pick)}</section>` : ''}
+    ${ds ? `<section class="card"><h3>What do you promise the board this time?</h3>${pickRows(ds.map((d, i) => [i, d.t, `${VO.DEALS[d.k].years} season${VO.DEALS[d.k].years > 1 ? 's' : ''} · keep it +${VO.DEALS[d.k].up}, miss it −${VO.missCost(P ? P.W : W, d.k)} board confidence`]), 'newdeal', O.pick)}</section>` : ''}
     <button class="btn" data-act="winterdone">Start the season</button>`;
 }
 function rivalLine(id) {
@@ -257,7 +274,7 @@ function squad() {
 function slotCell(i) {
   const t = W.teams[W.user]; const pid = t.sheet.xi[i]; const p = W.players[pid]; const line = CONFIG.slots[i];
   const f = p ? fit(p, line) : 0;
-  return `<button class="slot ${S.sel === 'x' + i ? 'sel' : ''} ${!p || p.inj ? 'off' : ''}" data-slot="x${i}" aria-label="${esc(CONFIG.slotNames[i])}: ${esc(p?.n || 'empty')}"><b>${esc(p ? p.n.split(' ').slice(-1)[0] : '—')}</b><i>${i + 1} · ${line}${p ? ' · ' + f : ''}</i></button>`;
+  return `<button class="slot ${S.sel === 'x' + i ? 'sel' : ''} ${!p || p.inj ? 'off' : ''}" data-slot="x${i}" aria-label="${esc(CONFIG.slotNames[i])}: ${esc(p?.n || 'empty')}"><b>${esc(p ? p.n.split(' ').slice(-1)[0] : '—')}</b><i>${i + 1} · ${line}${p ? ' · ' + f : ''}${p && p.cond < 66 ? ' <span style="color:#ffc857">tired</span>' : ''}</i></button>`;
 }
 function teamSheet() {
   const t = W.teams[W.user]; if (!t.sheet) autoPick(W, W.user);
@@ -274,7 +291,7 @@ function teamSheet() {
     picker = `<section class="card"><h3>${isX ? esc(CONFIG.slotNames[idx]) : 'Bench place ' + (idx + 1)}: pick a player</h3><ul class="list">${cands.map(({ p, v }) => `<li><button class="prow" data-put="${p.id}" ${p.inj ? 'disabled' : ''}><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.inj ? `<span class="bad">Injured ${p.inj} wk</span>` : `${where(p.id) || 'Not selected'} · cond ${Math.round(p.cond)}%`}</span></span><span class="r">${v}</span><span class="sub">${line && p.line !== line ? 'out of line' : ''}</span></button></li>`).join('')}</ul></section>`;
   }
   return `<section class="card wide"><div class="row"><h2 class="grow">Starting fifteen</h2><span class="sub">Rating ${teamRating(W, W.user)}</span><button class="btn alt sm" data-act="autopick">Auto-pick</button></div>
-    <p class="sub">Tap a position, then pick who plays there. The number under each name is his rating in that position.</p>${pitch}</section>
+    <p class="sub">Tap a position, then pick who plays there. The number under each name is his rating in that position. Anyone under 66% condition is marked tired and will play below it.</p>${pitch}</section>
     ${picker}
     <section class="card"><h2>Bench (${t.sheet.bench.length}/${BENCH})</h2><p class="sub">${HURL() ? `${CONFIG.subs.champ} subs allowed in league and championship.` : `${CONFIG.subs.league} subs allowed in the ${CONFIG.startYear} league (trial), ${CONFIG.subs.champ} in the championship.`}</p><ul class="list">${bench}</ul></section>`;
 }
@@ -309,14 +326,17 @@ function tacticsView() {
 }
 const TACWORD = ([g, v]) => ({ 'press:push': 'teams that push up', 'press:drop': 'teams that drop off', 'press:mixed': 'teams that mix their press', 'style:def': 'a packed defence', 'style:att': 'an attacking side', 'kickout:long': 'long kick-out teams', 'kickout:short': 'short kick-out teams', 'range:high': 'long-range shooters', 'range:low': 'teams that work it in' })[`${g}:${v}`];
 const autoCard = () => `<section class="card"><h3>Substitutions</h3><label class="row"><input type="checkbox" data-act="auto" ${W.auto ? 'checked' : ''}> <span>Let my assistant make changes in the second half</span></label></section>`;
-// What you know about the next opponent. Your selector gives you the shape; an evening's scouting gives you the rest.
+// What you think you know about the next opponent. The free tip is a hunch; an evening's work gives you more, and it is right more often.
 function scoutCard(f, opp) {
   if (HURL() || !W.uni) return '';
-  const their = { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, mine = { ...defaultTactics(), ...W.tactics[W.user] }, full = PB.book(W).scout === f.id;
-  const tips = PB.advice(mine, their), shown = full ? tips : tips.slice(0, 1), star = danger({ on: W.teams[opp].sheet.xi.map((id, i) => ({ p: W.players[id], line: CONFIG.slots[i] })) });
+  const real = { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, mine = { ...defaultTactics(), ...W.tactics[W.user] }, full = PB.book(W).scout === f.id, a = STAFF.head(W, 'anal')?.a;
+  const their = PB.scoutRead(`${W.seed}|${W.year}|${f.id}`, real, full, a), tips = PB.advice(mine, their), shown = full ? tips : tips.slice(0, 1), pct = Math.round(PB.sure(full, a) * 100), habit = PB.habitText(W);
+  const star = danger({ on: W.teams[opp].sheet.xi.map((id, i) => ({ p: W.players[id], line: CONFIG.slots[i] })) });
   return `<section class="card"><div class="row"><h3 class="grow">Scouting</h3>${full ? '' : `<button class="btn alt sm" data-act="scout" ${W.mv?.ev ? '' : 'disabled'}>Full report: 1 evening</button>`}</div>
+    <p class="sub">${full ? 'Your analyst has watched them.' : 'Only a hunch so far.'} Each of these is right about ${pct}% of the time.</p>
     <ul class="list news">${shown.map(t => `<li><span class="grow">${t.text}</span>${t.done ? '<b class="good">Set</b>' : `<button class="btn alt sm" data-tac="${t.set.join(':')}">Do it</button>`}</li>`).join('') || '<li>Nothing stands out in how they set up.</li>'}
-    ${full ? PB.reads(mine.plays, their).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul></section>`;
+    ${full ? PB.reads(mine.plays, their).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul>
+    ${habit.length ? `<p class="warn" style="margin:8px 0 0">You have ${habit.join(' and ')} three games running. They will have noticed.</p>` : ''}</section>`;
 }
 function reviewCard(f) {
   if (!f.res?.rv || HURL()) return ''; const us = f.h === W.user ? 0 : 1; if (![f.h, f.a].includes(W.user)) return '';
@@ -344,7 +364,7 @@ function talksView() {
   return `<section class="card wide"><div class="row"><h2 class="grow" style="margin:0">Talks</h2><span class="chip on">${evText(M.ev)}</span></div><p class="sub" style="margin:4px 0 0">You have two evenings a week. ${left >= 0 ? `Declarations for your county close on 31 March, ${left ? `${left} week${left > 1 ? 's' : ''} away` : 'this week'}.` : 'Declarations closed on 31 March.'} ${MV.wordText(M.word)}.</p></section>
     <section class="card"><h3>Wavering</h3><ul class="list">${stay.map(row).join('') || '<li class="empty">Everyone on your panel is committed for now.</li>'}</ul></section>
     <section class="card"><h3>Coming in</h3><ul class="list">${join.map(row).join('')}${MV.canJoin(W) ? free.map(f => { const p = P(f.pid); return `<li><button class="prow talk" data-ring="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.age} · ${esc(f.link)}</span></span><span class="r">${ratingFor(p)}</span><span class="chip">Ring</span></button></li>`; }).join('') : ''}${!join.length && !(MV.canJoin(W) && free.length) ? '<li class="empty">Nobody with a link to the county is free until next winter.</li>' : ''}</ul></section>
-    <section class="card wide"><h3>Your panel: ${T.players.length} of ${MV.CAP}</h3><p class="sub">Short of bodies? Bring in an under-20 for one evening's work. To let someone go, open him from the Panel list.</p><button class="btn alt sm" data-act="callup" ${M.ev < 1 || T.players.length >= MV.CAP ? 'disabled' : ''}>Call up an under-20</button></section>`;
+    <section class="card wide"><h3>Your panel: ${T.players.length} of ${MV.CAP}</h3><p class="sub">Short of bodies? Bring in an under-20 for one evening's work. To let someone go, open him from the Panel list.</p><button class="btn alt sm" data-act="callup" ${M.ev < 1 || !MV.callUpsLeft(W) || T.players.length >= MV.CAP ? 'disabled' : ''}>Call up an under-20 (${MV.callUpsLeft(W)} left)</button></section>`;
 }
 function talkSheet() {
   const M = MV.ensure(W), t = M.talks.find(x => x.id === O.tid);
@@ -466,7 +486,7 @@ function prematchSheet() {
   const f = O.f; const opp = f.h === W.user ? f.a : f.h;
   const issues = sheetIssues(W, W.user);
   const tac = W.tactics[W.user];
-  return `<section class="hero"><p class="eyebrow">${esc(compLabel(f))}</p><h1>${esc(tn(f.h))} v ${esc(tn(f.a))}</h1><p class="meta">${esc(venue(f))} · ${weekLabel(W, f.wk)}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}${f.ko ? ' · Knockout: extra time and penalties if level' : ''}</p>
+  return `<section class="hero"><p class="eyebrow">${esc(compLabel(f))}</p><h1>${esc(tn(f.h))} v ${esc(tn(f.a))}</h1><p class="meta">${esc(venue(f))} · ${weekLabel(W, f.wk)}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}${HURL() ? '' : `<br>Condition ${TR.legsOf(W, W.user)}% v ${TR.legsOf(W, opp)}%`}${f.ko ? ' · Knockout: extra time and penalties if level' : ''}</p>
     <div class="row wrap"><button class="btn" data-act="live">Play live</button><button class="btn alt" data-act="quick">Quick result</button></div></section>
     ${W.uni ? VO.opening(W, f).map(t => `<p class="open">${esc(t)}</p>`).join('') + rivalLine(opp) + scoutCard(f, opp) : ''}
     ${issues.length ? `<section class="card"><p class="warn">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
@@ -483,7 +503,8 @@ const EV = {
   wide: e => `${e.name} ${HURL() ? 'drives' : 'kicks'} wide.`, freefar: e => `${e.name} points a long-range free.`, wide2: e => `${e.name} tries one from outside the arc. Wide.`, save: e => `Great save! ${e.name} denied.`,
   black: e => HURL() ? `Sin bin: ${e.name} goes off for ten minutes for a cynical foul.` : `Black card: ${e.name} goes to the sin bin for ten minutes.`, back: e => `${e.name} is back from the sin bin.`,
   sub: e => `Substitution: ${e.name} on for ${e.outName}.`, ht: () => 'Half-time.', et: () => 'Level at full-time. Extra time.', eth: () => 'Half-time in extra time.',
-  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', steal: () => 'Kick-out intercepted! They are in here.',
+  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
+  steal: () => 'Kick-out intercepted! They are in here.',
 };
 function startLive(f) {
   const m = L.newMatch(W, f); m.film = !HURL(); if (m.film) HL.warm(); LASTM = m.film ? { m, id: f.id } : null;
@@ -497,7 +518,7 @@ function tickLive() {
   const m = LM.m; const n = LM.speed >= 99 ? 999 : LM.speed, from = m.ev.length;
   for (let i = 0; i < n && !m.done; i++) {
     const before = m.ev.length; step(m);
-    if (m.ev.slice(before).some(e => e.type === 'ht' || e.type === 'et')) { LM.paused = true; break; }
+    if (m.ev.slice(before).some(e => e.type === 'ht' || e.type === 'et')) { LM.paused = true; LM.ht = m.ev.slice(before).some(e => e.type === 'ht'); break; }
   }
   const clips = m.film && LM.speed < 99 && HL.prefs().mode !== 'off' ? m.ev.slice(from).filter(e => HL.wanted(e)) : [];
   if (m.done) finishLive(); else renderSheet();
@@ -515,10 +536,10 @@ function finishLive() {
 }
 function liveSheet() {
   const m = LM.m; const [H, A] = m.s;
-  const clock = m.done ? 'FT' : `${Math.min(minute(m), m.period >= 3 ? 90 : 70)}'`;
+  const clock = m.done ? 'FT' : LM.ht ? 'HT' : `${Math.min(minute(m), m.period >= 3 ? 90 : 70)}'`;
   const per = ['', '1st half', '2nd half', 'Extra time', 'Extra time'][m.period];
   const sb = `<div class="score"><div>${badge(H.id)}<div class="t">${esc(H.short)}</div><div class="g">${scoreStr(H.sc)}</div><div class="tot">(${total(H.sc)})</div></div>
-    <div><div class="clock">${clock}</div><div class="sub">${m.done ? (m.pens ? `Pens ${m.pens[0]}-${m.pens[1]}` : m.et ? 'After extra time' : 'Full-time') : per}</div></div>
+    <div><div class="clock">${clock}</div><div class="sub">${m.done ? (m.pens ? `Pens ${m.pens[0]}-${m.pens[1]}` : m.et ? 'After extra time' : 'Full-time') : LM.ht ? 'Half-time' : per}</div></div>
     <div>${badge(A.id)}<div class="t">${esc(A.short)}</div><div class="g">${scoreStr(A.sc)}</div><div class="tot">(${total(A.sc)})</div></div></div>`;
   const stats = `<div class="statgrid"><span>${H.sc.poss}</span><span>Possessions</span><span>${A.sc.poss}</span><span>${H.sc.sh}</span><span>Shots</span><span>${A.sc.sh}</span>${HURL() ? '' : `<span>${H.sc.two}</span><span>Two-pointers</span><span>${A.sc.two}</span>`}<span>${H.sc.w}</span><span>Wides</span><span>${A.sc.w}</span><span>${H.subs}</span><span>Subs used</span><span>${A.subs}</span></div>`;
   const evs = m.ev.slice().reverse().filter(e => EV[e.type]).map(e => {
@@ -529,7 +550,7 @@ function liveSheet() {
   const us = m.s[LM.us];
   let ctl;
   if (m.done) ctl = `<button class="btn" data-act="livedone">Done</button>`;
-  else ctl = `<button class="btn" data-act="pause">${LM.paused ? 'Resume' : 'Pause'}</button>
+  else ctl = `<button class="btn" data-act="pause">${LM.ht ? 'Second half' : LM.paused ? 'Resume' : 'Pause'}</button>
     <div class="seg grow" role="group" aria-label="Speed">${[[1, 'Normal'], [4, 'Fast'], [99, 'Finish']].map(([v, l]) => `<button data-speed="${v}" aria-pressed="${LM.speed === v}">${l}</button>`).join('')}</div>`;
   const tac = us.tac;
   const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}${W.uni ? LM.open.map(t => `<li><b class="m">0'</b><span>${esc(t)}</span></li>`).join('') : ''}</ul></section>`;
@@ -539,18 +560,26 @@ function liveSheet() {
     <section class="card pn p-tac">${Object.keys(TACTICS).filter(k => !(HURL() && k === 'press')).map(k => `${HURL() ? '' : `<span class="sub">${TAC_HELP[k][0]}</span>`}<div class="seg" role="group" aria-label="${k}" style="margin-bottom:6px">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-ltac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div>`).join('')}
     <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
     <section class="card pn p-subs">${LM.subOut ? subIn(us) : subOut(us)}</section>`;
-  return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>
+  return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>${LM.ht && W.uni ? breakCard() : ''}
     <div class="seg vtabs" role="group" aria-label="Match panels">${tabs.map(([k, l]) => `<button class="t-${k}" data-ltab="${k}" aria-pressed="${LM.tab === k}">${l}</button>`).join('')}</div>${panels}</div><div>${feed}</div></div>`;
+}
+// Half-time: one talk, and one thing your selector would change.
+function breakCard() {
+  const m = LM.m, us = m.s[LM.us], them = m.s[1 - LM.us], tip = PB.advice(us.tac, them.tac).find(t => !t.done);
+  const beat = us.on.filter(o => o.line !== 'GK').sort((a, b) => a.p.cond - b.p.cond)[0], can = us.subs < m.subsMax;
+  const talk = LM.said ? `<p style="margin:0">${esc(LM.said)}</p>` : `<div class="opts">${Object.entries(L.TALKS).map(([k, x]) => `<button data-talkht="${k}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>`;
+  const idea = LM.took ? 'Done. They may answer it.' : tip ? `${tip.text}` : can && beat?.p.cond < 66 ? `${beat.p.n} started tired and is running on empty. Think about a change.` : 'Nothing to fix. Keep going.';
+  return `<section class="card attn"><h3>In the dressing room</h3>${talk}<h3 style="margin-top:12px">${esc(W.uni.cast.sel.n)} thinks</h3><div class="row"><span class="grow">${esc(idea)}</span>${tip && !LM.took ? `<button class="btn alt sm" data-httac="${tip.set.join(':')}">Do it</button>` : !tip && can && beat?.p.cond < 66 ? `<button class="btn alt sm" data-subout="${beat.p.id}">Change him</button>` : ''}</div></section>`;
 }
 function subOut(us) {
   const m = LM.m;
   if (us.subs >= m.subsMax + (m.et ? 2 : 0)) return '<p class="empty">All substitutions used.</p>';
-  return `<p class="sub">Who comes off?</p><ul class="list">${us.on.map(o => `<li><button class="prow" data-subout="${o.p.id}"><span class="ln">${o.line}</span><span>${esc(o.p.n)}</span><span class="r">${fit(o.p, o.line)}</span><span class="sub">${Math.round((m.t - o.from) / 60)}'</span></button></li>`).join('')}</ul>`;
+  return `<p class="sub">Who comes off?</p><ul class="list">${us.on.map(o => `<li><button class="prow" data-subout="${o.p.id}"><span class="ln">${o.line}</span><span>${esc(o.p.n)}<br><span class="sub">started at ${Math.round(o.p.cond)}%</span></span><span class="r">${fit(o.p, o.line)}</span><span class="sub">${Math.round((m.t - o.from) / 60)}'</span></button></li>`).join('')}</ul>`;
 }
 function subIn(us) {
   const o = us.on.find(x => x.p.id === LM.subOut);
   if (!o) { LM.subOut = null; return subOut(us); }
-  return `<p class="sub">Replacing ${esc(o.p.n)} (${o.line}). <button class="btn alt sm" data-act="subcancel">Cancel</button></p><ul class="list">${us.bench.map(p => ({ p, v: fit(p, o.line) })).sort((a, b) => b.v - a.v).map(({ p, v }) => `<li><button class="prow" data-subin="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}</span><span class="r">${v}</span><span></span></button></li>`).join('')}</ul>`;
+  return `<p class="sub">Replacing ${esc(o.p.n)} (${o.line}). <button class="btn alt sm" data-act="subcancel">Cancel</button></p><ul class="list">${us.bench.map(p => ({ p, v: fit(p, o.line) })).sort((a, b) => b.v - a.v).map(({ p, v }) => `<li><button class="prow" data-subin="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${Math.round(p.cond)}%</span></span><span class="r">${v}</span><span></span></button></li>`).join('')}</ul>`;
 }
 function playerLines(m) {
   const side = m.s[LM.us];
@@ -708,10 +737,15 @@ document.addEventListener('click', async e => {
   if (d.simto) { const v = d.simto; const q = $('#qk')?.checked; return simTo(v === 'end' ? 999 : v === 'draw' ? 'draw' : +v, q); }
   if (d.hlm || d.hls) { if (d.hlm) HL.setPref('mode', d.hlm); else HL.setPref('scores', d.hls === '1'); return LM ? renderSheet() : render(); }
   if (d.clip) { const m = LM ? LM.m : LASTM?.m, e = m?.ev[+d.clip] && HL.whole(m, m.ev[+d.clip]); if (!e) return; if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); clearTimeout(LM?.timer); return playClips(m, [e], () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); }); }
-  if (d.speed) { LM.speed = +d.speed; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
+  if (d.speed) { LM.speed = +d.speed; if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
+  if (d.talkht) { const t = L.halfTimeTalk(W, LM.m, LM.us, d.talkht); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'talk', v: t.v }); LM.said = t.say; return renderSheet(); }
+  if (d.httac) { const [k, v] = d.httac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; LM.took = true; return renderSheet(); }
+  if (d.train) { TR.setPlan(W, d.train); save(); return render(); }
+  if (d.watch) { const l = TR.watch(W, d.watch === 'new' ? null : +d.watch); if (l) TR.ensure(W).saw = l; save(); return render(); }
+  if (d.forget) { TR.forget(W, +d.forget); TR.ensure(W).saw = ''; save(); return render(); }
   if (d.ltac) { const [k, v] = d.ltac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; return renderSheet(); }
   if (d.ltab) { LM.tab = d.ltab; return renderSheet(); }
-  if (d.subout) { LM.subOut = +d.subout; return renderSheet(); }
+  if (d.subout) { LM.tab = 'subs'; LM.subOut = +d.subout; return renderSheet(); }
   if (d.subin) {
     const m = LM.m; const inp = { tick: m.tick, side: LM.us, kind: 'sub', out: LM.subOut, in: +d.subin };
     // Applied now so the screen shows it; stored so a replay makes the same change at the same moment.
@@ -729,7 +763,7 @@ document.addEventListener('click', async e => {
     case 'totactics': O = null; S.tab = 'squad'; S.squad = 'tactics'; return render();
     case 'live': return startLive(O.f);
     case 'quick': { const f = O.f; if (HURL()) L.playFixture(W, f); else { const m = L.newMatch(W, f); m.film = true; runTo(m); L.applyMatch(W, f, m); LASTM = { m, id: f.id }; HL.warm(); } save(); O = null; render(); return open('fx', { id: f.id, title: 'Result' }); }
-    case 'pause': LM.paused = !LM.paused; renderSheet(); return tickLive();
+    case 'pause': LM.paused = !LM.paused; LM.ht = false; renderSheet(); return tickLive();
     case 'lauto': LM.m.s[LM.us].auto = b.checked; LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'auto', on: b.checked }); return;
     case 'subcancel': LM.subOut = null; return renderSheet();
     case 'reel': { const m = LM ? LM.m : LASTM?.m; if (m) { if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); playClips(m, HL.reel(m), () => {}); } return; }

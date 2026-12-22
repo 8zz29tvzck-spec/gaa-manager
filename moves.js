@@ -4,17 +4,18 @@
 // Real rules behind it: a player owes allegiance to his first club and county (Official Guide 6.1); he may declare for another county
 // only through a connection such as residence or a parent (6.3, 6.9); declarations close on the last day of March (6.9, as summarised
 // from the 2023 guide by Geaney Solicitors). The season off a panel, panel limit and evenings are game rules. State lives in W.mv.
-import { rng, hash } from './rng.js?v=20261222053139';
-import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261222053139';
-import { squadOf } from './world.js?v=20261222053139';
-import { repairSheet, autoPick } from './club.js?v=20261222053139';
-import * as UNI from './universe.js?v=20261222053139';
-import * as STAFF from './staff.js?v=20261222053139';
-import * as LD from './leaders.js?v=20261222053139';
-import { mood, countyRank } from './voices.js?v=20261222053139';
+import { rng, hash } from './rng.js?v=20261222071146';
+import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261222071146';
+import { squadOf } from './world.js?v=20261222071146';
+import { repairSheet, autoPick } from './club.js?v=20261222071146';
+import * as UNI from './universe.js?v=20261222071146';
+import * as STAFF from './staff.js?v=20261222071146';
+import * as TR from './training.js?v=20261222071146';
+import * as LD from './leaders.js?v=20261222071146';
+import { mood, countyRank } from './voices.js?v=20261222071146';
 
 const { clamp, surname, shuffled, chron } = UNI;
-export const EVENINGS = 2, CAP = 38, FLOOR = 28, CLOSE = 10; // week 10 is the last weekend of March
+export const EVENINGS = 2, CAP = 38, FLOOR = 28, CLOSE = 10, CALLUPS = 4; // week 10 is the last weekend of March; four under-20s a season, unless you are short of bodies
 export const ensure = W => W.mv || (W.mv = { talks: [], free: [], id: 0, ev: EVENINGS, word: 0, y: 0, log: [] });
 const rel = (p, d) => { p.rel = clamp((p.rel || 0) + d, -5, 5); };
 const word = (W, d) => { const M = ensure(W); M.word = clamp(M.word + d, -5, 5); };
@@ -55,7 +56,7 @@ export const canJoin = W => W.wk <= CLOSE;
 export function approach(W, pid) {
   const M = ensure(W), p = W.players[pid], f = M.free.find(x => x.pid === pid); if (!f || !canJoin(W) || talkOf(W, pid) || M.ev < 1) return null;
   M.ev--;
-  const r = rng(hash(W.seed, 'approach', pid, W.year)), t = { id: ++M.id, pid, kind: 'join', why: null, n: Math.min(r.int(3, 4), CLOSE - W.wk + 1), me: base(W, p) - 11 + LD.pull(W, 'join'), b: { club: 41 + r.next() * 9 }, seen: false, used: [], h: [] };
+  const r = rng(hash(W.seed, 'approach', pid, W.year)), t = { id: ++M.id, pid, kind: 'join', why: null, n: Math.min(r.int(3, 4), CLOSE - W.wk + 1), me: base(W, p) - 11 + LD.pull(W, 'join') + (f.seen ? 4 + f.seen * 2 : 0), b: { club: 41 + r.next() * 9 }, seen: false, used: [], h: [] };
   for (const id of f.also) if (r.chance(0.75)) t.b[id] = 40 + r.next() * 11;
   M.talks.push(t); const rv = Object.keys(t.b).filter(k => W.teams[k]);
   say(t, `You ring ${p.n}. He is polite, and he is listening.${rv.length ? ` ${rv.map(k => W.teams[k].name).join(' and ')} ${rv.length > 1 ? 'have' : 'has'} rung too.` : ''}`);
@@ -128,8 +129,9 @@ export function cut(W, pid, kind = false) { // kind: you tell him yourself, whic
   if (ratingFor(p) >= lineLevel(W, p) - 3) squadOf(W, W.user).forEach(q => mood(W, q, -3));
   M.talks = M.talks.filter(t => t.pid !== pid); goOut(W, p, null); return LD.react(W, p, V, 'out', C) || true;
 }
+export const callUpsLeft = W => { const M = ensure(W); return W.teams[W.user].players.length < 30 ? 1 : Math.max(0, CALLUPS - (M.cu?.y === W.year ? M.cu.n : 0)); };
 export function callUp(W) {
-  const M = ensure(W), T = W.teams[W.user]; if (M.ev < 1 || T.players.length >= CAP) return null; M.ev--;
+  const M = ensure(W), T = W.teams[W.user]; if (M.ev < 1 || T.players.length >= CAP || !callUpsLeft(W)) return null; M.ev--; M.cu = { y: W.year, n: (M.cu?.y === W.year ? M.cu.n : 0) + 1 };
   resetIds(W.pid); const p = youth(rng(hash(W.seed, 'callup', W.year, W.wk, W.pid)), W.user, T.rep); W.pid = getNextId(); p.mo = 72; W.players[p.id] = p; T.players.push(p.id); return p;
 }
 
@@ -199,6 +201,7 @@ export function winterMoves(W) {
   // A few men with a link to your county, not on any panel. Rival counties have links to them as well.
   resetIds(W.pid);
   for (const id of Object.keys(W.players)) if (W.players[id].link && !W.players[id].cty && !W.players[id].out) delete W.players[id];
+  M.free.push(...TR.takeWatched(W));
   const others = Object.keys(W.teams).filter(id => id !== W.user && !W.teams[id].noLeague);
   for (let i = 0; i < 4; i++) {
     const local = i === 0, line = r.pick(['FB', 'HB', 'MF', 'HF', 'FF', 'FF', 'HF']), age = r.int(21, 30), p = makePlayer(r, '', line, T.rep - 7 + r.normal(0, 4.5) + (r.chance(0.12) ? 5 : 0), age);

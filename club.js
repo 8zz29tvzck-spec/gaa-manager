@@ -1,6 +1,6 @@
 // Team sheet, fitness and the weekly club tick.
-import { CONFIG } from './config.js?v=20261222053139';
-import { ratingFor } from './gen.js?v=20261222053139';
+import { CONFIG } from './config.js?v=20261222071146';
+import { ratingFor, legs } from './gen.js?v=20261222071146';
 
 export const BENCH = 11; // a match-day panel of 26: fifteen starters and eleven on the bench
 export const available = p => p && !p.inj;
@@ -16,7 +16,7 @@ export function autoPick(W, id) {
   for (const i of order) {
     const line = CONFIG.slots[i];
     let best = null, bv = -1;
-    for (const p of pool) { if (used.has(p.id)) continue; const v = fit(p, line) * (0.85 + 0.15 * p.cond / 100); if (v > bv) { bv = v; best = p; } }
+    for (const p of pool) { if (used.has(p.id)) continue; const v = fit(p, line) * legs(p); if (v > bv) { bv = v; best = p; } }
     if (best) { xi[i] = best.id; used.add(best.id); }
   }
   const rest = pool.filter(p => !used.has(p.id)).sort((a, b) => ratingFor(b) - ratingFor(a));

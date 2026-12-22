@@ -1,7 +1,7 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { starLift } from './data/stars.js?v=20261222053139';
-import { CONFIG } from './config.js?v=20261222053139';
+import { starLift } from './data/stars.js?v=20261222071146';
+import { CONFIG } from './config.js?v=20261222071146';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const HURLING_LABEL = {
@@ -44,6 +44,9 @@ export const resetIds = (n = 1) => { nextId = n; };
 export const getNextId = () => nextId;
 
 const clamp = (v, lo = 1, hi = 99) => Math.max(lo, Math.min(hi, Math.round(v)));
+
+// Tired legs: what a player's condition (40 to 100) does to everything he does. Fresh from 90 up; at 50 he is about 6% down.
+export const legs = p => 1 - 0.0014 * Math.max(0, 90 - (p.cond ?? 100));
 
 export function ratingFor(p, line = p.line) {
   const w = WEIGHTS[line]; let s = 0;
