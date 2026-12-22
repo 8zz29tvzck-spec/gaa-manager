@@ -2,8 +2,8 @@
 // League: four divisions of eight, seven rounds, top two meet in each divisional final (Div 1 final decides the title).
 // Provincial championships: knockout, drawn at the start of the season.
 // All-Ireland SFC and Tailteann Cup: the 2026 format (GAA, "Format for 2026 All-Ireland SFC and Tailteann Cup").
-import { CONFIG, PROVINCES } from './config.js?v=20261222053139';
-import { rng, hash } from './rng.js?v=20261222053139';
+import { CONFIG, PROVINCES, STAGE } from './config.js?v=20261222071146';
+import { rng, hash } from './rng.js?v=20261222071146';
 
 const C = CONFIG.calendar;
 let fxId = 1;
@@ -204,16 +204,23 @@ export function nextFixture(W, id) { return teamFixtures(W, id).find(f => !f.res
 export const matchSeed = (W, f) => hash(W.seed, W.year, 'fx', f.id, f.h, f.a);
 export const subsFor = f => f.comp === 'NFL' ? CONFIG.subs.league : CONFIG.subs.champ;
 
+// The stage a team went out of the All-Ireland series at, or null while they are still in it. Losing Round 1 or 2A leaves a second chance.
+export function outOf(W, id, comp) {
+  const f = W.fx.find(x => x.comp === comp && x.res && (x.h === id || x.a === id) && x.res.win !== id && !['R1', 'R2A'].includes(x.stage));
+  return f ? f.stage : null;
+}
+export const champWins = (W, id) => W.fx.filter(f => f.comp !== 'NFL' && f.res?.win === id).length;
+
 // Where a team stands: still in, out, or champions, for each competition.
 export function status(W, id) {
   if (W.sport === 'hurling') return hStatus(W, id);
-  const out = [];
+  const out = [], gone = (c, n) => { const s = outOf(W, id, c); return s && (s === 'F' ? `${n}: lost the final` : `${n}: out in ${STAGE[s].toLowerCase().replace(/^(quarter|semi|prelim)/, 'the $1').replace('2b', '2B')}`); };
   const t = W.teams[id];
   if (t.div) { const tb = table(W, `D${t.div}`); const row = tb.findIndex(x => x.id === id) + 1; out.push({ comp: 'NFL', text: tb[0].p ? `Division ${t.div}, ${ord(row)}` : `Division ${t.div}` }); }
   const P = W.comps.PROV[t.prov];
   out.push({ comp: 'PROV', text: P.champ === id ? `${t.prov} champions` : P.alive.includes(id) ? `${t.prov}: still in` : `${t.prov}: out` });
-  if (W.comps.SFC.teams.includes(id)) out.push({ comp: 'SFC', text: W.comps.SFC.champ === id ? 'All-Ireland champions' : 'In the Sam Maguire' });
-  if (W.comps.TC.teams.includes(id) || W.comps.TC.ny === id) out.push({ comp: 'TC', text: W.comps.TC.champ === id ? 'Tailteann Cup winners' : 'In the Tailteann Cup' });
+  if (W.comps.SFC.teams.includes(id)) out.push({ comp: 'SFC', text: W.comps.SFC.champ === id ? 'All-Ireland champions' : gone('SFC', 'Sam Maguire') || 'In the Sam Maguire' });
+  if (W.comps.TC.teams.includes(id) || W.comps.TC.ny === id) out.push({ comp: 'TC', text: W.comps.TC.champ === id ? 'Tailteann Cup winners' : gone('TC', 'Tailteann Cup') || 'In the Tailteann Cup' });
   return out;
 }
 export const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');

@@ -1,7 +1,7 @@
 // The 3D highlight view. three.js loads only when this file does, the first time 3D is used.
 import * as T from './vendor/three.mjs';
-import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222053139';
-import { paintField, APRON } from './pitch2d.js?v=20261222053139';
+import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222071146';
+import { paintField, APRON } from './pitch2d.js?v=20261222071146';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), sat = v => clamp(v, 0, 1);
 const SKIN = '#b98260', HAIR = '#2b211c', BOOT = '#17171a';

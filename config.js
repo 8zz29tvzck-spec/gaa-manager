@@ -60,7 +60,9 @@ export const CONFIG = {
     breakout: { up: 0.035, down: 0.06, size: [2, 6] }, // yearly chance a player comes back much better (27 and under) or worse (30 and over)
     storyChance: 0.42, maxStories: 2, storyDue: 2,      // weekly chance of a new storyline, how many run at once, weeks to answer
   },
-  board: { start: 55, sack: 14 },
+  // sack: confidence at which the board lets you go at the end of a season. review: the talk after the league. place: what each
+  // place above or below expectations is worth. worry: below this you have to answer them. broke: extra cost for each promise broken in a row.
+  board: { start: 55, sack: 30, review: { place: 3, max: 12, worry: 52, patience: 6 }, broke: 5 },
 
   dev: { peak: [25, 30], youthAge: [18, 20], retire: 34 },
   injury: { perMatch: 0.035, weeks: [1, 6] },

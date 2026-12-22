@@ -1,10 +1,10 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261222053139';
-import { rng, hash } from './rng.js?v=20261222053139';
-import { PLAYS, edgeOf, tacNow, LEARN } from './playbook.js?v=20261222053139';
-import { ratingFor } from './gen.js?v=20261222053139';
+import { CONFIG } from './config.js?v=20261222071146';
+import { rng, hash } from './rng.js?v=20261222071146';
+import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261222071146';
+import { ratingFor, legs } from './gen.js?v=20261222071146';
 
 const M = CONFIG.match;
 export const TACTICS = {
@@ -26,7 +26,7 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
     tac: { ...defaultTactics(), ...(s.tactics || {}) },
     on: s.xi.map((p, i) => ({ p, line: s.lines[i], from: 0 })),
     bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0 },
-    cond: s.cond ?? 1, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
+    cond: s.cond ?? 1, talk: 1, coach: s.coach || 0, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
   });
   const m = {
     seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
@@ -51,7 +51,7 @@ function energy(m, o) {
 }
 function eff(m, sd, o, attr) {
   const form = 1 + (o.p.form || 0) * 0.01 + ((o.p.mo ?? 60) - 60) * 0.0006; // morale is worth up to about 3%
-  return o.p.a[attr] * (0.78 + 0.22 * energy(m, o)) * sd.cond * form;
+  return o.p.a[attr] * (0.78 + 0.22 * energy(m, o)) * legs(o.p) * sd.cond * sd.talk * form;
 }
 function onLine(sd, ...lines) { return sd.on.filter(o => lines.includes(o.line) && !sd.bin.some(b => b.id === o.p.id)); }
 
@@ -107,6 +107,7 @@ function applyInput(m, inp) {
   if (inp.kind === 'tac') sd.tac = { ...sd.tac, ...inp.tac };
   else if (inp.kind === 'sub') doSub(m, inp.side, inp.out, inp.in);
   else if (inp.kind === 'auto') sd.auto = inp.on;
+  else if (inp.kind === 'talk') sd.talk = inp.v; // the half-time talk, as a multiplier for the rest of the match
 }
 
 export function doSub(m, side, outId, inId) {
@@ -131,11 +132,11 @@ function autoSubs(m, side) {
   let worst = null, wv = 99;
   for (const o of sd.on) {
     if (o.line === 'GK' || sd.bin.some(b => b.id === o.p.id)) continue;
-    const v = ratingFor(o.p, o.line) * (0.78 + 0.22 * energy(m, o));
+    const v = ratingFor(o.p, o.line) * legs(o.p) * (0.78 + 0.22 * energy(m, o));
     if (v < wv) { wv = v; worst = o; }
   }
   if (!worst) return;
-  const cand = sd.bench.filter(p => p.line !== 'GK' && !p.inj).map(p => [p, ratingFor(p, worst.line) - (p.line === worst.line ? 0 : 5)]).sort((a, b) => b[1] - a[1])[0];
+  const cand = sd.bench.filter(p => p.line !== 'GK' && !p.inj).map(p => [p, ratingFor(p, worst.line) * legs(p) - (p.line === worst.line ? 0 : 5)]).sort((a, b) => b[1] - a[1])[0];
   if (cand && cand[1] >= wv - 2) {
     const inp = { tick: m.tick, side, kind: 'sub', out: worst.p.id, in: cand[0].id, ai: true };
     m.inputs.push(inp); doSub(m, side, inp.out, inp.in);
@@ -234,10 +235,17 @@ export function step(m) {
   if (m.t >= m.periodEnd) endPeriod(m);
 }
 
+// A rival manager may use the break to answer one thing you are doing. coach is his ability, 0 for a side that never does this.
+function adjust(m, i) {
+  const sd = m.s[i], foe = m.s[1 - i].tac; if (!sd.coach || !m.r.chance(sd.coach / 28)) return;
+  const c = COUNTER.filter(([t, me]) => foe[t[0]] === t[1] && sd.tac[me[0]] !== me[1]); if (!c.length) return;
+  const [, [k, v]] = m.r.pick(c); sd.tac = { ...sd.tac, [k]: v }; log(m, i, 'shift', { k, v });
+}
+
 function endPeriod(m) {
   const [h, a] = m.s.map(s => total(s.sc));
   const fullLen = M.half * 60;
-  if (m.period === 1) { log(m, -1, 'ht'); m.period = 2; m.t = fullLen; m.periodEnd = fullLen * 2 + 60 * m.r.int(2, 6); m.ball = m.r.chance(0.5) ? 0 : 1; return; }
+  if (m.period === 1) { log(m, -1, 'ht'); m.period = 2; m.t = fullLen; m.periodEnd = fullLen * 2 + 60 * m.r.int(2, 6); m.ball = m.r.chance(0.5) ? 0 : 1; adjust(m, 0); adjust(m, 1); return; }
   if (m.period === 2 && m.ko && h === a) { log(m, -1, 'et'); m.et = true; m.period = 3; m.t = fullLen * 2; m.periodEnd = m.t + M.extra * 60 + 60; return; }
   if (m.period === 3) { m.period = 4; m.t = m.periodEnd; m.periodEnd = m.t + M.extra * 60 + 60; log(m, -1, 'eth'); return; }
   if (m.period === 4 && h === a) {

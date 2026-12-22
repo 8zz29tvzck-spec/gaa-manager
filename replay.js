@@ -1,12 +1,12 @@
 // Plays highlight clips over the match screen: the stage, the clock, the scoreboard that waits for the clip, and the switch between 2D and 3D.
 // app.js decides when a clip plays; this file never touches the match itself.
-import { buildClip, kits, wanted, whole } from './highlights.js?v=20261222053139';
-import { create2D } from './pitch2d.js?v=20261222053139';
+import { buildClip, kits, wanted, whole } from './highlights.js?v=20261222071146';
+import { create2D } from './pitch2d.js?v=20261222071146';
 
 const KEY = 'gaam.hl', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let P = null, load3 = null, A = null;
 export function prefs() { if (P) return P; let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {} return (P = { mode: ['off', '2d', '3d'].includes(s.mode) ? s.mode : calm() ? 'off' : '3d', scores: !!s.scores, cam: s.cam === 'behind' ? 'behind' : 'tv' }); }
 export function setPref(k, v) { prefs()[k] = v; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} if (k === 'mode') warm(); }
-const get3D = () => (load3 ||= import('./pitch3d.js?v=20261222053139').catch(e => { load3 = null; throw e; })); // about 580 KB before compression, so only fetched by people who use it
+const get3D = () => (load3 ||= import('./pitch3d.js?v=20261222071146').catch(e => { load3 = null; throw e; })); // about 580 KB before compression, so only fetched by people who use it
 export const warm = () => { if (prefs().mode === '3d') get3D().catch(() => {}); };
 export const reel = (m, all) => m.ev.filter(e => (all ? wanted(e, false) || wanted(e, true) : wanted(e, prefs().scores)));
 export const active = () => !!A;

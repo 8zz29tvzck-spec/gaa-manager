@@ -1,5 +1,6 @@
 // The playbook: set plays, marking a danger man, plans for the last quarter. Pure rules and wording for the match engine,
 // plus how your panel learns a play and how rivals learn to read it. Every number is a game estimate.
+import { rng, hash } from './rng.js?v=20261222071146';
 export const FAMILY = { kick: ['Kick-outs', 'What your keeper does when the short one is not on.'], set: ['Frees and sidelines', 'What you do with a free in range or a sideline ball.'], att: ['From play', 'The move you go to when an attack slows down.'] };
 // use: the line and attributes that make it work. beats / fails: their setting it hurts, or that reads it.
 export const PLAYS = {
@@ -54,7 +55,7 @@ export const RIVAL = {
 
 // ---------- scouting and the review ----------
 // What beats what, in words: [their setting, your setting, why].
-const COUNTER = [
+export const COUNTER = [
   [['kickout', 'short'], ['press', 'push'], 'They go short on kick-outs. Push up and squeeze them.'],
   [['kickout', 'long'], ['press', 'drop'], 'They kick it long. Drop bodies in under it.'],
   [['press', 'push'], ['kickout', 'long'], 'They push up on your kick-outs. Go long over the top.'],
@@ -62,6 +63,20 @@ const COUNTER = [
   [['style', 'def'], ['range', 'high'], 'They pack the defence. Shoot from the arc over it.'],
   [['style', 'att'], ['range', 'low'], 'They leave gaps at the back. Work it in and look for goals.'],
 ];
+// What your people make of the next opponent. Each thing they report is right with the chance shown, and the rest of the time it is simply wrong.
+const SETTINGS = { style: ['def', 'bal', 'att'], kickout: ['short', 'mixed', 'long'], press: ['drop', 'mixed', 'push'] };
+export const sure = (full, a = 10) => (full ? 0.74 : 0.48) + a * 0.01; // a: your analyst, 1 to 20
+export function scoutRead(seed, their, full, a) {
+  const r = rng(hash(seed, 'read')), out = { ...their }, p = sure(full, a);
+  for (const k in SETTINGS) { const luck = r.next(), wrong = r.pick(SETTINGS[k].filter(v => v !== their[k])); if (luck > p) out[k] = wrong; }
+  return out;
+}
+// Rivals watch your last three games. Anything you did in all of them is a habit, and a good manager comes ready for it.
+export const HABIT = 3;
+export function habits(W) { const l = book(W).last || []; return l.length < HABIT ? [] : COUNTER.filter(([t]) => l.every(x => x[t[0]] === t[1])); }
+const HABIT_TEXT = { 'kickout:short': 'gone short on kick-outs', 'kickout:long': 'gone long on kick-outs', 'press:push': 'pushed up on their kick-outs', 'press:drop': 'dropped off their kick-outs', 'style:def': 'packed the defence', 'style:att': 'gone all out attack' };
+export const habitText = W => habits(W).map(([t]) => HABIT_TEXT[t.join(':')]);
+export function answerHabits(W, r, ability, tac) { const out = { ...tac }; for (const [, [k, v]] of habits(W)) if (r.chance(ability / 24)) out[k] = v; return out; }
 export const advice = (mine, theirs) => COUNTER.filter(([t]) => theirs[t[0]] === t[1]).map(([, m, text]) => ({ text, done: mine[m[0]] === m[1], set: m }));
 export const reads = (plays, foe) => Object.values(plays || {}).filter(Boolean).map(k => { const p = PLAYS[k], g = foe[p.beats[0]] === p.beats[1], b = foe[p.fails[0]] === p.fails[1]; return g || b ? [g ? 1 : -1, `${p.n} ${g ? 'should hurt them' : 'plays into their hands'}.`] : null; }).filter(Boolean);
 // What worked. rv is one side's record from the engine.
@@ -83,6 +98,7 @@ export const known = (W, k) => book(W).k[k] ?? LEARN.start;
 export const tape = (W, k) => book(W).tape[k] || 0;
 export function rehearse(W, game, boost = 1, seen = 1) { // game: your side played this week
   const B = book(W), on = Object.values(W.tactics[W.user]?.plays || {});
+  if (game) { const { style, kickout, press, range } = W.tactics[W.user] || {}; B.last = [...(B.last || []), { style, kickout, press, range }].slice(-HABIT); }
   for (const k in PLAYS) {
     if (on.includes(k)) { B.k[k] = r2(Math.min(1, known(W, k) + (game ? LEARN.game : LEARN.week) * boost)); if (game) B.tape[k] = r2(Math.min(1, tape(W, k) + LEARN.tape * seen)); }
     else { if (B.k[k]) B.k[k] = r2(Math.max(LEARN.start, B.k[k] - LEARN.rust)); if (B.tape[k]) B.tape[k] = r2(Math.max(0, B.tape[k] - LEARN.fresh)); }
