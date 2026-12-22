@@ -81,10 +81,10 @@ const r2 = v => Math.round(v * 100) / 100;
 export const book = W => W.pb || (W.pb = { k: {}, tape: {}, plans: [null, null, null], scout: 0 });
 export const known = (W, k) => book(W).k[k] ?? LEARN.start;
 export const tape = (W, k) => book(W).tape[k] || 0;
-export function rehearse(W, game) { // game: your side played this week
+export function rehearse(W, game, boost = 1) { // game: your side played this week
   const B = book(W), on = Object.values(W.tactics[W.user]?.plays || {});
   for (const k in PLAYS) {
-    if (on.includes(k)) { B.k[k] = r2(Math.min(1, known(W, k) + (game ? LEARN.game : LEARN.week))); if (game) B.tape[k] = r2(Math.min(1, tape(W, k) + LEARN.tape)); }
+    if (on.includes(k)) { B.k[k] = r2(Math.min(1, known(W, k) + (game ? LEARN.game : LEARN.week) * boost)); if (game) B.tape[k] = r2(Math.min(1, tape(W, k) + LEARN.tape)); }
     else { if (B.k[k]) B.k[k] = r2(Math.max(LEARN.start, B.k[k] - LEARN.rust)); if (B.tape[k]) B.tape[k] = r2(Math.max(0, B.tape[k] - LEARN.fresh)); }
   }
 }

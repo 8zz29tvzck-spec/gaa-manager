@@ -1,1 +1,1 @@
-{ "name": "gaa-manager", "private": true, "type": "module", "scripts": { "test": "node test/seasons.mjs && node test/replay.mjs && node test/hurling.mjs && node test/career.mjs && node test/mini.mjs && node test/moves.mjs && node test/plays.mjs" } }
+{ "name": "gaa-manager", "private": true, "type": "module", "scripts": { "test": "node test/seasons.mjs && node test/replay.mjs && node test/hurling.mjs && node test/career.mjs && node test/mini.mjs && node test/moves.mjs && node test/plays.mjs && node test/leaders.mjs" } }

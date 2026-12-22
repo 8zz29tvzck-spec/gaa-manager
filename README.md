@@ -23,6 +23,10 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 
 **The playbook** (`playbook.js`, Squad > Tactics). Nine set plays: three for kick-outs, three for frees and sidelines, three from play. You carry one from each group. Playing one teaches it to the panel and puts it on tape for rivals; resting it makes it fresh again. You can mark their best forward, their free taker or their midfield, set what happens when you are two or more points up or down after the 55th minute, save three game plans, scout the next opponent and read what worked afterwards. Rival managers fill in the same sheet, by style. All its numbers are game estimates. `node tools/tactics.mjs [games]` plays every shape against a mixed field: December 2026, the best shape won about 60% between equal sides, and lost 59% of 500 games to its counter.
 
+**Leadership group** (`leaders.js`, Squad > Leaders). A captain, a vice-captain and three more. They say what they think of anyone coming or going, bring you requests, and trust you more or less depending on what you do. From 58 trust each of them will ring one player a season for you. Personalities are invented; a storyline that shows a player in a poor light only ever uses a generated one.
+
+**The desk** (`desk.js`). Everything that needs an answer from you, from any module, waits in one queue and lapses in one way.
+
 **Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
 
 ## How it was built
@@ -83,6 +87,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
+- `leaders.js` leadership group; `desk.js` decisions waiting for you
 - `season.js` league fixtures and tables, provincial brackets, Sam Maguire and Tailteann Cup draws
 - `loop.js` the weekly loop; `club.js` team sheet and fitness
 - `save.js` local saves and export codes; `app.js`, `index.html` the UI

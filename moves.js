@@ -4,12 +4,13 @@
 // Real rules behind it: a player owes allegiance to his first club and county (Official Guide 6.1); he may declare for another county
 // only through a connection such as residence or a parent (6.3, 6.9); declarations close on the last day of March (6.9, as summarised
 // from the 2023 guide by Geaney Solicitors). The season off a panel, panel limit and evenings are game rules. State lives in W.mv.
-import { rng, hash } from './rng.js?v=20261222041122';
-import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261222041122';
-import { squadOf } from './world.js?v=20261222041122';
-import { repairSheet, autoPick } from './club.js?v=20261222041122';
-import * as UNI from './universe.js?v=20261222041122';
-import { mood, countyRank } from './voices.js?v=20261222041122';
+import { rng, hash } from './rng.js?v=20261222041723';
+import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261222041723';
+import { squadOf } from './world.js?v=20261222041723';
+import { repairSheet, autoPick } from './club.js?v=20261222041723';
+import * as UNI from './universe.js?v=20261222041723';
+import * as LD from './leaders.js?v=20261222041723';
+import { mood, countyRank } from './voices.js?v=20261222041723';
 
 const { clamp, surname, shuffled, chron } = UNI;
 export const EVENINGS = 2, CAP = 38, FLOOR = 28, CLOSE = 10; // week 10 is the last weekend of March
@@ -45,7 +46,7 @@ const say = (t, x) => { t.h.unshift(x); if (t.h.length > 7) t.h.length = 7; };
 const base = (W, p) => 50 + ((p.mo ?? 60) - 60) * 0.25 + (p.rel || 0) * 3.5 + ensure(W).word * 1.5;
 function openStay(W, r, p, why, n) {
   const M = ensure(W); if (talkOf(W, p.id)) return null;
-  const t = { id: ++M.id, pid: p.id, kind: 'stay', why, n, me: base(W, p), b: {}, seen: false, used: [], h: [] };
+  const t = { id: ++M.id, pid: p.id, kind: 'stay', why, n, me: base(W, p) + LD.pull(W, 'stay'), b: {}, seen: false, used: [], h: [] };
   if (why === 'county') { const ids = Object.keys(W.teams).filter(id => id !== W.user && !W.teams[id].noLeague && Math.abs(W.teams[id].rep - W.teams[W.user].rep) < 14); t.to = r.pick(ids); }
   t.b[why] = 40 + r.next() * 22; M.talks.push(t); say(t, WHY[why][1](p, W, t)); return t;
 }
@@ -53,7 +54,7 @@ export const canJoin = W => W.wk <= CLOSE;
 export function approach(W, pid) {
   const M = ensure(W), p = W.players[pid], f = M.free.find(x => x.pid === pid); if (!f || !canJoin(W) || talkOf(W, pid) || M.ev < 1) return null;
   M.ev--;
-  const r = rng(hash(W.seed, 'approach', pid, W.year)), t = { id: ++M.id, pid, kind: 'join', why: null, n: Math.min(r.int(3, 4), CLOSE - W.wk + 1), me: base(W, p) - 11, b: { club: 41 + r.next() * 9 }, seen: false, used: [], h: [] };
+  const r = rng(hash(W.seed, 'approach', pid, W.year)), t = { id: ++M.id, pid, kind: 'join', why: null, n: Math.min(r.int(3, 4), CLOSE - W.wk + 1), me: base(W, p) - 11 + LD.pull(W, 'join'), b: { club: 41 + r.next() * 9 }, seen: false, used: [], h: [] };
   for (const id of f.also) if (r.chance(0.75)) t.b[id] = 40 + r.next() * 11;
   M.talks.push(t); const rv = Object.keys(t.b).filter(k => W.teams[k]);
   say(t, `You ring ${p.n}. He is polite, and he is listening.${rv.length ? ` ${rv.map(k => W.teams[k].name).join(' and ')} ${rv.length > 1 ? 'have' : 'has'} rung too.` : ''}`);
@@ -99,7 +100,7 @@ export function answerAsk(W, tid, i) { // 0 yes, 1 meet halfway, 2 no
   say(t, l); return l;
 }
 // Let a man go early, with your blessing. He will not forget it.
-export function release(W, tid) { const M = ensure(W), t = M.talks.find(x => x.id === tid); if (!t || t.kind !== 'stay') return null; const p = W.players[t.pid]; rel(p, 2.5); word(W, 0.4); M.talks = M.talks.filter(x => x !== t); goOut(W, p, t); return `You tell ${p.n} to go with your blessing. "I'll be back," he says, and you believe him.`; }
+export function release(W, tid) { const M = ensure(W), t = M.talks.find(x => x.id === tid); if (!t || t.kind !== 'stay') return null; const p = W.players[t.pid], V = LD.views(W, p, 'out'), C = LD.circles(W); rel(p, 2.5); word(W, 0.4); M.talks = M.talks.filter(x => x !== t); goOut(W, p, t); return `You tell ${p.n} to go with your blessing. "I'll be back," he says, and you believe him. ${LD.react(W, p, V, 'out', C)}`.trim(); }
 
 // Where you stand, in words. Until you have listened you only get a feeling.
 export function standing(W, t) {
@@ -121,9 +122,10 @@ function comeIn(W, id, p) { p.cty = id; delete p.out; p.inj = Math.min(p.inj || 
 export const canCut = W => W.teams[W.user].players.length > FLOOR;
 export function cut(W, pid, kind = false) { // kind: you tell him yourself, which costs an evening and is remembered better
   const M = ensure(W), p = W.players[pid]; if (!canCut(W) || p.cty !== W.user || (kind && M.ev < 1)) return false;
+  const V = LD.views(W, p, 'out'), C = LD.circles(W);
   if (kind) M.ev--; rel(p, kind ? -1 : -3.5); if (p.pr) { word(W, -1.5); delete p.pr; }
   if (ratingFor(p) >= lineLevel(W, p) - 3) squadOf(W, W.user).forEach(q => mood(W, q, -3));
-  M.talks = M.talks.filter(t => t.pid !== pid); goOut(W, p, null); return true;
+  M.talks = M.talks.filter(t => t.pid !== pid); goOut(W, p, null); return LD.react(W, p, V, 'out', C) || true;
 }
 export function callUp(W) {
   const M = ensure(W), T = W.teams[W.user]; if (M.ev < 1 || T.players.length >= CAP) return null; M.ev--;
@@ -135,7 +137,7 @@ function decide(W, t, out) {
   const M = ensure(W), p = W.players[t.pid], r = rng(hash(W.seed, 'decide', t.id, W.year)), top = Object.entries(t.b).sort((a, b) => b[1] - a[1])[0];
   M.talks = M.talks.filter(x => x !== t);
   if (t.me + r.normal(0, 3) > top[1]) {
-    if (t.kind === 'join') { if (W.teams[W.user].players.length >= CAP) { out.push(`${p.n} would have come, but your panel is full at ${CAP}.`); return; } comeIn(W, W.user, p); p.mo = 74; out.push(`${p.n} has declared for ${W.teams[W.user].name}.`); chron(W, 'move', `Talked ${p.n} into declaring for ${W.teams[W.user].name}.`); }
+    if (t.kind === 'join') { if (W.teams[W.user].players.length >= CAP) { out.push(`${p.n} would have come, but your panel is full at ${CAP}.`); return; } const V = LD.views(W, p, 'in'); comeIn(W, W.user, p); p.mo = 74; out.push(`${p.n} has declared for ${W.teams[W.user].name}. ${LD.react(W, p, V, 'in')}`.trim()); chron(W, 'move', `Talked ${p.n} into declaring for ${W.teams[W.user].name}.`); }
     else { out.push(`${p.n} is staying. ${t.used.length ? '"You put the time in," he says.' : 'He made up his own mind.'}`); mood(W, p, 6); rel(p, t.used.length ? 1 : 0); }
     if (t.pr === 'start') p.pr = { need: t.need, g: W.uni.tot?.g || 0, a: p.sc.apps };
   } else if (t.kind === 'join') {
