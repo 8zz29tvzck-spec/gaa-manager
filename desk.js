@@ -1,8 +1,8 @@
 // The desk: things people bring to you that need an answer. Each kind registers how it reads and what each answer does,
 // so storylines, leaders and incidents all wait in one place, run out in one way, and can be handled by the same screens.
 // State lives in W.desk: { id, q: [{ id, k, until, ... }] }. No DOM here.
-import { rng, hash } from './rng.js?v=20261222043301';
-import * as ST from './stories.js?v=20261222043301';
+import { rng, hash } from './rng.js?v=20261222044326';
+import * as ST from './stories.js?v=20261222044326';
 
 export function register(k, o) { (register.k ||= {})[k] = o; } // a function property, so modules can register in any load order
 const state = W => W.desk || (W.desk = { id: 0, q: [] });
@@ -13,7 +13,7 @@ const read = (W, a) => { try { return register.k[a.k]?.view(W, a) || null; } cat
 export function waiting(W) {
   if (!W.uni) return [];
   const now = clock(W);
-  return [...ST.pending(W).map(({ s, d }) => ({ id: 's' + s.id, type: 'story', t: d.t, x: d.x, ch: d.ch.map(c => [c[0], c[1]]), def: d.def || 0, left: s.until - now })),
+  return [...ST.pending(W).map(({ s, d }) => ({ id: 's' + s.id, type: 'story', k: s.k, step: s.step, t: d.t, x: d.x, ch: d.ch.map(c => [c[0], c[1]]), def: d.def || 0, left: s.until - now })),
     ...state(W).q.map(a => { const d = read(W, a); return d && { id: 'd' + a.id, type: a.k, t: d.t, x: d.x, ch: d.ch, def: d.def || 0, left: a.until - now, a }; }).filter(Boolean)];
 }
 export function answer(W, id, i) {
@@ -31,4 +31,8 @@ export function deskWeek(W) {
   }
   return out;
 }
-export const clear = W => { if (W.desk) W.desk.q = []; };
+// Dismissing only hides something: nothing is decided, and it can be brought back until it lapses.
+export const isHidden = (W, key) => (state(W).hid || []).includes(key);
+export function hide(W, keys, live) { const D = state(W); D.hid = [...new Set([...(D.hid || []), ...keys])].filter(k => live.includes(k)); }
+export const unhide = W => { state(W).hid = []; };
+export const clear = W => { if (W.desk) { W.desk.q = []; W.desk.hid = []; } };

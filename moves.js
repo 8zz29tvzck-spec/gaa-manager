@@ -4,13 +4,14 @@
 // Real rules behind it: a player owes allegiance to his first club and county (Official Guide 6.1); he may declare for another county
 // only through a connection such as residence or a parent (6.3, 6.9); declarations close on the last day of March (6.9, as summarised
 // from the 2023 guide by Geaney Solicitors). The season off a panel, panel limit and evenings are game rules. State lives in W.mv.
-import { rng, hash } from './rng.js?v=20261222043301';
-import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261222043301';
-import { squadOf } from './world.js?v=20261222043301';
-import { repairSheet, autoPick } from './club.js?v=20261222043301';
-import * as UNI from './universe.js?v=20261222043301';
-import * as LD from './leaders.js?v=20261222043301';
-import { mood, countyRank } from './voices.js?v=20261222043301';
+import { rng, hash } from './rng.js?v=20261222044326';
+import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261222044326';
+import { squadOf } from './world.js?v=20261222044326';
+import { repairSheet, autoPick } from './club.js?v=20261222044326';
+import * as UNI from './universe.js?v=20261222044326';
+import * as STAFF from './staff.js?v=20261222044326';
+import * as LD from './leaders.js?v=20261222044326';
+import { mood, countyRank } from './voices.js?v=20261222044326';
 
 const { clamp, surname, shuffled, chron } = UNI;
 export const EVENINGS = 2, CAP = 38, FLOOR = 28, CLOSE = 10; // week 10 is the last weekend of March
@@ -43,7 +44,7 @@ const LINKS = ['his mother is from here', 'his father played for a club here', '
 // { id, pid, kind: 'stay' | 'join', why, to, n: weeks until he decides, me, b: { key: score }, seen, used: [], ask, pr, h: [] }
 export const talkOf = (W, pid) => ensure(W).talks.find(t => t.pid === pid) || null;
 const say = (t, x) => { t.h.unshift(x); if (t.h.length > 7) t.h.length = 7; };
-const base = (W, p) => 50 + ((p.mo ?? 60) - 60) * 0.25 + (p.rel || 0) * 3.5 + ensure(W).word * 1.5;
+const base = (W, p) => 50 + STAFF.pull(W) + ((p.mo ?? 60) - 60) * 0.25 + (p.rel || 0) * 3.5 + ensure(W).word * 1.5;
 function openStay(W, r, p, why, n) {
   const M = ensure(W); if (talkOf(W, p.id)) return null;
   const t = { id: ++M.id, pid: p.id, kind: 'stay', why, n, me: base(W, p) + LD.pull(W, 'stay'), b: {}, seen: false, used: [], h: [] };

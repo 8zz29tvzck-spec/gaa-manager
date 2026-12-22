@@ -1,5 +1,5 @@
 // The 2D highlight view: the pitch from above, drawn on a canvas. paintField is shared with the 3D view.
-import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222043301';
+import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222044326';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), FONT = 'Archivo, Inter, system-ui, sans-serif';
 export const APRON = 6; // metres of grass drawn round the outside

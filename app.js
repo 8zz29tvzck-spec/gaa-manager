@@ -1,23 +1,26 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222043301';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222043301';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222043301';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222043301';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222043301';
-import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222043301';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222043301';
-import * as L from './loop.js?v=20261222043301';
-import * as UNI from './universe.js?v=20261222043301';
-import * as VO from './voices.js?v=20261222043301';
-import * as ST from './stories.js?v=20261222043301';
-import * as PB from './playbook.js?v=20261222043301';
-import * as HL from './replay.js?v=20261222043301';
-import * as SC from './scandals.js?v=20261222043301';
-import * as LD from './leaders.js?v=20261222043301';
-import * as DESK from './desk.js?v=20261222043301';
-import * as MV from './moves.js?v=20261222043301';
-import * as MG from './mini.js?v=20261222043301';
-import * as SV from './save.js?v=20261222043301';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222044326';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222044326';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222044326';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222044326';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222044326';
+import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222044326';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222044326';
+import * as L from './loop.js?v=20261222044326';
+import * as UNI from './universe.js?v=20261222044326';
+import * as VO from './voices.js?v=20261222044326';
+import * as ST from './stories.js?v=20261222044326';
+import * as PB from './playbook.js?v=20261222044326';
+import * as HL from './replay.js?v=20261222044326';
+import * as SC from './scandals.js?v=20261222044326';
+import * as LD from './leaders.js?v=20261222044326';
+import * as DG from './delegate.js?v=20261222044326';
+import * as STAFF from './staff.js?v=20261222044326';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222044326';
+import * as DESK from './desk.js?v=20261222044326';
+import * as MV from './moves.js?v=20261222044326';
+import * as MG from './mini.js?v=20261222044326';
+import * as SV from './save.js?v=20261222044326';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,13 +115,14 @@ function startGame() {
 
 // ---------- frame ----------
 const ICONS = {
+  inbox: '<path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>',
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   squad: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
   fixtures: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   tables: '<path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v16"/>',
   more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
 };
-const TABS = [['home', 'Home'], ['squad', 'Squad'], ['fixtures', 'Fixtures'], ['tables', 'Tables'], ['more', 'More']];
+const TABS = [['home', 'Home'], ['inbox', 'Inbox'], ['squad', 'Squad'], ['fixtures', 'Fixtures'], ['tables', 'Tables'], ['more', 'More']];
 
 function render() {
   if (!W) { renderStart(); return renderSheet(); }
@@ -128,8 +132,10 @@ function render() {
   const cta = over ? 'Season review' : uf && !uf.res ? 'Match day' : 'Continue';
   $('#top').innerHTML = `${badge(W.user)}<div class="who"><b>${esc(t.name)}</b><span class="sub">${HURL() ? 'Hurling · ' : ''}${W.year} · ${W.wk < 1 ? 'Pre-season' : `Wk ${W.wk} · ${weekLabel(W, W.wk)}`}</span></div>
     <button class="btn alt sm" data-act="ahead" aria-label="Sim ahead" title="Sim ahead"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span class="wideonly">&nbsp;Sim ahead</span></button><button class="btn sm" data-act="go">${cta}</button>`;
-  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}</button>`).join('');
-  $('#main').innerHTML = ({ home, squad, fixtures, tables, more })[S.tab]();
+  if (S.tab === 'inbox' && W.uni) { S.fresh ??= unread(); W.seen = W.nn || 0; const g = DG.get(W); S.staffNew = (S.staffNew || 0) + (g.fresh || 0); g.fresh = 0; } else { S.fresh = null; S.staffNew = 0; if (S.tab === 'inbox') S.tab = 'home'; }
+  const tabs = TABS.filter(x => W.uni || x[0] !== 'inbox'); $('#tabs').style.setProperty('--n', tabs.length);
+  $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}${k === 'inbox' ? inboxBadge() : ''}</button>`).join('');
+  $('#main').innerHTML = ({ home, inbox, squad, fixtures, tables, more })[S.tab]();
   renderSheet();
 }
 
@@ -161,29 +167,57 @@ function home() {
   const issues = sheetIssues(W, W.user);
   const st = status(W, W.user).map(s => `<span class="chip on">${esc(s.text)}</span>`).join('');
   const recent = teamFixtures(W, W.user).filter(f => f.res).slice(-5).reverse();
-  return `<section class="hero wide">${hero}</section>${decisions()}${talksCard()}
+  return `<section class="hero wide">${hero}</section>${inboxCard()}
   ${issues.length ? `<section class="card wide"><h3 class="warn">Team sheet needs a look</h3><p class="sub">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
   ${countyMood()}
   <section class="card"><h2>Where you stand</h2><div class="chips">${st}</div>${W.teams[W.user].div ? miniTable() : ''}</section>
   <section class="card"><h2>Recent results</h2>${recent.length ? `<ul class="list">${recent.map(f => `<li><button class="rowbtn" data-fx="${f.id}">${resultMark(f)}<span class="grow">${fxLine(f)}</span></button></li>`).join('')}</ul>` : '<p class="empty">No games played yet.</p>'}</section>
-  <section class="card wide"><h2>News</h2><ul class="list news">${W.news.slice(0, 8).map(n => `<li><span class="sub" style="min-width:52px">${n.wk < 1 ? 'Pre' : 'Wk ' + n.wk}</span><span>${esc(n.text)}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>'}</ul></section>`;
+  <section class="card wide"><h2>News</h2><ul class="list news">${W.news.slice(0, W.uni ? 4 : 8).map(n => `<li><span class="sub" style="min-width:52px">${n.wk < 1 ? 'Pre' : 'Wk ' + n.wk}</span><span>${esc(n.text)}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>'}</ul></section>`;
 }
-// Storyline decisions waiting for you.
-function decisions() {
-  return DESK.waiting(W).map(d => `<button class="card wide ask" data-story="${d.id}"><span class="grow"><b>${esc(d.t)}</b><small>${esc(d.x)}</small></span><span class="chip on">Answer</span></button>`).join('');
+// ---------- inbox ----------
+// Everything that wants something from you. `vital` ones cannot be dismissed; the rest can be hidden and brought back.
+function allItems() {
+  if (!W.uni) return [];
+  const wk = n => (n <= 1 ? 'last week to answer' : `${n} weeks to answer`);
+  const ds = DESK.waiting(W).map(d => ({ key: d.id, cat: d.type === 'lead' ? 'Leaders' : 'Decision', t: d.t, sub: d.x, when: wk(d.left), a: `data-story="${d.id}"`, vital: DG.big(d), d }));
+  const ts = (W.mv?.talks || []).map(t => ({ key: `t${t.id}`, cat: 'Talks', t: `${W.players[t.pid]?.n || 'A player'} ${t.ask ? 'has asked you for something' : t.n <= 1 ? 'is about to decide' : t.kind === 'stay' ? 'may be leaving' : 'might join you'}`, sub: t.h[0] || '', when: t.n <= 1 ? 'decides this week' : `decides in ${t.n} weeks`, a: `data-talk="${t.id}"`, vital: t.n <= 1 || !!t.ask }));
+  if (!ts.length && W.wk < 3 && W.mv?.free.length) ts.push({ key: `f${W.year}`, cat: 'Talks', t: 'Players could declare for you', sub: 'See who has a link to your county.', when: 'until 31 March', a: 'data-gotalks="1"' });
+  return [...ds, ...ts].sort((x, y) => !!y.vital - !!x.vital);
+}
+const items = () => allItems().filter(x => x.vital || !DESK.isHidden(W, x.key));
+const unread = () => Math.max(0, Math.min(W.news.length, (W.nn || 0) - (W.seen ?? (W.nn || 0))));
+function inboxBadge() { const n = items().length; return n ? `<span class="nb" aria-label="${n} waiting">${n > 9 ? '9+' : n}</span>` : unread() || DG.get(W).fresh ? '<span class="nb dot" aria-label="News"></span>' : ''; }
+const itemRow = (x, drop) => `<li ${!x.vital && drop ? 'data-drop' : ''}><button class="rowbtn" ${x.a}><span class="grow"><b>${esc(x.t)}</b><small>${esc(x.cat)}, ${esc(x.when)}</small></span>${x.vital || !drop ? '<span aria-hidden="true">›</span>' : ''}</button>${!x.vital && drop ? `<button class="drop" data-drop="${x.key}" aria-label="Dismiss: ${esc(x.t)}">✕</button>` : ''}</li>`;
+function inboxCard() {
+  if (!W.uni) return ''; const its = items(), f = DG.get(W).fresh; if (!its.length && !f) return '';
+  return `<section class="card wide attn"><div class="row"><h2 class="grow" style="margin:0">Waiting for you</h2><button class="btn alt sm" data-tab="inbox">Inbox</button></div>${its.length ? `<ul class="list items">${its.slice(0, 3).map(x => itemRow(x)).join('')}</ul>` : ''}${its.length > 3 || f ? `<p class="sub" style="margin:6px 0 0">${[its.length > 3 && `${its.length - 3} more in the inbox`, f && `your team handled ${f} thing${f > 1 ? 's' : ''}`].filter(Boolean).join('. ')}.</p>` : ''}</section>`;
+}
+function inbox() {
+  const its = items(), must = its.filter(x => x.vital), can = its.filter(x => !x.vital), gone = allItems().length - its.length, g = DG.get(W), hand = its.filter(x => x.d && !x.vital && helper(x.d)), nNew = S.fresh || 0;
+  return `${must.length ? `<section class="card wide attn"><h2>Needs an answer</h2><ul class="list items">${must.map(x => itemRow(x, 1)).join('')}</ul></section>` : ''}
+  <section class="card wide"><div class="row"><h2 class="grow" style="margin:0">${must.length ? 'Can wait' : 'Inbox'}</h2>${gone ? `<button class="btn alt sm" data-act="undrop">Bring back ${gone}</button>` : ''}${can.length > 1 ? '<button class="btn alt sm" data-drop="all">Dismiss all</button>' : ''}</div>
+    ${can.length ? `<ul class="list items">${can.map(x => itemRow(x, 1)).join('')}</ul><p class="sub" style="margin:6px 0 0">Dismissing decides nothing. What you leave alone is settled by your selector when its time is up.</p><p class="sub swipetip">Slide a message to the left to dismiss it.</p>` : `<p class="empty" style="margin:8px 0 0">${must.length ? 'Nothing else.' : 'Nothing needs you right now.'}</p>`}
+    ${hand.length ? `<button class="btn alt sm" style="margin-top:8px" data-act="handall">Leave ${hand.length === 1 ? 'one' : hand.length} to your team</button>` : ''}</section>
+  <section class="card wide"><div class="row"><h2 class="grow" style="margin:0">Your backroom team</h2><button class="btn alt sm" data-act="staff">Who decides</button></div>
+    ${g.log.length ? `<ul class="list news">${g.log.slice(0, 5).map((x, i) => `<li class="${i < (S.staffNew || 0) ? 'unread' : ''}"><span class="sub" style="min-width:52px">Wk ${x.w}</span><span><b>${esc(x.by)}</b> ${esc(x.t)}</span></li>`).join('')}</ul>` : `<p class="sub" style="margin:8px 0 0">Hand over the decisions you do not care about, and what they do is listed here.</p>`}</section>
+  <section class="card wide"><h2>News${nNew ? ` <span class="chip on">${nNew} new</span>` : ''}</h2><ul class="list news">${W.news.slice(0, 30).map((n, i) => `<li class="${i < nNew ? 'unread' : ''}"><span class="sub" style="min-width:52px">${n.wk < 1 ? 'Pre' : 'Wk ' + n.wk}</span><span>${esc(n.text)}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>'}</ul></section>`;
+}
+const helper = d => { const k = DG.dutyOf(d); return k && DG.holder(W, k); };
+function staffSheet() {
+  const s = STAFF.ensure(W), ev = W.mv.ev;
+  return `<section class="card"><h2>Who decides</h2><p class="sub">Hand something over and it stops reaching your inbox. Better people make better calls. Promises, players coming and going, and anything serious always stay with you.</p><ul class="list duties">${Object.entries(DG.DUTIES).map(([k, [t, , x]]) => { const h = DG.holder(W, k), on = DG.isOn(W, k); return `<li><span class="grow"><b>${t}</b><small>${x}</small><small>${esc(h.n)} ${DG.judgement(h.a)}.</small></span><div class="seg" role="group" aria-label="${t}"><button data-duty="${k}:0" aria-pressed="${!on}">Me</button><button data-duty="${k}:1" aria-pressed="${on}">Them</button></div></li>`; }).join('')}</ul></section>
+  <section class="card"><div class="row"><h2 class="grow" style="margin:0">The team</h2><span class="sub">${ev} evening${ev === 1 ? '' : 's'} left</span></div><p class="sub">Ability is out of 20 and 10 changes nothing. Bringing somebody in takes an evening and some goodwill with the board.</p>
+  ${STAFF.team(W).map(x => { const c = s.pool.list.filter(y => y.role === x.role); return `<details><summary>${STAFF.ROLES[x.role][0]}: ${esc(x.n)} <span class="num">${x.a}</span></summary><p class="sub">${STAFF.word(x.a)}. ${STAFF.ROLES[x.role][1]}</p>${c.length ? `<div class="opts">${c.map(y => `<button data-hire="${y.id}" ${ev < 1 ? 'disabled' : ''}><b>${esc(y.n)}, ${y.a}</b><small>${STAFF.word(y.a)}. Costs ${STAFF.cost(y)} board confidence.</small></button>`).join('')}</div>` : '<p class="sub">Nobody else is available this year.</p>'}</details>`; }).join('')}</section>`;
 }
 function storySheet() {
   const x = DESK.waiting(W).find(p => p.id === O.sid);
   if (O.done) return `<section class="card"><h2>${esc(O.head)}</h2><p>${esc(O.done)}</p><button class="btn" data-act="close">Continue</button></section>`;
   if (!x) return '<section class="card"><p class="empty">That one has been settled.</p></section>';
-  const left = x.left;
-  return `<section class="card"><h2>${esc(x.t)}</h2><p>${esc(x.x)}</p><div class="opts">${x.ch.map((c, i) => `<button data-choose="${i}"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></button>`).join('')}</div><p class="sub" style="margin:8px 0 0">${left <= 1 ? 'Your selector will answer for you if this is left another week.' : `You have ${left} weeks to answer.`}</p></section>`;
+  const h = helper(x), two = x.ch.length === 2;
+  return `<section class="card deck"><h2>${esc(x.t)}</h2><p>${esc(x.x)}</p>${two ? pairButtons(...x.ch.map((c, i) => [`data-choose="${i}"`, esc(c[0]), esc(c[1])])) : `<div class="opts">${x.ch.map((c, i) => `<button data-choose="${i}"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></button>`).join('')}</div>`}${swipeTip(!two)}</section>
+  <section class="card"><p class="sub" style="margin:0">${x.left <= 1 ? 'Your selector will answer for you if this is left another week.' : `You have ${x.left} weeks to answer.`}</p>${h ? `<button class="btn alt sm" style="margin-top:8px" data-act="letthem">Let ${esc(h.n)} decide</button><p class="sub" style="margin:6px 0 0">${esc(h.n)} ${DG.judgement(h.a)}.</p>` : ''}</section>`;
 }
 const meter = (l, v, word) => `<div class="meter"><span>${l}</span><b>${word}</b><span class="bar"><i style="width:${Math.round(v)}%;background:${v < 25 ? 'var(--bad)' : v < 45 ? 'var(--warn)' : 'var(--good)'}"></i></span></div>`;
-function talksCard() {
-  if (!W.uni || !W.mv) return ''; const n = MV.urgent(W), all = W.mv.talks.length; if (!all && !(W.wk < 3 && W.mv.free.length)) return '';
-  return `<button class="card wide ask ${n ? '' : 'calm'}" data-gotalks="1"><span class="grow"><b>${n ? `${n === 1 ? 'One player is' : `${n} players are`} about to decide` : all ? `${all} ${all === 1 ? 'player' : 'players'} to talk to` : 'Players could declare for you'}</b><small>${W.mv.talks.map(t => `${esc(W.players[t.pid]?.n || '')} (${t.kind === 'stay' ? MV.WHY[t.why][0].toLowerCase() : 'joining'})`).join(', ') || 'See who has a link to your county.'}</small></span><span class="chip on">${W.mv.ev} evening${W.mv.ev === 1 ? '' : 's'}</span></button>`;
-}
 function countyMood() {
   const u = W.uni; if (!u) return '';
   const sq = squadOf(W, W.user), mo = sq.reduce((a, p) => a + (p.mo ?? 60), 0) / sq.length, d = VO.dealLine(W), th = UNI.themeOf(W);
@@ -217,7 +251,7 @@ function miniTable() {
 
 // ---------- squad ----------
 function squad() {
-  const seg = `<div class="seg wide" role="group" aria-label="Squad view">${[['team', 'Team'], ['players', 'Panel'], ...(W.uni ? [['talks', `Talks${W.mv?.talks.length ? ` (${W.mv.talks.length})` : ''}`], ['lead', 'Leaders']] : []), ['tactics', 'Tactics']].map(([k, l]) => `<button data-sq="${k}" aria-pressed="${S.squad === k}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg wide vtabs" role="group" aria-label="Squad view">${[['team', 'Team'], ['players', 'Panel'], ...(W.uni ? [['talks', `Talks${W.mv?.talks.length ? ` (${W.mv.talks.length})` : ''}`], ['lead', 'Leaders']] : []), ['tactics', 'Tactics']].map(([k, l]) => `<button data-sq="${k}" aria-pressed="${S.squad === k}">${l}</button>`).join('')}</div>`;
   return seg + ({ team: teamSheet, players: panel, talks: talksView, lead: leadView, tactics: tacticsView })[S.squad]();
 }
 function slotCell(i) {
@@ -330,7 +364,7 @@ function talkSheet() {
 
 // ---------- fixtures ----------
 function fixtures() {
-  const seg = `<div class="seg wide" role="group" aria-label="Fixtures">${[['mine', 'My games'], ['week', 'This week'], ['all', 'All']].map(([k, l]) => `<button data-fxv="${k}" aria-pressed="${S.fx === k}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg wide vtabs" role="group" aria-label="Fixtures">${[['mine', 'My games'], ['week', 'This week'], ['all', 'All']].map(([k, l]) => `<button data-fxv="${k}" aria-pressed="${S.fx === k}">${l}</button>`).join('')}</div>`;
   let list;
   if (S.fx === 'mine') list = teamFixtures(W, W.user);
   else if (S.fx === 'week') { const wk = W.fx.some(f => f.wk === W.wk) ? W.wk : Math.min(...W.fx.filter(f => f.wk > W.wk).map(f => f.wk)); list = W.fx.filter(f => f.wk === wk); }
@@ -346,7 +380,7 @@ function fixtures() {
 
 // ---------- tables ----------
 function tables() {
-  const seg = `<div class="seg wide" role="group" aria-label="Competition">${[['league', 'League'], ['prov', 'Provincial'], ['sfc', HURL() ? 'MacCarthy' : 'Sam Maguire'], ['tc', HURL() ? 'McDonagh' : 'Tailteann'], ['hon', 'Honours']].map(([k, l]) => `<button data-tbl="${k}" aria-pressed="${S.tbl === k}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg wide vtabs" role="group" aria-label="Competition">${[['league', 'League'], ['prov', 'Provincial'], ['sfc', HURL() ? 'MacCarthy' : 'Sam Maguire'], ['tc', HURL() ? 'McDonagh' : 'Tailteann'], ['hon', 'Honours']].map(([k, l]) => `<button data-tbl="${k}" aria-pressed="${S.tbl === k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (S.tbl === 'league') {
     const d = S.div; const t = table(W, `D${d}`); const fin = W.fx.find(f => f.comp === 'NFL' && f.grp === `D${d}` && f.stage === 'F');
@@ -402,6 +436,8 @@ function more() {
   <section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
     <details style="margin-top:8px"><summary>Load a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
   ${HURL() ? '' : `<section class="card"><h2>Match highlights</h2><p class="sub">Clips play during a live match and hold the score back until you have seen it. They only show what the match engine decided.</p>${hlSeg()}</section>`}
+  ${W.uni ? `<section class="card"><h2>Backroom team</h2><p class="sub">Who helps you, and what they decide for you.</p><button class="btn sm" data-act="staff">Open</button></section>` : ''}
+  <section class="card"><h2>Swipe controls</h2><div class="seg" role="group" aria-label="Swipe controls"><button data-swipe="1" aria-pressed="${swipeOn()}">On</button><button data-swipe="0" aria-pressed="${!swipeOn()}">Off</button></div><p class="sub" style="margin:6px 0 0">Swipe sideways between pages, towards a choice to pick it, or a message to the left to dismiss it. Everything also works by tapping.</p></section>
   <section class="card"><h2>Display</h2><div class="seg" role="group" aria-label="Theme">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" aria-pressed="${(document.documentElement.dataset.theme || '') === k}">${l}</button>`).join('')}</div></section>
   <section class="card"><h2>About</h2><p class="sub">${HURL()
     ? `Hurling. Divisions 1A to 3, the Munster and Leinster round robins, the All-Ireland series and the Joe McDonagh Cup follow the ${CONFIG.startYear} set-up as known in December 2026 (goal 3, point 1; no two-pointer in hurling). The Christy Ring Cup and lower tiers are not modelled, so the counties in them play the league only. Panels start from the real players named in each county's 2026 team lists; counties with no list found have generated panels.`
@@ -416,10 +452,10 @@ function renderSheet() {
   if (!O) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
   const k = O.kind;
-  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, career: careerSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet })[k]();
+  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, career: careerSheet, staff: staffSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet })[k]();
   const fresh = !O.shown; O.shown = true; // animate only when the sheet first opens, not on every live update
   const keepScroll = el.firstElementChild?.scrollTop || 0;
-  el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>`}</div><div class="sbody">${body}</div></div>`;
+  el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" data-kind="${k}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>`}</div><div class="sbody">${body}</div></div>`;
   if (!fresh) el.firstElementChild.scrollTop = keepScroll;
   if (k === 'mini') { stopMini?.(); stopMini = MG.mount(el, O.game); }
 }
@@ -504,7 +540,7 @@ function liveSheet() {
     <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
     <section class="card pn p-subs">${LM.subOut ? subIn(us) : subOut(us)}</section>`;
   return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>
-    <div class="seg" role="group" aria-label="Match panels">${tabs.map(([k, l]) => `<button class="t-${k}" data-ltab="${k}" aria-pressed="${LM.tab === k}">${l}</button>`).join('')}</div>${panels}</div><div>${feed}</div></div>`;
+    <div class="seg vtabs" role="group" aria-label="Match panels">${tabs.map(([k, l]) => `<button class="t-${k}" data-ltab="${k}" aria-pressed="${LM.tab === k}">${l}</button>`).join('')}</div>${panels}</div><div>${feed}</div></div>`;
 }
 function subOut(us) {
   const m = LM.m;
@@ -598,7 +634,7 @@ function go() {
   if (uf && !uf.res) return open('prematch', { f: uf, title: 'Match day' });
   L.week(W); save();
   const nu = L.userFixture(W);
-  const ask = DESK.waiting(W).length;
+  const ask = items().filter(x => x.d).length;
   if (ask) toast(ask > 1 ? `${ask} decisions waiting` : 'A decision is waiting');
   else if (nu && !nu.res) toast(`Match day: ${tn(nu.h)} v ${tn(nu.a)}`);
   render();
@@ -607,7 +643,7 @@ function simTo(target, quick) {
   let guard = 0;
   const stopAtMine = () => { const uf = L.userFixture(W); return uf && !uf.res && !quick; };
   while (guard++ < 60 && !L.isSeasonOver(W)) {
-    if (stopAtMine() || (!quick && guard > 1 && DESK.waiting(W).length)) break;
+    if (stopAtMine() || (!quick && guard > 1 && items().some(x => x.d))) break;
     if (target === 'draw' && nextFixture(W, W.user)) { if (nextFixture(W, W.user).wk === W.wk) break; }
     if (typeof target === 'number' && W.wk >= target) break;
     L.week(W);
@@ -626,6 +662,10 @@ document.addEventListener('click', async e => {
   if (d.past || d.deal) { P.name = $('#mname')?.value || ''; if (d.past) P.past = d.past; else P.deal = +d.deal; return render(); }
   if (d.newdeal) { O.pick = +d.newdeal; return renderSheet(); }
   if (d.mg) { stopMini?.(); stopMini = null; return open('mini', { game: d.mg, title: MG.GAMES[d.mg].n }); }
+  if (d.drop) { const live = allItems().map(x => x.key); DESK.hide(W, d.drop === 'all' ? items().filter(x => !x.vital).map(x => x.key) : [d.drop], live); save(); toast('Dismissed. You can bring it back.'); return render(); }
+  if (d.swipe) { setSwipe(d.swipe === '1'); return render(); }
+  if (d.duty) { const [k, v] = d.duty.split(':'); DG.set(W, k, v === '1'); if (v === '1') DG.run(W).reverse().forEach(t => L.note(W, t, 'staff')); save(); return renderSheet(); }
+  if (d.hire) { const l = STAFF.hire(W, +d.hire); if (l) { L.note(W, l, 'staff'); toast(l); } save(); return renderSheet(); }
   if (d.story) return open('story', { sid: d.story, title: 'Your call' });
   if (d.choose) { const x = DESK.waiting(W).find(p => p.id === O.sid); const say = DESK.answer(W, O.sid, +d.choose); O.head = x?.t; O.done = say || 'Done.'; if (say) L.note(W, say, 'story'); save(); return renderSheet(); }
   if (d.gotalks) { S.tab = 'squad'; S.squad = 'talks'; render(); return window.scrollTo(0, 0); }
@@ -709,6 +749,10 @@ document.addEventListener('click', async e => {
     case 'winterdone': if (O.deals) VO.takeDeal(W, O.deals[O.pick]); save(); return close();
     case 'setback': P = null; return render();
     case 'takejob': startGame(); return window.scrollTo(0, 0);
+    case 'undrop': DESK.unhide(W); save(); return render();
+    case 'staff': return open('staff', { title: 'Backroom team' });
+    case 'handall': { const r = items().filter(x => x.d && !x.vital).map(x => DG.decide(W, x.d.id)).filter(Boolean); r.forEach(x => L.note(W, x.text, 'staff')); save(); toast(`Your team handled ${r.length}`); return render(); }
+    case 'letthem': { const x = DESK.waiting(W).find(p => p.id === O.sid), r = x && DG.decide(W, O.sid); if (r) { O.head = x.t; O.done = `${r.by.n} decides. ${r.text.slice(x.t.length + 2).replace(/^./, c => c.toUpperCase())}`; L.note(W, r.text, 'staff'); save(); } return renderSheet(); }
     case 'story': return open('career', { title: 'Your story' });
     case 'save': save(); return toast('Saved');
     case 'export': { const code = await SV.exportCode(W); $('#exp').innerHTML = `<textarea readonly aria-label="Save code">${esc(code)}</textarea><p class="sub">Copy this code and keep it somewhere safe.</p>`; try { await navigator.clipboard.writeText(code); toast('Copied'); } catch {} return; }
@@ -723,4 +767,5 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && O && !(O.k
 // ---------- boot ----------
 try { const t = localStorage.getItem('gaam.theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
 W = SV.loadLocal();
+initSwipe();
 render();
