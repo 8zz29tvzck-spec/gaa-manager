@@ -1,10 +1,10 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261222044326';
-import { rng, hash } from './rng.js?v=20261222044326';
-import { PLAYS, edgeOf, tacNow, LEARN } from './playbook.js?v=20261222044326';
-import { ratingFor } from './gen.js?v=20261222044326';
+import { CONFIG } from './config.js?v=20261222053139';
+import { rng, hash } from './rng.js?v=20261222053139';
+import { PLAYS, edgeOf, tacNow, LEARN } from './playbook.js?v=20261222053139';
+import { ratingFor } from './gen.js?v=20261222053139';
 
 const M = CONFIG.match;
 export const TACTICS = {
@@ -92,7 +92,8 @@ function freeTaker(sd) {
 function log(m, side, type, extra = {}) {
   const e = { t: m.t, min: minute(m), side, type, ...extra }; m.ev.push(e);
   // For highlights only: who was on the field, the score after it, and how the chance came about. It uses its own random numbers, so it can never touch the match.
-  if (m.film && side >= 0) { e.i = m.ev.length - 1; e.per = m.period; e.sc = m.s.map(s => ({ ...s.sc })); e.on = m.s.map(s => s.on.map(o => (s.bin.some(b => b.id === o.p.id && !(type === 'black' && b.id === extra.pid)) ? null : { p: o.p, no: m.no[o.p.id] }))); e.how = howOf(m, e); }
+  if (m.film && side >= 0) { e.i = m.ev.length - 1; e.per = m.period; e.k = m.tick; e.sc = m.s.map(s => ({ ...s.sc })); e.on = m.s.map(s => s.on.map(o => (s.bin.some(b => b.id === o.p.id && !(type === 'black' && b.id === extra.pid)) ? null : { p: o.p, no: m.no[o.p.id] }))); e.how = howOf(m, e);
+    const w = m.ev.findLast(x => x.k === m.tick - 1 && (x.type === 'steal' ? x.side === side : x.type === 'turnover' && x.side !== side)); if (w && ['goal', 'save', 'point', 'two', 'wide', 'wide2'].includes(type)) e.from = w.i; } // the shot at the end of the ball they had just won
 }
 function howOf(m, e) {
   if (e.play) return { square: 'high', runner: 'solo', loop: 'pass', quick: 'quick' }[e.play] || 'pass';

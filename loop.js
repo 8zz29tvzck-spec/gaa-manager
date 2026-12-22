@@ -1,19 +1,19 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261222044326';
-import { rng, hash } from './rng.js?v=20261222044326';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261222044326';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222044326';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261222044326';
-import * as UNI from './universe.js?v=20261222044326';
-import { afterGame, mood } from './voices.js?v=20261222044326';
-import { RIVAL, book, rehearse } from './playbook.js?v=20261222044326';
-import * as STAFF from './staff.js?v=20261222044326';
-import * as DG from './delegate.js?v=20261222044326';
-import * as LD from './leaders.js?v=20261222044326';
-import { deskWeek } from './desk.js?v=20261222044326';
-import { movesWeek } from './moves.js?v=20261222044326';
-import { storyWeek } from './stories.js?v=20261222044326';
-import { teamRating, squadOf } from './world.js?v=20261222044326';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261222053139';
+import { rng, hash } from './rng.js?v=20261222053139';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261222053139';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222053139';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261222053139';
+import * as UNI from './universe.js?v=20261222053139';
+import { afterGame, mood } from './voices.js?v=20261222053139';
+import { RIVAL, book, rehearse } from './playbook.js?v=20261222053139';
+import * as STAFF from './staff.js?v=20261222053139';
+import * as DG from './delegate.js?v=20261222053139';
+import * as LD from './leaders.js?v=20261222053139';
+import { deskWeek } from './desk.js?v=20261222053139';
+import { movesWeek } from './moves.js?v=20261222053139';
+import { storyWeek } from './stories.js?v=20261222053139';
+import { teamRating, squadOf } from './world.js?v=20261222053139';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];

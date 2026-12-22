@@ -1,16 +1,16 @@
 // Handing decisions to your backroom team: one at a time, or a whole kind of decision for good. How good the calls are depends on
 // who makes them. The biggest ones always stay with you: promises, storylines that run on, who joins and who leaves, and
 // your leaders when they want it out in the open. State: W.staff.dg = { on, log, fresh }.
-import { rng, hash } from './rng.js?v=20261222044326';
-import * as STAFF from './staff.js?v=20261222044326';
-import * as DESK from './desk.js?v=20261222044326';
-import * as LD from './leaders.js?v=20261222044326';
-import { clamp } from './universe.js?v=20261222044326';
-import { squadOf } from './world.js?v=20261222044326';
-import { ratingFor } from './gen.js?v=20261222044326';
-import { sheetIssues, fit } from './club.js?v=20261222044326';
-import { SCANDALS } from './scandals.js?v=20261222044326';
-import { book } from './playbook.js?v=20261222044326';
+import { rng, hash } from './rng.js?v=20261222053139';
+import * as STAFF from './staff.js?v=20261222053139';
+import * as DESK from './desk.js?v=20261222053139';
+import * as LD from './leaders.js?v=20261222053139';
+import { clamp } from './universe.js?v=20261222053139';
+import { squadOf } from './world.js?v=20261222053139';
+import { ratingFor } from './gen.js?v=20261222053139';
+import { sheetIssues, fit } from './club.js?v=20261222053139';
+import { SCANDALS } from './scandals.js?v=20261222053139';
+import { book } from './playbook.js?v=20261222053139';
 
 export const DUTIES = {
   team: ['Late changes to the team', 'sel', 'Replaces injured men and rests tired ones when the man behind him would do better. Your picks come back in when they are right.'],

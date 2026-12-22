@@ -1,7 +1,7 @@
 // The 3D highlight view. three.js loads only when this file does, the first time 3D is used.
 import * as T from './vendor/three.mjs';
-import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222044326';
-import { paintField, APRON } from './pitch2d.js?v=20261222044326';
+import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222053139';
+import { paintField, APRON } from './pitch2d.js?v=20261222053139';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), sat = v => clamp(v, 0, 1);
 const SKIN = '#b98260', HAIR = '#2b211c', BOOT = '#17171a';
@@ -160,6 +160,12 @@ export function create3D(canvas, { onLost } = {}) {
       const cx = o.cam[0] - LEN / 2, cz = o.cam[1] - WIDE / 2, tall = W < H, zoom = 1 - 0.34 * ease(sat((t - tryAt) / 1.6)), high = Math.max(0, ball.position.y - 5) * 0.22;
       if (view === 'tv') { const k = (tall ? 0.98 : 1.02) * zoom; pos.set(cx * 0.95, 15.5 * k + high * 0.5, cz + 27 * k); look.set(cx, 0.8 + high, cz - 0.5); }
       else { const k = (tall ? 0.86 : 0.78) * zoom; pos.set(cx - dir * 21 * k, 9.5 * k, cz * 0.86); look.set(cx + dir * 5, 0.8 + high, cz * 0.95); }
+      const s = clip.shot; // for the strike, get behind the kicker so that he, the ball and the posts are all in the picture, and stay there until it is in
+      if (s && t > s.t0 - 0.5 && t < s.t1 + (clip.close ? 1.1 : 60)) {
+        const gx = dir * LEN / 2, sx = s.x - LEN / 2, sz = s.y - WIDE / 2, d = Math.hypot(gx - sx, sz) || 1, u = ease(sat((t - s.t0 - 0.3) / Math.max(0.4, s.t1 - s.t0 - 0.3))), back = Math.max(d + 9 - Math.max(0, d - 13) * u, 15);
+        pos.set(gx - (gx - sx) / d * back, 4.6 + d * 0.03, sz / d * back); look.set(gx, 2 + Math.min(ball.position.y, 16) * 0.42, 0);
+      }
+      ball.scale.setScalar(holder < 0 ? 1.7 : 1); // easier to follow in the air on a small screen
       cam.position.copy(pos); cam.lookAt(look);
       sun.target.position.set(cx, 0, cz); sun.position.set(cx - 22, 46, cz + 24); if (rain.visible) rain.position.set(cx, -((t * 17) % 5), cz);
       R.render(scene, cam);

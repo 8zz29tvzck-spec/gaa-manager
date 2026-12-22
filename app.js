@@ -1,26 +1,26 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222044326';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222044326';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222044326';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222044326';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222044326';
-import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222044326';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222044326';
-import * as L from './loop.js?v=20261222044326';
-import * as UNI from './universe.js?v=20261222044326';
-import * as VO from './voices.js?v=20261222044326';
-import * as ST from './stories.js?v=20261222044326';
-import * as PB from './playbook.js?v=20261222044326';
-import * as HL from './replay.js?v=20261222044326';
-import * as SC from './scandals.js?v=20261222044326';
-import * as LD from './leaders.js?v=20261222044326';
-import * as DG from './delegate.js?v=20261222044326';
-import * as STAFF from './staff.js?v=20261222044326';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222044326';
-import * as DESK from './desk.js?v=20261222044326';
-import * as MV from './moves.js?v=20261222044326';
-import * as MG from './mini.js?v=20261222044326';
-import * as SV from './save.js?v=20261222044326';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222053139';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222053139';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222053139';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222053139';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222053139';
+import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222053139';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222053139';
+import * as L from './loop.js?v=20261222053139';
+import * as UNI from './universe.js?v=20261222053139';
+import * as VO from './voices.js?v=20261222053139';
+import * as ST from './stories.js?v=20261222053139';
+import * as PB from './playbook.js?v=20261222053139';
+import * as HL from './replay.js?v=20261222053139';
+import * as SC from './scandals.js?v=20261222053139';
+import * as LD from './leaders.js?v=20261222053139';
+import * as DG from './delegate.js?v=20261222053139';
+import * as STAFF from './staff.js?v=20261222053139';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222053139';
+import * as DESK from './desk.js?v=20261222053139';
+import * as MV from './moves.js?v=20261222053139';
+import * as MG from './mini.js?v=20261222053139';
+import * as SV from './save.js?v=20261222053139';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -524,7 +524,7 @@ function liveSheet() {
   const evs = m.ev.slice().reverse().filter(e => EV[e.type]).map(e => {
     const big = ['goal', 'two', 'free2', 'ht', 'ft', 'et', 'pens', 'black'].includes(e.type);
     const who = e.side >= 0 ? `<b>${esc(m.s[e.side].short)}</b> ` : '';
-    return `<li class="${big ? 'big' : ''} ${e.type === 'goal' ? 'goal' : ''}"><b class="m">${e.min}'</b><span class="grow">${who}${esc(EV[e.type](e))}</span>${e.on && !['back', 'sub', 'pens'].includes(e.type) ? `<button class="watch" data-clip="${e.i}" aria-label="Watch it again">▶</button>` : ''}</li>`;
+    return `<li class="${big ? 'big' : ''} ${e.type === 'goal' ? 'goal' : ''}"><b class="m">${e.min}'</b><span class="grow">${who}${esc(EV[e.type](e))}</span>${e.on && !['back', 'sub', 'pens'].includes(e.type) && HL.whole(LM.m, e) ? `<button class="watch" data-clip="${e.i}" aria-label="Watch it again">▶</button>` : ''}</li>`;
   }).join('');
   const us = m.s[LM.us];
   let ctl;
@@ -707,7 +707,7 @@ document.addEventListener('click', async e => {
   if (d.loadplan) { PB.loadPlan(W, +d.loadplan); save(); toast('Plan set'); return render(); }
   if (d.simto) { const v = d.simto; const q = $('#qk')?.checked; return simTo(v === 'end' ? 999 : v === 'draw' ? 'draw' : +v, q); }
   if (d.hlm || d.hls) { if (d.hlm) HL.setPref('mode', d.hlm); else HL.setPref('scores', d.hls === '1'); return LM ? renderSheet() : render(); }
-  if (d.clip) { const m = LM ? LM.m : LASTM?.m, e = m?.ev[+d.clip]; if (!e) return; if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); clearTimeout(LM?.timer); return playClips(m, [e], () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); }); }
+  if (d.clip) { const m = LM ? LM.m : LASTM?.m, e = m?.ev[+d.clip] && HL.whole(m, m.ev[+d.clip]); if (!e) return; if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); clearTimeout(LM?.timer); return playClips(m, [e], () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); }); }
   if (d.speed) { LM.speed = +d.speed; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
   if (d.ltac) { const [k, v] = d.ltac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; return renderSheet(); }
   if (d.ltab) { LM.tab = d.ltab; return renderSheet(); }

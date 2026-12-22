@@ -1,16 +1,16 @@
 // Plays highlight clips over the match screen: the stage, the clock, the scoreboard that waits for the clip, and the switch between 2D and 3D.
 // app.js decides when a clip plays; this file never touches the match itself.
-import { buildClip, kits, wanted } from './highlights.js?v=20261222044326';
-import { create2D } from './pitch2d.js?v=20261222044326';
+import { buildClip, kits, wanted, whole } from './highlights.js?v=20261222053139';
+import { create2D } from './pitch2d.js?v=20261222053139';
 
 const KEY = 'gaam.hl', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let P = null, load3 = null, A = null;
 export function prefs() { if (P) return P; let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {} return (P = { mode: ['off', '2d', '3d'].includes(s.mode) ? s.mode : calm() ? 'off' : '3d', scores: !!s.scores, cam: s.cam === 'behind' ? 'behind' : 'tv' }); }
 export function setPref(k, v) { prefs()[k] = v; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} if (k === 'mode') warm(); }
-const get3D = () => (load3 ||= import('./pitch3d.js?v=20261222044326').catch(e => { load3 = null; throw e; })); // about 580 KB before compression, so only fetched by people who use it
+const get3D = () => (load3 ||= import('./pitch3d.js?v=20261222053139').catch(e => { load3 = null; throw e; })); // about 580 KB before compression, so only fetched by people who use it
 export const warm = () => { if (prefs().mode === '3d') get3D().catch(() => {}); };
 export const reel = (m, all) => m.ev.filter(e => (all ? wanted(e, false) || wanted(e, true) : wanted(e, prefs().scores)));
 export const active = () => !!A;
-export { wanted1 as wanted };
+export { wanted1 as wanted, whole };
 function wanted1(e) { return wanted(e, prefs().scores); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), el = id => document.getElementById(id), score = s => `${s.g}-${String(s.p).padStart(2, '0')}`;
 
@@ -55,8 +55,8 @@ async function next(i) {
   Object.assign(a, { i, clip, t: 0, mark: 0, wait: 0 }); flash(null); board(); controls(); if (!a.view && !(await mount())) return; if (A === a) show(false);
 }
 function tick(now) {
-  const a = A; if (!a || a.paused || !a.ready) return; const dt = a.last ? Math.min(0.05, (now - a.last) / 1000) : 0; a.last = now; a.t += dt;
-  if (a.t >= a.clip.dur) { a.t = a.clip.dur; a.wait += dt; if (a.wait > 0.7) return next(a.i + 1); }
+  const a = A; if (!a || a.paused || !a.ready) return; const dt = a.last ? Math.min(0.05, (now - a.last) / 1000) : 0; a.last = now; const s = a.clip.shot; a.t += dt * (s && a.clip.close && a.t > s.t0 && a.t < s.t1 + 0.35 ? 0.5 : 1); // a shot at goal is over in half a second, so it plays at half speed
+  if (a.t >= a.clip.dur) { a.t = a.clip.dur; a.wait += dt; if (a.wait > 0.9) return next(a.i + 1); }
   draw(); if (A === a) a.raf = requestAnimationFrame(tick);
 }
 function draw() {
@@ -66,7 +66,7 @@ function draw() {
 }
 function fire(k) {
   if (k.sc) { A.shown = k.sc; board(); } if (k.txt) el('hl-cap').textContent = k.txt; const side = A.clip.e.side, c = A.kit[side];
-  if (k.kind === 'score') flash({ goal: 'GOAL', two: 'TWO POINTS', point: 'POINT' }[k.kind2], c); else if (k.kind === 'wide') flash('WIDE'); else if (k.kind === 'save') flash('SAVED'); else if (k.kind === 'turn') flash(A.clip.e.type === 'steal' ? 'KICK-OUT WON' : 'TURNOVER'); else if (k.kind === 'card') flash('BLACK CARD'); else if (k.kind === 'strike' || k.kind === 'say') flash(null);
+  if (k.kind === 'score') flash({ goal: 'GOAL', two: 'TWO POINTS', point: 'POINT' }[k.kind2], c); else if (k.kind === 'wide') flash('WIDE'); else if (k.kind === 'save') flash('SAVED'); else if (k.kind === 'turn') flash(k.steal ? 'KICK-OUT WON' : 'TURNOVER'); else if (k.kind === 'card') flash('BLACK CARD'); else if (k.kind === 'strike' || k.kind === 'say') flash(null);
 }
 function flash(txt, c) { const f = el('hl-flash'); if (!f) return; A.flashOn = !!txt; f.hidden = !txt; if (!txt) return; f.textContent = txt; f.style.background = c ? c.body : '#17171a'; f.style.color = c ? c.ink : '#fff'; }
 export function pause(on = !A?.paused) { if (!A) return; A.paused = on; A.last = 0; cancelAnimationFrame(A.raf); if (!on && A.ready) A.raf = requestAnimationFrame(tick); controls(); }
