@@ -1,15 +1,14 @@
 // The desk: things people bring to you that need an answer. Each kind registers how it reads and what each answer does,
 // so storylines, leaders and incidents all wait in one place, run out in one way, and can be handled by the same screens.
 // State lives in W.desk: { id, q: [{ id, k, until, ... }] }. No DOM here.
-import { rng, hash } from './rng.js?v=20261222041723';
-import * as ST from './stories.js?v=20261222041723';
+import { rng, hash } from './rng.js?v=20261222042205';
+import * as ST from './stories.js?v=20261222042205';
 
-const KINDS = {};
-export const register = (k, o) => { KINDS[k] = o; };
+export function register(k, o) { (register.k ||= {})[k] = o; } // a function property, so modules can register in any load order
 const state = W => W.desk || (W.desk = { id: 0, q: [] });
 export const clock = W => W.year * 60 + W.wk;
 export function ask(W, k, o, weeks = 2) { const D = state(W), a = { id: ++D.id, k, until: clock(W) + weeks + 1, ...o }; D.q.push(a); return a; }
-const read = (W, a) => { try { return KINDS[a.k]?.view(W, a) || null; } catch { return null; } }; // someone it is about may have left
+const read = (W, a) => { try { return register.k[a.k]?.view(W, a) || null; } catch { return null; } }; // someone it is about may have left
 // Everything waiting: { id, type, t: title, x: text, ch: [[label, note]], def, left: weeks }
 export function waiting(W) {
   if (!W.uni) return [];
@@ -21,7 +20,7 @@ export function answer(W, id, i) {
   if (id[0] === 's') return ST.choose(W, +id.slice(1), i);
   const D = state(W), a = D.q.find(x => 'd' + x.id === id), d = a && read(W, a); if (!d || !d.ch[i]) return null;
   D.q = D.q.filter(x => x !== a);
-  return KINDS[a.k].answer(W, a, i, rng(hash(W.seed, 'desk', a.id, W.year, i))) || 'Done.';
+  return register.k[a.k].answer(W, a, i, rng(hash(W.seed, 'desk', a.id, W.year, i))) || 'Done.';
 }
 // Once a week: drop what no longer applies, and let your selector answer what you left too long.
 export function deskWeek(W) {

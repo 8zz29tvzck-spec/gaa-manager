@@ -1,21 +1,22 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222041723';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222041723';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222041723';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222041723';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222041723';
-import { step, scoreStr, total, minute, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222041723';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222041723';
-import * as L from './loop.js?v=20261222041723';
-import * as UNI from './universe.js?v=20261222041723';
-import * as VO from './voices.js?v=20261222041723';
-import * as ST from './stories.js?v=20261222041723';
-import * as PB from './playbook.js?v=20261222041723';
-import * as LD from './leaders.js?v=20261222041723';
-import * as DESK from './desk.js?v=20261222041723';
-import * as MV from './moves.js?v=20261222041723';
-import * as MG from './mini.js?v=20261222041723';
-import * as SV from './save.js?v=20261222041723';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222042205';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222042205';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222042205';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222042205';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222042205';
+import { step, scoreStr, total, minute, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222042205';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222042205';
+import * as L from './loop.js?v=20261222042205';
+import * as UNI from './universe.js?v=20261222042205';
+import * as VO from './voices.js?v=20261222042205';
+import * as ST from './stories.js?v=20261222042205';
+import * as PB from './playbook.js?v=20261222042205';
+import * as SC from './scandals.js?v=20261222042205';
+import * as LD from './leaders.js?v=20261222042205';
+import * as DESK from './desk.js?v=20261222042205';
+import * as MV from './moves.js?v=20261222042205';
+import * as MG from './mini.js?v=20261222042205';
+import * as SV from './save.js?v=20261222042205';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -559,11 +560,20 @@ function reviewSheet() {
   const w = mine.filter(f => f.res.win === W.user).length, d = mine.filter(f => !f.res.win).length;
   const top = squadOf(W, W.user).sort((a, b) => (b.sc.g * 3 + b.sc.p) - (a.sc.g * 3 + a.sc.p)).slice(0, 5);
   const pos = t.div ? table(W, `D${t.div}`).findIndex(r => r.id === W.user) + 1 : 0;
-  return `<section class="hero"><p class="eyebrow">${W.year} season review</p><h1>${esc(t.name)}</h1><p class="meta">Played ${mine.length}, won ${w}, drew ${d}, lost ${mine.length - w - d}.${pos ? ` Finished ${ord(pos)} in Division ${divName(t.div)}.` : ''}</p>${O.end?.sacked ? '' : `<button class="btn" data-act="nextseason">On to ${W.year + 1}</button>`}</section>${endCard()}
+  return `<section class="hero"><p class="eyebrow">${W.year} season review</p><h1>${esc(t.name)}</h1><p class="meta">Played ${mine.length}, won ${w}, drew ${d}, lost ${mine.length - w - d}.${pos ? ` Finished ${ord(pos)} in Division ${divName(t.div)}.` : ''}</p>${O.end?.sacked ? '' : `<button class="btn" data-act="nextseason">On to ${W.year + 1}</button>`}</section>${endCard()}${partyCard()}
     <section class="card"><h3>Honours</h3><ul class="list"><li><span class="grow">${COMP.SFC}</span><b>${esc(tn(c.SFC.champ))}</b></li><li><span class="grow">${COMP.TC}</span><b>${esc(tn(c.TC.champ))}</b></li>${PROVINCES.map(p => `<li><span class="grow">${p}</span><b>${esc(tn(c.PROV[p].champ))}</b></li>`).join('')}</ul></section>
     <section class="card"><h3>Top scorers</h3><ul class="list">${top.map(p => `<li><span class="grow">${esc(p.n)}</span><span class="num">${p.sc.g}-${p.sc.p} (${p.sc.g * 3 + p.sc.p})</span></li>`).join('')}</ul><p class="sub">Next season: the top two in each division go up and the bottom two go down. Players age a year, older players may retire and new players join the panel.</p></section>`;
 }
 
+// The Monday after: you set the rules, and you deal with whatever comes of it.
+function partyCard() {
+  if (!W.uni || O.end?.sacked) return ''; const P = SC.party(W); if (P?.gone) return '';
+  if (P) return `<section class="card"><h3>The Monday after</h3><p style="margin:0">${esc(P.t)}</p>${P.mess && !P.fall ? `<div class="opts" style="margin-top:8px">${SC.FALLOUT.map((x, i) => `<button data-fall="${i}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>` : P.fall ? `<p style="margin:8px 0 0">${esc(P.fall)}</p>` : ''}</section>`;
+  const k = O.pp || (O.pp = { where: 'pub', rule: 'none', boss: 'cap' }), cap = LD.list(W)[0];
+  return `<section class="card"><h3>The Monday after</h3><p class="sub">${esc(cap?.n || 'Your captain')} is in the doorway dressed as a lighthouse. "Season's over. Any rules?"</p>
+    ${Object.entries(SC.PARTY).map(([g, [t, O2]]) => `<h4>${t}</h4><div class="seg wrapseg" role="group" aria-label="${t}">${Object.entries(O2).map(([v, x]) => `<button data-pp="${g}:${v}" aria-pressed="${k[g] === v}">${x[0]}</button>`).join('')}</div><p class="sub" style="margin:4px 0 8px">${O2[k[g]][1]}</p>`).join('')}
+    <div class="row wrap"><button class="btn" data-act="party">Off you go</button><button class="btn alt" data-act="noparty">Call it off</button></div></section>`;
+}
 function endCard() {
   const e = O.end; if (!e) return '';
   const chap = W.uni.log.find(x => x.k === 'chapter' && x.s === W.year);
@@ -616,7 +626,9 @@ document.addEventListener('click', async e => {
   if (d.word) { MV.promise(W, O.tid, d.word); save(); return renderSheet(); }
   if (d.ans) { MV.answerAsk(W, O.tid, +d.ans); save(); return renderSheet(); }
   if (d.cut) { const p = W.players[+d.cut], soft = d.how === 'talk'; if (cutArm !== d.cut + d.how) { cutArm = d.cut + d.how; return toast('Tap again to confirm'); } cutArm = ''; const cr = MV.cut(W, +d.cut, soft); if (!cr) return toast(soft && W.mv.ev < 1 ? 'No evenings left this week' : 'Your panel is as small as it can go'); L.note(W, `${p.n} is off the panel.${cr === true ? '' : ' ' + cr}`, 'move'); save(); return close(); }
-  if (d.move) { VO.moveCounty(W, d.move); W.uni.end = { ...W.uni.end, sacked: false, offers: [], news: [`You are the new ${tn(d.move)} manager. ${UNI.BRIEFS[W.uni.brief][0]}.`] }; autoPick(W, W.user); save(); render(); return open('review', { title: 'Season review', end: W.uni.end }); }
+  if (d.pp) { const [g, v] = d.pp.split(':'); O.pp[g] = v; return renderSheet(); }
+  if (d.fall) { SC.fallout(W, +d.fall); save(); return renderSheet(); }
+  if (d.move) { VO.moveCounty(W, d.move); W.uni.party = { y: W.year, gone: 1 }; W.uni.end = { ...W.uni.end, sacked: false, offers: [], news: [`You are the new ${tn(d.move)} manager. ${UNI.BRIEFS[W.uni.brief][0]}.`] }; autoPick(W, W.user); save(); render(); return open('review', { title: 'Season review', end: W.uni.end }); }
   if (d.tab) { S.tab = d.tab; O = null; S.sel = null; render(); window.scrollTo(0, 0); return; }
   if (d.lslot) { S.ls = S.ls === d.lslot ? null : d.lslot; return render(); }
   if (d.lpick) { const l = LD.choose(W, /\d/.test(S.ls) ? +S.ls : S.ls, +d.lpick); S.ls = null; save(); if (l) toast(l); return render(); }
@@ -671,12 +683,14 @@ document.addEventListener('click', async e => {
     case 'subcancel': LM.subOut = null; return renderSheet();
     case 'livedone': LM = null; O = null; render(); return;
     case 'nextseason': {
-      const kept = MV.closeYear(W); ST.winter(W); DESK.clear(W); const heard = [...kept, ...(advanceYear(W) || [])]; if (W.uni) MV.winterMoves(W); if (W.uni) W.uni.startRank = VO.countyRank(W, W.user);
+      const kept = MV.closeYear(W); SC.partyOver(W); ST.winter(W); DESK.clear(W); const heard = [...kept, ...(advanceYear(W) || [])]; if (W.uni) MV.winterMoves(W); if (W.uni) W.uni.startRank = VO.countyRank(W, W.user);
       L.note(W, `The ${W.year} season begins. League round 1 is on the weekend of ${weekLabel(W, 1)}.`); heard.slice().reverse().forEach(t => L.note(W, t, 'world'));
       save(); O = null; S.tab = 'home'; render();
       return W.uni ? open('winter', { title: `${W.year} pre-season`, heard, deals: W.uni.deal ? null : VO.dealOptions(W), pick: 0 }) : undefined;
     }
     case 'leadcall': { const l = LD.call(W, W.mv.talks.find(x => x.id === O.tid)); save(); if (l) toast(l); return renderSheet(); }
+    case 'party': SC.hold(W, O.pp); save(); return renderSheet();
+    case 'noparty': SC.hold(W, null); save(); return renderSheet();
     case 'bless': { const l = MV.release(W, O.tid); if (l) { O.done = l; L.note(W, l, 'move'); save(); } return renderSheet(); }
     case 'callup': { const p = MV.callUp(W); if (p) { L.note(W, `${p.n}, ${p.age}, is called up from the under-20s.`, 'move'); save(); toast(`${p.n} joins the panel`); } return render(); }
     case 'scout': if (W.mv.ev > 0) { W.mv.ev--; PB.book(W).scout = O.f.id; save(); } return renderSheet();

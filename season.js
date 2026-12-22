@@ -2,8 +2,8 @@
 // League: four divisions of eight, seven rounds, top two meet in each divisional final (Div 1 final decides the title).
 // Provincial championships: knockout, drawn at the start of the season.
 // All-Ireland SFC and Tailteann Cup: the 2026 format (GAA, "Format for 2026 All-Ireland SFC and Tailteann Cup").
-import { CONFIG, PROVINCES } from './config.js?v=20261222041723';
-import { rng, hash } from './rng.js?v=20261222041723';
+import { CONFIG, PROVINCES } from './config.js?v=20261222042205';
+import { rng, hash } from './rng.js?v=20261222042205';
 
 const C = CONFIG.calendar;
 let fxId = 1;

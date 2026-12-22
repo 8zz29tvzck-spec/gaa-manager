@@ -25,6 +25,8 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 
 **Leadership group** (`leaders.js`, Squad > Leaders). A captain, a vice-captain and three more. They say what they think of anyone coming or going, bring you requests, and trust you more or less depending on what you do. From 58 trust each of them will ring one player a season for you. Personalities are invented; a storyline that shows a player in a poor light only ever uses a generated one.
 
+**Trouble, and the Monday after** (`scandals.js`). Twelve comic incidents join the storyline deck, and at the end of each season you set the rules for the panel's day out and deal with whatever comes of it. Real players only ever get harmless parts; anything worse uses invented people. No assaults, no abuse.
+
 **The desk** (`desk.js`). Everything that needs an answer from you, from any module, waits in one queue and lapses in one way.
 
 **Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
@@ -87,7 +89,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
-- `leaders.js` leadership group; `desk.js` decisions waiting for you
+- `leaders.js` leadership group; `desk.js` decisions waiting for you; `scandals.js` incidents and the end-of-season day
 - `season.js` league fixtures and tables, provincial brackets, Sam Maguire and Tailteann Cup draws
 - `loop.js` the weekly loop; `club.js` team sheet and fitness
 - `save.js` local saves and export codes; `app.js`, `index.html` the UI
