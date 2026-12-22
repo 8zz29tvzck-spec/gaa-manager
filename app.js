@@ -1,17 +1,17 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222035202';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222035202';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222035202';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222035202';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222035202';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261222035202';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222035202';
-import * as L from './loop.js?v=20261222035202';
-import * as UNI from './universe.js?v=20261222035202';
-import * as VO from './voices.js?v=20261222035202';
-import * as ST from './stories.js?v=20261222035202';
-import * as MG from './mini.js?v=20261222035202';
-import * as SV from './save.js?v=20261222035202';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222035454';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222035454';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222035454';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222035454';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222035454';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261222035454';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222035454';
+import * as L from './loop.js?v=20261222035454';
+import * as UNI from './universe.js?v=20261222035454';
+import * as VO from './voices.js?v=20261222035454';
+import * as ST from './stories.js?v=20261222035454';
+import * as MG from './mini.js?v=20261222035454';
+import * as SV from './save.js?v=20261222035454';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,7 +57,7 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = 
 function save() { if (W) SV.saveLocal(W); }
 
 // ---------- start ----------
-const miniCards = () => Object.entries(MG.GAMES).map(([k, g]) => `<button class="mgcard" data-mg="${k}"><b>${g.n}</b><small>${g.d}</small><small>Best ${MG.best(k)} of ${g.max}</small></button>`).join('');
+const miniCards = () => Object.entries(MG.GAMES).map(([k, g]) => `<button class="mgcard" data-mg="${k}"><b>${g.n}</b><small>${g.d}</small><small>Best ${MG.best(k)} of ${g.max}</small></button>`).join('') + (/claude/.test(location.hostname) ? '' : '<a class="mgcard" href="legends/" style="grid-column:1/-1;color:inherit;text-decoration:none"><b>Legends XV</b><small>Draft an all-time fifteen in football, hurling or camogie and see how far it goes.</small></a>');
 const modeSeg = () => `<div class="seg" role="group" aria-label="How different is this world?">${Object.entries(UNI.MODES).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${S.mode === k}">${m.label}</button>`).join('')}</div><p class="sub" style="margin:6px 0 0">${UNI.MODES[S.mode].text}</p>`;
 function renderStart() {
   document.body.classList.add('onboard');
