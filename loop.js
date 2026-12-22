@@ -1,14 +1,15 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261222040227';
-import { rng, hash } from './rng.js?v=20261222040227';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261222040227';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222040227';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261222040227';
-import * as UNI from './universe.js?v=20261222040227';
-import { afterGame, mood } from './voices.js?v=20261222040227';
-import { movesWeek } from './moves.js?v=20261222040227';
-import { storyWeek } from './stories.js?v=20261222040227';
-import { teamRating, squadOf } from './world.js?v=20261222040227';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261222041122';
+import { rng, hash } from './rng.js?v=20261222041122';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261222041122';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222041122';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261222041122';
+import * as UNI from './universe.js?v=20261222041122';
+import { afterGame, mood } from './voices.js?v=20261222041122';
+import { RIVAL, book, rehearse } from './playbook.js?v=20261222041122';
+import { movesWeek } from './moves.js?v=20261222041122';
+import { storyWeek } from './stories.js?v=20261222041122';
+import { teamRating, squadOf } from './world.js?v=20261222041122';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
@@ -19,6 +20,7 @@ export function sideFor(W, id, f) {
   return {
     id, name: t.name, short: t.short, xi, lines: CONFIG.slots.slice(), bench,
     tactics: id === W.user ? W.tactics[id] : aiTactics(W, id, f), auto: id === W.user ? W.auto : true,
+    pb: W.uni && id === W.user ? book(W) : null,
     cond: 1 + UNI.countyMod(W, id, opp, under),
   };
 }
@@ -28,12 +30,12 @@ function aiTactics(W, id, f) {
   const diff = teamRating(W, id) - teamRating(W, opp);
   const r = rng(hash(W.seed, 'tac', f.id, id));
   // A manager's own style comes first; the odd week they adapt to who is in front of them.
-  const own = UNI.managerTactics(W, id);
-  if (own && !r.chance(Math.abs(diff) > 8 ? 0.6 : 0.25)) return { ...own };
+  const own = UNI.managerTactics(W, id), extra = own ? { ...RIVAL[UNI.managerOf(W, id).st] } : {};
+  if (own && !r.chance(Math.abs(diff) > 8 ? 0.6 : 0.25)) return { ...own, ...extra };
   return {
     style: diff < -4 ? 'def' : diff > 4 ? 'att' : 'bal',
     kickout: r.pick(['short', 'mixed', 'mixed', 'long']),
-    range: r.pick(['low', 'normal', 'normal', 'high']),
+    range: r.pick(['low', 'normal', 'normal', 'high']), ...extra,
   };
 }
 
@@ -61,7 +63,7 @@ export function applyMatch(W, f, m) {
       }
     }
   }
-  if (f.h !== W.user && f.a !== W.user) delete res.ps; // keep saves small: player lines only for the user's games
+  if (f.h !== W.user && f.a !== W.user) { delete res.ps; delete res.rv; } // keep saves small: player lines only for the user's games
   else {
     const us = f.h === W.user ? 'h' : 'a', them = us === 'h' ? 'a' : 'h';
     const won = res.win === W.user, drew = !res.win;
@@ -91,6 +93,7 @@ export function week(W) {
   if (W.uni) {
     for (const t of UNI.worldWeek(W, done, teamRating)) note(W, t, 'world');
     for (const t of storyWeek(W)) note(W, t, 'story');
+    rehearse(W, done.some(f => f.h === W.user || f.a === W.user));
     for (const t of movesWeek(W)) note(W, t, 'move');
   }
   return W;

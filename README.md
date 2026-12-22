@@ -21,6 +21,8 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 - Game rules, not GAA rules: the season off a panel, a panel limit of 38, two evenings a week, and every number in `moves.js`.
 - Players who go abroad, to another code or to another county are always generated ones.
 
+**The playbook** (`playbook.js`, Squad > Tactics). Nine set plays: three for kick-outs, three for frees and sidelines, three from play. You carry one from each group. Playing one teaches it to the panel and puts it on tape for rivals; resting it makes it fresh again. You can mark their best forward, their free taker or their midfield, set what happens when you are two or more points up or down after the 55th minute, save three game plans, scout the next opponent and read what worked afterwards. Rival managers fill in the same sheet, by style. All its numbers are game estimates. `node tools/tactics.mjs [games]` plays every shape against a mixed field: December 2026, the best shape won about 60% between equal sides, and lost 59% of 500 games to its counter.
+
 **Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
 
 ## How it was built
@@ -80,6 +82,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `gen.js` player generation and position ratings; `dev.js` yearly development
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
+- `playbook.js` set plays, marking, late-game plans, scouting and match review
 - `season.js` league fixtures and tables, provincial brackets, Sam Maguire and Tailteann Cup draws
 - `loop.js` the weekly loop; `club.js` team sheet and fitness
 - `save.js` local saves and export codes; `app.js`, `index.html` the UI

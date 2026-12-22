@@ -27,7 +27,7 @@ export const CONFIG = {
     secs: [30, 76],    // seconds a possession takes
     shotRate: 0.62,    // base chance a possession ends in a shot or a free
     freeShare: 0.27,   // share of scoring chances that come from frees
-    goalTry: 0.125,     // share of shots from play that go for goal
+    goalTry: 0.102,     // share of shots from play that go for goal
     twoTry: 0.2,      // share of shots from play taken from outside the arc
     conv: { point: 0.66, two: 0.40, goal: 0.36, free: 0.80, freeTwo: 0.50 },
     farFree: 0.24,     // share of frees taken from outside the arc

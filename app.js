@@ -1,18 +1,19 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222040227';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222040227';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222040227';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222040227';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222040227';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261222040227';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222040227';
-import * as L from './loop.js?v=20261222040227';
-import * as UNI from './universe.js?v=20261222040227';
-import * as VO from './voices.js?v=20261222040227';
-import * as ST from './stories.js?v=20261222040227';
-import * as MV from './moves.js?v=20261222040227';
-import * as MG from './mini.js?v=20261222040227';
-import * as SV from './save.js?v=20261222040227';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222041122';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222041122';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222041122';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222041122';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222041122';
+import { step, scoreStr, total, minute, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222041122';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222041122';
+import * as L from './loop.js?v=20261222041122';
+import * as UNI from './universe.js?v=20261222041122';
+import * as VO from './voices.js?v=20261222041122';
+import * as ST from './stories.js?v=20261222041122';
+import * as PB from './playbook.js?v=20261222041122';
+import * as MV from './moves.js?v=20261222041122';
+import * as MG from './mini.js?v=20261222041122';
+import * as SV from './save.js?v=20261222041122';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -249,15 +250,39 @@ function panel() {
   <div class="seg" role="group" aria-label="Sort">${[['r', 'Rating'], ['line', 'Position'], ['age', 'Age'], ['sc', 'Scoring']].map(([k, l]) => `<button data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</div>
   <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}${p.gen ? ' <span class="tag">gen</span>' : ''}<br><span class="sub">${p.age}${p.club ? ` · ${esc(p.club)}` : ''} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
 }
+const TAC_HELP = {
+  style: ['Approach', 'Attacking creates more and gives more away. Defensive packs bodies behind the ball, but leaves the arc open.'],
+  kickout: ['Your kick-outs', 'Short is safe until they push up. Long is a contest, and winning one puts you on the attack.'],
+  press: ['Their kick-outs', 'Pushing up squeezes the short one. Dropping off crowds the long one.'],
+  range: ['Shooting', 'From distance means more two-pointers, best against a packed defence. Working it in finds goals against teams that push on.'],
+};
+const segRow = (attr, k, title, help, opts, cur) => `<section class="card"><h3>${title}</h3><p class="sub">${help}</p><div class="seg" role="group" aria-label="${title}">${opts.map(([v, l]) => `<button data-${attr}="${k}:${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div></section>`;
 function tacticsView() {
-  const tac = W.tactics[W.user];
-  const seg = (k, title, help) => `<section class="card"><h3>${title}</h3><p class="sub">${help}</p><div class="seg" role="group" aria-label="${title}">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-tac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div></section>`;
-  return seg('style', 'Approach', 'Attacking creates more chances and gives more away. Defensive packs bodies behind the ball.')
-    + (HURL() ? seg('kickout', 'Puck-outs', 'Short puck-outs are usually kept. Long ones are a contest that favours strong half-forwards and midfielders.')
-      + seg('range', 'Shooting', 'Shooting from distance means more shots at the posts, at a lower success rate. Working it in means fewer, better chances.')
-      : seg('kickout', 'Kick-outs', 'Short kick-outs are usually kept. Long ones are a contest that favours a strong midfield.')
-      + seg('range', 'Shooting', 'Shooting from distance means more two-pointers tried from outside the arc, at a lower success rate.'))
-    + `<section class="card"><h3>Substitutions</h3><label class="row"><input type="checkbox" data-act="auto" ${W.auto ? 'checked' : ''}> <span>Let my assistant make changes in the second half</span></label></section>`;
+  const tac = W.tactics[W.user] = { ...defaultTactics(), ...W.tactics[W.user] };
+  if (HURL()) return segRow('tac', 'style', 'Approach', 'Attacking creates more chances and gives more away. Defensive packs bodies behind the ball.', Object.entries(TACTICS.style), tac.style)
+    + segRow('tac', 'kickout', 'Puck-outs', 'Short puck-outs are usually kept. Long ones are a contest that favours strong half-forwards and midfielders.', Object.entries(TACTICS.kickout), tac.kickout)
+    + segRow('tac', 'range', 'Shooting', 'Shooting from distance means more shots at the posts, at a lower success rate. Working it in means fewer, better chances.', Object.entries(TACTICS.range), tac.range) + autoCard();
+  const B = PB.book(W), seg = S.tv || 'base';
+  const head = `<div class="seg wide" role="group" aria-label="Tactics">${[['base', 'Shape'], ['plays', 'Playbook'], ['late', 'Match plan'], ['saved', 'Saved']].map(([k, l]) => `<button data-tv="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>`;
+  if (seg === 'plays') return head + Object.entries(PB.FAMILY).map(([f, [t, d]]) => `<section class="card"><h3>${t}</h3><p class="sub">${d}</p><div class="opts">${Object.entries(PB.PLAYS).filter(([, p]) => p.f === f).map(([k, p]) => { const kn = Math.round(PB.known(W, k) * 100), tp = PB.tape(W, k); return `<button data-play="${k}" aria-pressed="${tac.plays?.[f] === k}"><b>${p.n}</b><small>${p.d}</small><small>Best against ${TACWORD(p.beats)}. Read by ${TACWORD(p.fails)}.</small><span class="know"><span class="bar"><i style="width:${kn}%"></i></span><small>${kn}% learned${tp >= 0.5 ? ' · <span class="bad">rivals can read it</span>' : tp >= 0.24 ? ' · <span class="warn">rivals are noticing</span>' : ''}</small></span></button>`; }).join('')}</div></section>`).join('') + '<p class="sub wide">Carry up to one from each group. Playing it teaches it, and shows it to everybody else. Rest a play and it goes fresh again.</p>';
+  if (seg === 'late') return head + [['mark', 'Mark a danger man', PB.MARK], ['lead', 'In front after 55 minutes', PB.LEAD], ['chase', 'Behind after 55 minutes', PB.CHASE]].map(([k, t, O]) => `<section class="card"><h3>${t}</h3><div class="opts two">${Object.entries(O).map(([v, x]) => `<button data-tac="${k}:${v}" aria-pressed="${tac[k] === v}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div></section>`).join('') + autoCard();
+  if (seg === 'saved') return head + `<section class="card wide"><h3>Saved game plans</h3><p class="sub">Keep three complete set-ups, plays and match plan included.</p><ul class="list">${[0, 1, 2].map(i => { const p = B.plans[i]; return `<li><span class="grow"><b>Plan ${'ABC'[i]}</b><br><span class="sub">${p ? `${TACTICS.style[p.style]}, ${TACTICS.kickout[p.kickout].toLowerCase()} kick-outs, ${TACTICS.press[p.press].toLowerCase()}, ${TACTICS.range[p.range].toLowerCase()}` : 'Empty'}</span></span>${p ? `<button class="btn sm" data-loadplan="${i}">Use</button>` : ''}<button class="btn alt sm" data-saveplan="${i}">Save</button></li>`; }).join('')}</ul></section>`;
+  return head + Object.entries(TAC_HELP).map(([k, [t, h]]) => segRow('tac', k, t, h, Object.entries(TACTICS[k]), tac[k])).join('');
+}
+const TACWORD = ([g, v]) => ({ 'press:push': 'teams that push up', 'press:drop': 'teams that drop off', 'press:mixed': 'teams that mix their press', 'style:def': 'a packed defence', 'style:att': 'an attacking side', 'kickout:long': 'long kick-out teams', 'kickout:short': 'short kick-out teams', 'range:high': 'long-range shooters', 'range:low': 'teams that work it in' })[`${g}:${v}`];
+const autoCard = () => `<section class="card"><h3>Substitutions</h3><label class="row"><input type="checkbox" data-act="auto" ${W.auto ? 'checked' : ''}> <span>Let my assistant make changes in the second half</span></label></section>`;
+// What you know about the next opponent. Your selector gives you the shape; an evening's scouting gives you the rest.
+function scoutCard(f, opp) {
+  if (HURL() || !W.uni) return '';
+  const their = { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, mine = { ...defaultTactics(), ...W.tactics[W.user] }, full = PB.book(W).scout === f.id;
+  const tips = PB.advice(mine, their), shown = full ? tips : tips.slice(0, 1), star = danger({ on: W.teams[opp].sheet.xi.map((id, i) => ({ p: W.players[id], line: CONFIG.slots[i] })) });
+  return `<section class="card"><div class="row"><h3 class="grow">Scouting</h3>${full ? '' : `<button class="btn alt sm" data-act="scout" ${W.mv?.ev ? '' : 'disabled'}>Full report: 1 evening</button>`}</div>
+    <ul class="list news">${shown.map(t => `<li><span class="grow">${t.text}</span>${t.done ? '<b class="good">Set</b>' : `<button class="btn alt sm" data-tac="${t.set.join(':')}">Do it</button>`}</li>`).join('') || '<li>Nothing stands out in how they set up.</li>'}
+    ${full ? PB.reads(mine.plays, their).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul></section>`;
+}
+function reviewCard(f) {
+  if (!f.res?.rv || HURL()) return ''; const us = f.h === W.user ? 0 : 1; if (![f.h, f.a].includes(W.user)) return '';
+  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>`;
 }
 
 // ---------- talks: keeping men, and winning them ----------
@@ -390,20 +415,21 @@ function prematchSheet() {
   const tac = W.tactics[W.user];
   return `<section class="hero"><p class="eyebrow">${esc(compLabel(f))}</p><h1>${esc(tn(f.h))} v ${esc(tn(f.a))}</h1><p class="meta">${esc(venue(f))} · ${weekLabel(W, f.wk)}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}${f.ko ? ' · Knockout: extra time and penalties if level' : ''}</p>
     <div class="row wrap"><button class="btn" data-act="live">Play live</button><button class="btn alt" data-act="quick">Quick result</button></div></section>
-    ${W.uni ? VO.opening(W, f).map(t => `<p class="open">${esc(t)}</p>`).join('') + rivalLine(opp) : ''}
+    ${W.uni ? VO.opening(W, f).map(t => `<p class="open">${esc(t)}</p>`).join('') + rivalLine(opp) + scoutCard(f, opp) : ''}
     ${issues.length ? `<section class="card"><p class="warn">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
     <section class="card"><h3>Tactics</h3><p class="sub">${TACTICS.style[tac.style]} · ${TACTICS.kickout[tac.kickout]} ${HURL() ? 'puck-outs' : 'kick-outs'} · ${TACTICS.range[tac.range]}. You can change these during the match.</p><button class="btn alt sm" data-act="totactics">Change tactics or team</button></section>
     <section class="card"><h3>${esc(tn(opp))}: form</h3>${teamFixtures(W, opp).filter(x => x.res).slice(-4).reverse().map(x => fxLine(x)).join('') || '<p class="empty">No games yet.</p>'}</section>`;
 }
 
 // ---------- live match ----------
+const PLAYED = e => ({ quick: ' from a quick tap', square: ' under the high ball', runner: ', bursting off the shoulder', loop: ' off the loop' })[e.play] || '';
 const EV = {
-  goal: e => `GOAL! ${e.name} finds the net.`, point: e => `Point, ${e.name}.`, two: e => `Two-pointer! ${e.name} from outside the arc.`,
+  goal: e => `GOAL! ${e.name} finds the net${PLAYED(e)}.`, point: e => `Point, ${e.name}${PLAYED(e)}.`, two: e => `Two-pointer! ${e.name} from outside the arc${PLAYED(e)}.`,
   free: e => `${e.name} converts the free.`, free2: e => `${e.name} lands a two-point free from distance.`, freewide: e => `${e.name} misses the free${e.far ? ' from distance' : ''}.`,
   wide: e => `${e.name} ${HURL() ? 'drives' : 'kicks'} wide.`, freefar: e => `${e.name} points a long-range free.`, wide2: e => `${e.name} tries one from outside the arc. Wide.`, save: e => `Great save! ${e.name} denied.`,
   black: e => HURL() ? `Sin bin: ${e.name} goes off for ten minutes for a cynical foul.` : `Black card: ${e.name} goes to the sin bin for ten minutes.`, back: e => `${e.name} is back from the sin bin.`,
   sub: e => `Substitution: ${e.name} on for ${e.outName}.`, ht: () => 'Half-time.', et: () => 'Level at full-time. Extra time.', eth: () => 'Half-time in extra time.',
-  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.',
+  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', steal: () => 'Kick-out intercepted! They are in here.',
 };
 function startLive(f) {
   const m = L.newMatch(W, f);
@@ -446,10 +472,10 @@ function liveSheet() {
     <div class="seg grow" role="group" aria-label="Speed">${[[1, 'Normal'], [4, 'Fast'], [99, 'Finish']].map(([v, l]) => `<button data-speed="${v}" aria-pressed="${LM.speed === v}">${l}</button>`).join('')}</div>`;
   const tac = us.tac;
   const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}${W.uni ? LM.open.map(t => `<li><b class="m">0'</b><span>${esc(t)}</span></li>`).join('') : ''}</ul></section>`;
-  if (m.done) return `<div class="side">${sb}<div class="row">${ctl}</div><section class="card">${stats}</section></div><div>${playerLines(m)}${feed}</div>`;
+  if (m.done) return `<div class="side">${sb}<div class="row">${ctl}</div><section class="card">${stats}</section></div><div>${reviewCard(LM.f)}${playerLines(m)}${feed}</div>`;
   const tabs = [['feed', 'Commentary'], ['stats', 'Stats'], ['tac', 'Tactics'], ['subs', `Subs ${us.subs}/${m.subsMax + (m.et ? 2 : 0)}`]];
   const panels = `<section class="card pn p-stats">${stats}</section>
-    <section class="card pn p-tac">${Object.keys(TACTICS).map(k => `<div class="seg" role="group" aria-label="${k}" style="margin-bottom:6px">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-ltac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div>`).join('')}
+    <section class="card pn p-tac">${Object.keys(TACTICS).filter(k => !(HURL() && k === 'press')).map(k => `${HURL() ? '' : `<span class="sub">${TAC_HELP[k][0]}</span>`}<div class="seg" role="group" aria-label="${k}" style="margin-bottom:6px">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-ltac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div>`).join('')}
     <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label></section>
     <section class="card pn p-subs">${LM.subOut ? subIn(us) : subOut(us)}</section>`;
   return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>
@@ -500,7 +526,7 @@ function fxSheet() {
   const lines = r.ps ? ['h', 'a'].map(s => { const id = f[s]; const rows = Object.entries(r.ps).filter(([pid, st]) => W.players[pid]?.cty === id && (st.g || st.p)).sort((a, b) => (b[1].g * 3 + b[1].p) - (a[1].g * 3 + a[1].p)); return `<h3>${esc(tn(id))}</h3><ul class="list">${rows.map(([pid, st]) => sc(pid, st)).join('') || '<li class="empty">No scorers</li>'}</ul>`; }).join('') : '';
   return `<section class="card"><p class="sub">${esc(compLabel(f))} · ${weekLabel(W, f.wk)} · ${esc(venue(f))}</p>${fxLine(f)}
     <div class="statgrid" style="margin-top:10px"><span>${total(r.h)}</span><span>Total</span><span>${total(r.a)}</span>${HURL() ? '' : `<span>${r.h.two}</span><span>Two-pointers</span><span>${r.a.two}</span>`}<span>${r.h.sh}</span><span>Shots</span><span>${r.a.sh}</span><span>${r.h.w}</span><span>Wides</span><span>${r.a.w}</span></div></section>
-    ${lines ? `<section class="card">${lines}</section>` : ''}`;
+    ${reviewCard(f)}${lines ? `<section class="card">${lines}</section>` : ''}`;
 }
 function aheadSheet() {
   const weeks = [...new Set(W.fx.filter(f => f.wk > W.wk && !f.res).map(f => f.wk))].sort((a, b) => a - b);
@@ -595,7 +621,11 @@ document.addEventListener('click', async e => {
     arr[idx] = pid; t.bench = t.bench.filter(Boolean);
     S.sel = null; save(); return render();
   }
-  if (d.tac) { const [k, v] = d.tac.split(':'); W.tactics[W.user][k] = v; save(); return render(); }
+  if (d.tac) { const [k, v] = d.tac.split(':'); W.tactics[W.user][k] = v; save(); return O ? renderSheet() : render(); }
+  if (d.tv) { S.tv = d.tv; return render(); }
+  if (d.play) { const T = W.tactics[W.user], f = PB.PLAYS[d.play].f; T.plays = { ...T.plays, [f]: T.plays?.[f] === d.play ? null : d.play }; save(); return render(); }
+  if (d.saveplan) { PB.savePlan(W, +d.saveplan); save(); toast('Plan saved'); return render(); }
+  if (d.loadplan) { PB.loadPlan(W, +d.loadplan); save(); toast('Plan set'); return render(); }
   if (d.simto) { const v = d.simto; const q = $('#qk')?.checked; return simTo(v === 'end' ? 999 : v === 'draw' ? 'draw' : +v, q); }
   if (d.speed) { LM.speed = +d.speed; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
   if (d.ltac) { const [k, v] = d.ltac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; return renderSheet(); }
@@ -630,6 +660,7 @@ document.addEventListener('click', async e => {
     }
     case 'bless': { const l = MV.release(W, O.tid); if (l) { O.done = l; L.note(W, l, 'move'); save(); } return renderSheet(); }
     case 'callup': { const p = MV.callUp(W); if (p) { L.note(W, `${p.n}, ${p.age}, is called up from the under-20s.`, 'move'); save(); toast(`${p.n} joins the panel`); } return render(); }
+    case 'scout': if (W.mv.ev > 0) { W.mv.ev--; PB.book(W).scout = O.f.id; save(); } return renderSheet();
     case 'winterdone': if (O.deals) VO.takeDeal(W, O.deals[O.pick]); save(); return close();
     case 'setback': P = null; return render();
     case 'takejob': startGame(); return window.scrollTo(0, 0);

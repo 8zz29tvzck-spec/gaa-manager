@@ -1,17 +1,19 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261222040227';
-import { rng } from './rng.js?v=20261222040227';
-import { ratingFor } from './gen.js?v=20261222040227';
+import { CONFIG } from './config.js?v=20261222041122';
+import { rng } from './rng.js?v=20261222041122';
+import { PLAYS, edgeOf, tacNow, LEARN } from './playbook.js?v=20261222041122';
+import { ratingFor } from './gen.js?v=20261222041122';
 
 const M = CONFIG.match;
 export const TACTICS = {
   style: { def: 'Defensive', bal: 'Balanced', att: 'Attacking' },
   kickout: { short: 'Short', mixed: 'Mixed', long: 'Long' },
+  press: { drop: 'Drop off', mixed: 'Mixed', push: 'Push up' },
   range: { low: 'Work it in', normal: 'Normal', high: 'Shoot from distance' },
 };
-export const defaultTactics = () => ({ style: 'bal', kickout: 'mixed', range: 'normal' });
+export const defaultTactics = () => ({ style: 'bal', kickout: 'mixed', press: 'mixed', range: 'normal', plays: {}, mark: 'none', lead: 'same', chase: 'same' });
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
@@ -24,7 +26,7 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
     tac: { ...defaultTactics(), ...(s.tactics || {}) },
     on: s.xi.map((p, i) => ({ p, line: s.lines[i], from: 0 })),
     bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0 },
-    cond: s.cond ?? 1,
+    cond: s.cond ?? 1, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
   });
   const m = {
     seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
@@ -66,11 +68,20 @@ function units(m, i) {
   };
 }
 
-function pickShooter(m, sd, kind) {
+// The man your marker would follow: their most dangerous forward on the field.
+export function danger(sd) { return sd.on.filter(o => o.line === 'FF' || o.line === 'HF').sort((a, b) => ratingFor(b.p, b.line) + b.p.a.kick * 0.3 - ratingFor(a.p, a.line) - a.p.a.kick * 0.3)[0] || null; }
+// A set play called now: its edge over what the other side is doing, or null if it is not called.
+function callPlay(m, i, fam, foe, p) {
+  const sd = m.s[i], k = sd.tac.plays?.[fam]; if (!k || M.twoTry === 0 || !m.r.chance(p)) return null;
+  const [lines, at] = PLAYS[k].use, mine = avg(onLine(sd, ...lines).map(o => avg(at.map(a => o.p.a[a])))), theirs = avg(m.s[1 - i].on.filter(o => o.line !== 'GK').map(o => ratingFor(o.p, o.line)));
+  const used = sd.used[k] = (sd.used[k] || 0) + 1, e = edgeOf(k, { skill: mine - theirs + 4, known: sd.pb?.k?.[k] ?? (sd.pb ? LEARN.start : LEARN.rival), tape: sd.pb?.tape?.[k] || 0, used, foe });
+  const R = sd.rv.plays[k] || (sd.rv.plays[k] = [0, 0, 0]); R[0]++; return { k, e, R };
+}
+function pickShooter(m, sd, kind, marked = null) {
   const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id));
   const lw = { FF: 5, HF: 3.4, MF: 1.4, HB: 0.8, FB: 0.25 };
   const attr = kind === 'two' ? 'range' : 'kick';
-  return m.r.weighted(pool.map(o => [o, (lw[o.line] || 0.2) * Math.pow(o.p.a[attr] / 60, kind === 'two' ? 3 : 2) * (kind === 'goal' && o.line === 'FF' ? 1.6 : 1)]));
+  return m.r.weighted(pool.map(o => [o, (lw[o.line] || 0.2) * Math.pow(o.p.a[attr] / 60, kind === 'two' ? 3 : 2) * (kind === 'goal' && o.line === 'FF' ? 1.6 : 1) * (marked && o.p.id === marked.p.id ? 0.4 : 1)]));
 }
 function freeTaker(sd) {
   const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id));
@@ -127,12 +138,16 @@ export function step(m) {
   const r = m.r, X = m.env || {}, a = m.ball, d = 1 - a, A = m.s[a], D = m.s[d];
   const ua = units(m, a), ud = units(m, d);
   A.sc.poss++;
+  const mg = total(A.sc) - total(D.sc), mn = m.t / 60, TA = tacNow(A.tac, mn, mg), TD = tacNow(D.tac, mn, -mg);
+  if (TA.late && !A.rv.late) A.rv.late = TA.late; if (TD.late && !D.rv.late) D.rv.late = TD.late;
+  const adv = m.adv?.side === a ? m.adv : null; m.adv = null; // a kick-out won high up, or an easy one, carries into this attack
+  const mk = D.tac.mark, star = mk === 'star' ? danger(A) : null;
   const q = (ua.att - ud.def) / 10 * (M.qScale ?? 1); // hurling: a smaller edge from the rating gap
-  const st = { def: -0.09, bal: 0, att: 0.08 }, stD = { def: -0.11, bal: 0, att: 0.06 };
-  const rangeMul = { low: 0.5, normal: 1, high: 1.7 }[A.tac.range];
+  const st = { def: -0.09, bal: M.twoTry === 0 ? 0 : 0.015, att: 0.08 }, stD = { def: -0.11, bal: 0, att: 0.06 };
+  const rangeMul = { low: 0.5, normal: 1, high: 1.7 }[TA.range];
   // Hurling has no two-pointer: shooting from distance means more shots at a lower success rate.
   const hurl = M.twoTry === 0;
-  const shotP = clamp(M.shotRate * (1 + q * 0.35 + st[A.tac.style] + stD[D.tac.style]) * (hurl ? { low: 0.94, normal: 1, high: 1.07 }[A.tac.range] : 1), 0.25, 0.85);
+  const shotP = clamp(M.shotRate * (1 + q * 0.35 + st[TA.style] + stD[TD.style] + (adv?.shot || 0) + (mk === 'star' ? 0.005 : mk === 'frees' ? 0.008 : 0) - (A.tac.mark === 'mid' ? 0.02 : 0)) * (hurl ? { low: 0.94, normal: 1, high: 1.07 }[TA.range] : 1), 0.25, 0.85);
   m.t += r.int(...M.secs);
   // sin-bin returns
   for (const sd of m.s) sd.bin = sd.bin.filter(b => { if (m.t >= b.until) { log(m, m.s.indexOf(sd), 'back', { pid: b.id, name: b.name }); return false; } return true; });
@@ -144,31 +159,43 @@ export function step(m) {
   }
   if (r.chance(shotP)) {
     A.sc.sh++;
-    if (r.chance(M.freeShare * (X.free || 1))) {
-      const o = freeTaker(A); const far = r.chance(M.farFree);
-      const conv = clamp((X.conv || 1) * (far ? M.conv.freeTwo : M.conv.free) * (0.6 + 0.4 * (far ? (o.p.a.free + o.p.a.range) / 2 : o.p.a.free) / 75), 0.15, 0.95);
+    if (r.chance(M.freeShare * (X.free || 1) * (mk === 'frees' ? 0.78 : 1))) {
+      const o = freeTaker(A), pl = callPlay(m, a, 'set', TD, 0.34); const far = pl ? pl.k === 'arc' : r.chance(M.farFree);
+      if (pl?.k === 'quick') {
+        const g = pickShooter(m, A, 'goal', star); A.sc.fr++;
+        if (r.chance(clamp(0.27 * (1 + pl.e * 0.9) * (0.7 + 0.3 * g.p.a.kick / 70), 0.05, 0.6))) { A.sc.g++; m.ps[g.p.id].g++; pl.R[1]++; pl.R[2] += 3; log(m, a, 'goal', { pid: g.p.id, name: g.p.n, play: pl.k }); }
+        else { A.sc.w++; m.ps[g.p.id].w++; log(m, a, 'save', { pid: g.p.id, name: g.p.n, play: pl.k }); }
+      } else {
+      const conv = clamp((X.conv || 1) * (far ? M.conv.freeTwo : M.conv.free) * (0.6 + 0.4 * (far ? (o.p.a.free + o.p.a.range) / 2 : o.p.a.free) / 75) * (pl ? (pl.k === 'arc' ? 0.96 + pl.e * 0.5 : 1 + pl.e * 0.2) : 1), 0.15, 0.95);
       A.sc.fr++;
       const two = far && M.farPts === 2;
-      if (r.chance(conv)) { const pts = two ? 2 : 1; A.sc.p += pts; if (two) A.sc.two++; m.ps[o.p.id].p += pts; if (two) m.ps[o.p.id].two++; log(m, a, two ? 'free2' : far ? 'freefar' : 'free', { pid: o.p.id, name: o.p.n }); }
+      if (two) A.rv.two[0]++;
+      if (r.chance(conv)) { const pts = two ? 2 : 1; if (two) A.rv.two[1]++; if (pl) { pl.R[1]++; pl.R[2] += pts; } A.sc.p += pts; if (two) A.sc.two++; m.ps[o.p.id].p += pts; if (two) m.ps[o.p.id].two++; log(m, a, two ? 'free2' : far ? 'freefar' : 'free', { pid: o.p.id, name: o.p.n }); }
       else { A.sc.w++; m.ps[o.p.id].w++; log(m, a, 'freewide', { pid: o.p.id, name: o.p.n, far }); }
+      }
       kickout = true;
     } else {
-      const goalP = M.goalTry * (X.goal || 1) * (1 + q * 0.4) * (A.tac.style === 'att' ? 1.25 : A.tac.style === 'def' ? 0.85 : 1);
-      const kind = r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul * (X.two || 1)) ? 'two' : 'point';
-      const o = pickShooter(m, A, kind);
+      const pl = callPlay(m, a, 'att', TD, 0.24);
+      const goalP = M.goalTry * (X.goal || 1) * (1 + q * 0.4) * (TA.style === 'att' ? 1.25 : TA.style === 'def' ? 0.85 : 1) * (hurl ? 1 : { def: 0.72, bal: 1, att: 1.22 }[TD.style] * (TA.goals ? 1.9 : 1) * (adv?.goal || 1));
+      const kind = pl ? { square: 'goal', loop: 'two', runner: 'point' }[pl.k] : r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul * (X.two || 1)) ? 'two' : 'point';
+      const o = pickShooter(m, A, kind, star);
       let conv;
       if (kind === 'goal') conv = M.conv.goal * (0.7 + 0.3 * o.p.a.kick / 70) * (1.25 - 0.25 * ud.keep / 70);
-      else if (kind === 'two') conv = M.conv.two * (0.55 + 0.45 * o.p.a.range / 72) * (A.tac.range === 'high' ? 0.92 : 1);
-      else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72) * (hurl ? { low: 1.04, normal: 1, high: 0.94 }[A.tac.range] : 1);
+      else if (kind === 'two') conv = M.conv.two * (0.55 + 0.45 * o.p.a.range / 72) * (TA.range === 'high' ? 0.92 : 1) * { def: 1.07, bal: 1, att: 0.92 }[TD.style];
+      else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72) * (hurl ? { low: 1.04, normal: 1, high: 0.94 }[TA.range] : { def: 0.95, bal: 1, att: 1.03 }[TD.style]);
+      if (pl) conv *= pl.k === 'square' ? 0.74 + pl.e * 0.6 : pl.k === 'loop' ? 0.95 + pl.e * 0.5 : 1.05 + pl.e * 0.4;
+      if (star && o.p.id === star.p.id) conv *= 0.84;
+      if (kind === 'two') A.rv.two[0]++;
       conv = clamp(conv * (1 + q * 0.12) * (kind === 'goal' ? 1 : X.conv || 1), 0.08, 0.92);
       if (r.chance(conv)) {
         if (kind === 'goal') { A.sc.g++; m.ps[o.p.id].g++; }
         else { const pts = kind === 'two' ? 2 : 1; A.sc.p += pts; m.ps[o.p.id].p += pts; if (kind === 'two') { A.sc.two++; m.ps[o.p.id].two++; } }
-        log(m, a, kind, { pid: o.p.id, name: o.p.n });
+        if (kind === 'two') A.rv.two[1]++; if (pl) { pl.R[1]++; pl.R[2] += kind === 'goal' ? 3 : kind === 'two' ? 2 : 1; }
+        log(m, a, kind, { pid: o.p.id, name: o.p.n, play: pl?.k });
         kickout = true;
       } else {
         A.sc.w++; m.ps[o.p.id].w++;
-        if (kind === 'goal' && r.chance(0.55)) { log(m, a, 'save', { pid: o.p.id, name: o.p.n }); next = r.chance(0.3) ? a : d; }
+        if (kind === 'goal' && r.chance(0.55)) { log(m, a, 'save', { pid: o.p.id, name: o.p.n, play: pl?.k }); next = r.chance(0.3) ? a : d; }
         else { log(m, a, kind === 'two' ? 'wide2' : 'wide', { pid: o.p.id, name: o.p.n }); kickout = true; }
       }
     }
@@ -176,10 +203,18 @@ export function step(m) {
 
   if (kickout) {
     // The defending side kicks out. Short kick-outs are usually kept; long ones are a contest in the middle.
-    const ko = D.tac.kickout; const midEdge = (units(m, d).mid - units(m, a).mid) / 10 * (M.qScale ?? 1);
+    const ko = TD.kickout; const midEdge = (units(m, d).mid - units(m, a).mid) / 10 * (M.qScale ?? 1);
     const keep = ko === 'short' ? 0.8 + midEdge * 0.03 : ko === 'long' ? 0.5 + midEdge * 0.14 : 0.64 + midEdge * 0.08;
-    next = r.chance(clamp(keep, 0.25, 0.92)) ? d : a;
-    // A press after a short kick-out costs the kicking side ground; a long one won gives a better attack.
+    if (hurl) next = r.chance(clamp(keep, 0.25, 0.92)) ? d : a;
+    else {
+      // Pushing up squeezes the short one and leaves room behind it; dropping off gives the short one away.
+      const pr = TA.press, pl = callPlay(m, d, 'kick', TA, 0.4);
+      let k = keep + { short: { drop: 0.05, mixed: -0.05, push: -0.2 }, mixed: { drop: 0.03, mixed: 0, push: -0.04 }, long: { drop: -0.02, mixed: 0.04, push: 0.09 } }[ko][pr] + (D.tac.mark === 'mid' ? 0.05 : 0) - (A.tac.mark === 'mid' ? 0.05 : 0) + (pl ? 0.05 + pl.e * 0.25 + (pl.k === 'pod' ? -0.04 : 0) : 0);
+      const won = r.chance(clamp(k, 0.25, 0.94)); next = won ? d : a; D.rv.ko++; if (won) D.rv.kw++; if (pl && won) pl.R[1]++;
+      if (won) m.adv = { side: d, shot: { short: -0.06, mixed: 0.01, long: 0.12 }[ko] + (pr === 'push' ? 0.05 : pr === 'drop' ? -0.05 : 0), goal: pr === 'push' ? 1.25 : 1 };
+      else m.adv = { side: a, shot: ko === 'short' ? 0.13 : 0.02, goal: ko === 'short' ? 1.5 : 1 };
+      if (!won && ko === 'short') log(m, a, 'steal', {});
+    }
   }
   m.ball = next;
   for (const sd of [0, 1]) autoSubs(m, sd);
@@ -216,6 +251,6 @@ export function summary(m) {
   if (!w && m.pens) w = m.pens[0] > m.pens[1] ? H.id : A.id;
   return {
     h: { g: H.sc.g, p: H.sc.p, two: H.sc.two, w: H.sc.w, sh: H.sc.sh, poss: H.sc.poss }, a: { g: A.sc.g, p: A.sc.p, two: A.sc.two, w: A.sc.w, sh: A.sc.sh, poss: A.sc.poss },
-    win: w, et: m.et, pens: m.pens, ps: m.ps, seed: m.seed, inputs: m.inputs.filter(i => !i.ai),
+    win: w, et: m.et, pens: m.pens, ps: m.ps, seed: m.seed, inputs: m.inputs.filter(i => !i.ai), rv: [H.rv, A.rv],
   };
 }
