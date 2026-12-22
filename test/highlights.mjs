@@ -1,0 +1,30 @@
+// Highlights only show what the engine decided: they never touch the match, the ball always goes where the score says, and the pitch rules hold.
+import { buildWorld } from '../world.js'; import { newMatch } from '../loop.js'; import { runTo, summary } from '../engine.js';
+import * as UNI from '../universe.js'; import * as VO from '../voices.js'; import * as H from '../highlights.js';
+const ok = (c, t) => { if (!c) throw new Error(t); }, seen = {}, dur = {}; let n = 0, key = 0, sc = 0, games = 0, fast = 0, jump = 0, shape = 0, ms = 0, nul = {};
+const W = buildWorld('film', 'DUB'); UNI.initUniverse(W, 'open'); VO.begin(W, { n: 'T', past: 'club' }); const COUNT = +(process.argv[2] || 5);
+for (const f of W.fx.filter(x => x.h === 'DUB' || x.a === 'DUB').slice(0, COUNT)) {
+  const plain = runTo(newMatch(W, f)), m = newMatch(W, f); m.film = true; runTo(m); games++; ok(JSON.stringify(summary(plain)) === JSON.stringify(summary(m)), 'filming changes nothing');
+  const before = JSON.stringify(m.ev.map(e => [e.type, e.t, e.pid, e.sc])); let last = [0, 0];
+  for (const e of m.ev) {
+    if (e.sc) { const t = e.sc.map(s => s.g * 3 + s.p); ok(t[0] >= last[0] && t[1] >= last[1], 'score only goes up'); last = t; }
+    if (H.wanted(e, false)) key++; if (H.wanted(e, true)) sc++; const t0 = performance.now(), c = H.buildClip(m, e, 'x'); ms += performance.now() - t0; if (!c) { if (e.on && !['back', 'sub', 'pens'].includes(e.type)) nul[e.type] = (nul[e.type] || 0) + 1; continue; }
+    n++; const id = `${e.type} ${e.how || ''}`; seen[id] = (seen[id] || 0) + 1; (dur[e.type] ||= []).push(c.dur);
+    if (n % 9 === 0) { const d = H.buildClip(m, e, 'x'); ok(d.n === c.n && d.ball.every((v, i) => v === c.ball[i]), 'same clip twice'); }
+    ok(c.men.every(Number.isFinite) && c.ball.every(Number.isFinite), 'numbers ' + id);
+    const on = e.on.flat().filter(Boolean).length; ok(c.who.filter(Boolean).length === on && c.who.filter(w => w?.gk).length === 2, 'right number of players');
+    // follow the ball over the line the attack is going for; undo the change of ends first
+    const flip = c.dir < 0, bx = i => (flip ? H.LEN - c.ball[i * 4] : c.ball[i * 4]), by = i => (flip ? H.WIDE - c.ball[i * 4 + 1] : c.ball[i * 4 + 1]); let cross = -1; for (let i = 1; i < c.n && cross < 0; i++) if (bx(i) >= H.LEN && bx(i - 1) < H.LEN) cross = i;
+    const y = cross > 0 ? Math.abs(by(cross) - H.MID) : 0, z = cross > 0 ? c.ball[cross * 4 + 2] : 0, strike = c.marks.find(k => k.kind === 'strike'), si = strike ? Math.min(c.n - 1, Math.round(strike.t * H.HZ)) : 0;
+    if (e.type === 'goal') ok(cross > 0 && y < 3.25 && z < 2.5, `goal ${id} y ${y} z ${z}`); if (['point', 'two', 'free', 'free2', 'freefar'].includes(e.type)) ok(cross > 0 && y < 3.25 && z > 2.6, `over the bar ${id} y ${y} z ${z}`);
+    if (['wide', 'wide2', 'freewide'].includes(e.type)) ok(cross > 0 && y > 3.4, `wide ${id} ${y}`); if (['save', 'steal', 'turnover', 'black'].includes(e.type)) ok(cross < 0, `${id} never crosses the line`);
+    const far = Math.hypot(H.LEN - bx(si), by(si) - H.MID); if (['two', 'free2'].includes(e.type)) ok(far >= 39.8, `two-pointer from ${far}`); if (['point', 'free'].includes(e.type)) ok(far < 40.5, `point from ${far}`);
+    ok(H.isScore(e) === !!c.flag, 'a flag for a score and nothing else'); const show = c.marks.find(k => k.sc); ok(show && show.t > 1 && (!H.isScore(e) || show.t >= (cross - 1.5) / H.HZ), `${id} score held back until ${show?.t} of ${c.dur}`);
+    for (let i = 1; i < c.n; i++) { const a = (i - 1) * H.MEN * H.F, b = i * H.MEN * H.F; for (let q = 0; q < 31; q++) { const k = q * H.F; if (c.men[b + k + 4] < 0) continue; const d = Math.hypot(c.men[b + k] - c.men[a + k], c.men[b + k + 1] - c.men[a + k + 1]) * H.HZ; if (d > fast) fast = d; } const bd = Math.hypot(c.ball[i * 4] - c.ball[i * 4 - 4], c.ball[i * 4 + 1] - c.ball[i * 4 - 3]); if (bd > jump) jump = bd; }
+    const j = Math.floor(c.n * 0.4); for (const s of [0, 1]) { let L = 0, R = 0; c.who.forEach((w, i) => { if (!w || w.gk || w.side !== s) return; const x = c.men[(j * H.MEN + i) * H.F]; x < 70 ? L++ : R++; }); if (Math.min(L, R) < 3 - (15 - e.on[s].filter(Boolean).length)) shape++; }
+  }
+  ok(before === JSON.stringify(m.ev.map(e => [e.type, e.t, e.pid, e.sc])), 'clips leave the match alone');
+}
+ok(!Object.keys(nul).length, 'no clip for ' + JSON.stringify(nul)); ok(fast < 11.5, 'nobody runs faster than a sprinter ' + fast); ok(jump < 1.6, 'the ball never jumps ' + jump); ok(shape / n < 0.03, `three in each half, broken in ${shape} of ${n}`);
+console.log(`highlights OK, ${n} clips in ${games} games, ${(key / games).toFixed(0)} key moments and ${(sc / games).toFixed(0)} scores a game, ${(ms / n).toFixed(0)} ms each, top speed ${fast.toFixed(1)} m/s, shape broken ${shape}`);
+console.log(Object.entries(dur).map(([k, v]) => `${k} ${(v.reduce((a, b) => a + b) / v.length).toFixed(1)}s (max ${Math.max(...v).toFixed(0)})`).join(', ')); console.log(Object.entries(seen).map(([k, v]) => `${k} ${v}`).join(', '));

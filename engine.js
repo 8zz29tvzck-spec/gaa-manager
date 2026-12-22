@@ -1,10 +1,10 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261222042205';
-import { rng } from './rng.js?v=20261222042205';
-import { PLAYS, edgeOf, tacNow, LEARN } from './playbook.js?v=20261222042205';
-import { ratingFor } from './gen.js?v=20261222042205';
+import { CONFIG } from './config.js?v=20261222043301';
+import { rng, hash } from './rng.js?v=20261222043301';
+import { PLAYS, edgeOf, tacNow, LEARN } from './playbook.js?v=20261222043301';
+import { ratingFor } from './gen.js?v=20261222043301';
 
 const M = CONFIG.match;
 export const TACTICS = {
@@ -31,10 +31,11 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
   const m = {
     seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
     t: 0, tick: 0, period: 1, periodEnd: M.half * 60 + 60 * 2, ball: 0, done: false,
-    s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null, env,
+    no: {}, film: false, s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null, env,
   };
   m.periodEnd = M.half * 60 + 60 * m.r.int(1, 4);
   m.ball = m.r.chance(0.5) ? 0 : 1; // throw-in
+  for (const sd of m.s) { sd.on.forEach((o, i) => { m.no[o.p.id] = i + 1; }); sd.bench.forEach((p, i) => { m.no[p.id] = 16 + i; }); }
   for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id] = { g: 0, p: 0, two: 0, w: 0, min: 0, from: 0 };
   return m;
 }
@@ -88,7 +89,17 @@ function freeTaker(sd) {
   return pool.reduce((b, o) => (o.p.a.free > b.p.a.free ? o : b), pool[0]);
 }
 
-function log(m, side, type, extra = {}) { m.ev.push({ t: m.t, min: minute(m), side, type, ...extra }); }
+function log(m, side, type, extra = {}) {
+  const e = { t: m.t, min: minute(m), side, type, ...extra }; m.ev.push(e);
+  // For highlights only: who was on the field, the score after it, and how the chance came about. It uses its own random numbers, so it can never touch the match.
+  if (m.film && side >= 0) { e.i = m.ev.length - 1; e.per = m.period; e.sc = m.s.map(s => ({ ...s.sc })); e.on = m.s.map(s => s.on.map(o => (s.bin.some(b => b.id === o.p.id && !(type === 'black' && b.id === extra.pid)) ? null : { p: o.p, no: m.no[o.p.id] }))); e.how = howOf(m, e); }
+}
+function howOf(m, e) {
+  if (e.play) return { square: 'high', runner: 'solo', loop: 'pass', quick: 'quick' }[e.play] || 'pass';
+  const o = m.s[e.side].on.find(x => x.p.id === e.pid); if (!o || !['goal', 'save', 'point', 'two', 'wide', 'wide2'].includes(e.type)) return null;
+  if (m.ev.slice(-4).some(x => x.type === 'steal' && x.side === e.side && m.t - x.t < 60)) return 'steal';
+  const a = o.p.a, two = e.type === 'two' || e.type === 'wide2'; return rng(hash(m.seed, 'how', e.i)).weighted([['pass', 3], ['solo', two ? 0.15 : clamp((a.pace + a.stamina - 110) / 45, 0.2, 1.6)], ['high', ['goal', 'save'].includes(e.type) ? clamp((a.catch + a.strength - 110) / 60, 0.1, 1) : 0]]);
+}
 
 function applyInput(m, inp) {
   const sd = m.s[inp.side];

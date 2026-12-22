@@ -1,17 +1,17 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261222042205';
-import { rng, hash } from './rng.js?v=20261222042205';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261222042205';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222042205';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261222042205';
-import * as UNI from './universe.js?v=20261222042205';
-import { afterGame, mood } from './voices.js?v=20261222042205';
-import { RIVAL, book, rehearse } from './playbook.js?v=20261222042205';
-import * as LD from './leaders.js?v=20261222042205';
-import { deskWeek } from './desk.js?v=20261222042205';
-import { movesWeek } from './moves.js?v=20261222042205';
-import { storyWeek } from './stories.js?v=20261222042205';
-import { teamRating, squadOf } from './world.js?v=20261222042205';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261222043301';
+import { rng, hash } from './rng.js?v=20261222043301';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261222043301';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222043301';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261222043301';
+import * as UNI from './universe.js?v=20261222043301';
+import { afterGame, mood } from './voices.js?v=20261222043301';
+import { RIVAL, book, rehearse } from './playbook.js?v=20261222043301';
+import * as LD from './leaders.js?v=20261222043301';
+import { deskWeek } from './desk.js?v=20261222043301';
+import { movesWeek } from './moves.js?v=20261222043301';
+import { storyWeek } from './stories.js?v=20261222043301';
+import { teamRating, squadOf } from './world.js?v=20261222043301';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
