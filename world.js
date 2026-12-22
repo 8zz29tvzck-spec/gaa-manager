@@ -1,15 +1,16 @@
 // The world object W is the only game state. Built from a seed: the same seed gives the same players and draws.
-import { CONFIG, applySport } from './config.js?v=20261219112133';
-import { rng, hash } from './rng.js?v=20261219112133';
-import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261219112133';
-import { PANELS } from './data/panels.js?v=20261219112133';
-import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261219112133';
-import { HPANELS } from './data/hpanels.js?v=20261219112133';
-import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261219112133';
-import { setupSeason, table, hurlingMoves } from './season.js?v=20261219112133';
-import { autoPick } from './club.js?v=20261219112133';
-import { defaultTactics } from './engine.js?v=20261219112133';
-import { developPlayer } from './dev.js?v=20261219112133';
+import { CONFIG, applySport } from './config.js?v=20261222035202';
+import { rng, hash } from './rng.js?v=20261222035202';
+import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261222035202';
+import { PANELS } from './data/panels.js?v=20261222035202';
+import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261222035202';
+import { HPANELS } from './data/hpanels.js?v=20261222035202';
+import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261222035202';
+import { setupSeason, table, hurlingMoves } from './season.js?v=20261222035202';
+import { autoPick } from './club.js?v=20261222035202';
+import { defaultTactics } from './engine.js?v=20261222035202';
+import { newSeason } from './universe.js?v=20261222035202';
+import { developPlayer } from './dev.js?v=20261222035202';
 
 // The teams, divisions, panels and 2026 honours for each sport. Hurling teams borrow names and colours from the football list.
 export function sportData(sport) {
@@ -78,7 +79,7 @@ export function advanceYear(W) {
     for (const pid of t.players) {
       const p = W.players[pid];
       p.age++;
-      developPlayer(r.fork(`d${pid}`), p);
+      developPlayer(r.fork(`d${pid}`), p, id === W.user && W.uni?.you?.past === 'teacher' && p.age <= 23 ? 1.4 : 1);
       const quit = p.age >= CONFIG.dev.retire ? r.chance(0.5 + (p.age - CONFIG.dev.retire) * 0.2) : p.age >= 31 && r.chance(0.08);
       if (quit) { delete W.players[pid]; continue; }
       p.inj = 0; p.cond = 100; p.form = 0; p.sc = { g: 0, p: 0, t: 0, apps: 0 };
@@ -93,4 +94,8 @@ export function advanceYear(W) {
   W.year++; W.wk = 0;
   setupSeason(W);
   for (const id in W.teams) autoPick(W, id);
+  // Winter: managers change, players come back changed, a new season theme. Returns what you hear about it.
+  const heard = W.uni ? newSeason(W) : [];
+  for (const id in W.teams) autoPick(W, id);
+  return heard;
 }

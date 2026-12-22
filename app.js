@@ -1,21 +1,26 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261219112133';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261219112133';
-import { HDIVISIONS_2027 } from './data/hurling.js?v=20261219112133';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261219112133';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261219112133';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261219112133';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261219112133';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261219112133';
-import * as L from './loop.js?v=20261219112133';
-import * as SV from './save.js?v=20261219112133';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222035202';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222035202';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222035202';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222035202';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222035202';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261222035202';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222035202';
+import * as L from './loop.js?v=20261222035202';
+import * as UNI from './universe.js?v=20261222035202';
+import * as VO from './voices.js?v=20261222035202';
+import * as ST from './stories.js?v=20261222035202';
+import * as MG from './mini.js?v=20261222035202';
+import * as SV from './save.js?v=20261222035202';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LINE_ORDER = ['FF', 'HF', 'MF', 'HB', 'FB', 'GK'];
 
 let W = null;
-let S = { sport: 'football', tab: 'home', squad: 'team', sel: null, tbl: 'league', div: 1, fx: 'mine', prov: null, sort: 'r' };
+let P = null;           // a career being set up: { W, past, deal, name }
+let stopMini = null;
+let S = { sport: 'football', mode: 'open', tab: 'home', squad: 'team', sel: null, tbl: 'league', div: 1, fx: 'mine', prov: null, sort: 'r' };
 let O = null;           // overlay sheet: { kind, ... }
 let LM = null;          // live match: { m, f, speed, timer, paused, tab }
 
@@ -52,43 +57,48 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = 
 function save() { if (W) SV.saveLocal(W); }
 
 // ---------- start ----------
+const miniCards = () => Object.entries(MG.GAMES).map(([k, g]) => `<button class="mgcard" data-mg="${k}"><b>${g.n}</b><small>${g.d}</small><small>Best ${MG.best(k)} of ${g.max}</small></button>`).join('');
+const modeSeg = () => `<div class="seg" role="group" aria-label="How different is this world?">${Object.entries(UNI.MODES).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${S.mode === k}">${m.label}</button>`).join('')}</div><p class="sub" style="margin:6px 0 0">${UNI.MODES[S.mode].text}</p>`;
 function renderStart() {
   document.body.classList.add('onboard');
-  const hurl = S.sport === 'hurling';
-  $('#top').innerHTML = `<div class="who"><b>GAA Manager</b><span class="sub">${hurl ? 'Hurling' : 'Gaelic football'} · ${CONFIG.startYear} season</span></div>`;
   $('#tabs').innerHTML = '';
-  let groups;
-  if (hurl) {
-    // Hurling: the counties in the Liam MacCarthy Cup and the Joe McDonagh Cup can be managed.
-    const H = sportData('hurling').teams;
-    groups = [['Munster SHC', 'Munster'], ['Leinster SHC', 'Leinster'], ['Joe McDonagh Cup', 'JMD']].map(([title, prov]) => {
-      const list = H.filter(c => c.prov === prov).sort((a, b) => a.name.localeCompare(b.name));
-      return `<section class="card"><h2>${title}</h2><div class="pickgrid">${list.map(c => `<button data-pick="${c.id}">${badge(c.id)}<span>${esc(c.name)}<small>Division ${['1A', '1B', '2', '3'][HDIV[c.id] - 1]}</small></span></button>`).join('')}</div></section>`;
-    }).join('');
-  } else groups = [1, 2, 3, 4].map(d => {
+  if (P) return renderSetup();
+  $('#top').innerHTML = `<div class="who"><b>GAA Manager</b><span class="sub">Gaelic football · ${CONFIG.startYear} season</span></div>`;
+  const groups = [1, 2, 3, 4].map(d => {
     const list = COUNTIES.filter(c => !c.noLeague && (DIV[c.id] === d)).sort((a, b) => a.name.localeCompare(b.name));
     return `<section class="card"><h2>Division ${d}</h2><div class="pickgrid">${list.map(c => `<button data-pick="${c.id}">${badge(c.id)}<span>${esc(c.name)}<small>${esc(c.prov)}</small></span></button>`).join('')}</div></section>`;
   }).join('');
-  const intro = hurl
-    ? `Manage a county hurling team through the ${CONFIG.startYear} Allianz Hurling League, the Munster or Leinster round robin and the All-Ireland series, or the Joe McDonagh Cup. Divisions and championships follow the 2026 results. Panels are built from each county's 2026 team lists, and every rating is a game estimate.`
-    : `Manage a county football team through the ${CONFIG.startYear} Allianz League, your provincial championship and the All-Ireland series. Divisions are the confirmed ${CONFIG.startYear} line-ups. Panels are built from each county's 2026 championship team lists, and every rating is a game estimate.`;
   $('#main').innerHTML = `<div class="wide start" style="padding:0">
-    <section class="card"><div class="seg" role="group" aria-label="Sport" style="margin-bottom:10px">${[['football', 'Football'], ['hurling', 'Hurling']].map(([k, l]) => `<button data-sport="${k}" aria-pressed="${S.sport === k}">${l}</button>`).join('')}</div>
-    <h1>Pick your county</h1><p class="sub">${intro}</p>
-    <details><summary>Game seed</summary><p class="sub">The same seed gives the same players and draws.</p><input type="text" id="seed" value="${S.seed || (S.seed = Math.random().toString(36).slice(2, 8))}" aria-label="Seed"></details>
-    <details><summary>Load a saved game code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
-    ${groups}</div>`;
+    <section class="card"><h1>Pick your county</h1><p class="sub">Take a county football team through the ${CONFIG.startYear} league, your province and the race for Sam Maguire. Every career is a different world.</p>${modeSeg()}
+    <details><summary>Seed or saved game</summary><p class="sub">The same seed gives the same world.</p><input type="text" id="seed" value="${esc(S.seed || (S.seed = Math.random().toString(36).slice(2, 8)))}" aria-label="Seed"><textarea id="imp" aria-label="Save code" placeholder="Paste a save code" style="margin-top:8px"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load save code</button></details></section>
+    ${groups}
+    <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
+    <p class="sub">Panels come from each county's 2026 championship team lists. Every rating is a game estimate. Managers, chairs, reporters and supporters are invented.</p></div>`;
+}
+// The job you are walking into: its situation, who you are, and what you promise the board.
+function setupCareer(id) {
+  S.seed = ($('#seed')?.value || S.seed || 'gaa').trim();
+  const w = buildWorld(S.seed, id); UNI.initUniverse(w, S.mode); UNI.ensureUniverse(w);
+  P = { W: w, past: 'club', deal: 0, deals: VO.dealOptions(w), name: P?.name || '' };
+  render(); window.scrollTo(0, 0);
+}
+const pickRows = (rows, attr, cur) => `<div class="opts">${rows.map(([k, t, sub, bad]) => `<button data-${attr}="${k}" aria-pressed="${String(k) === String(cur)}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${bad ? `<small class="warn">${esc(bad)}</small>` : ''}</button>`).join('')}</div>`;
+function renderSetup() {
+  const w = P.W, t = w.teams[w.user], b = UNI.BRIEFS[UNI.briefKey(w, w.user)], ch = w.uni.cast.chair; theme(t);
+  $('#top').innerHTML = `${badge(w.user)}<div class="who"><b>${esc(t.name)}</b><span class="sub">Division ${t.div} · rated ${ord(VO.countyRank(w, w.user))} of 33</span></div><button class="btn alt sm" data-act="setback">Back</button>`;
+  $('#main').innerHTML = `<div class="wide start" style="padding:0">
+    <section class="hero"><p class="eyebrow">The job</p><h1>${esc(b[0])}</h1><p class="meta" style="margin-bottom:0">${esc(b[1].replace('{p} was', 'One of your best players was').replace('{p} is', 'One of your best players is'))}<br>Chair: ${esc(ch.n)}. ${UNI.CHAIRS[ch.k][0]}: ${UNI.CHAIRS[ch.k][1]}</p></section>
+    <section class="card"><h3>Who are you?</h3><input type="text" id="mname" maxlength="28" placeholder="Your name" value="${esc(P.name)}" aria-label="Your name" style="margin-bottom:8px">${pickRows(Object.entries(UNI.PASTS).map(([k, x]) => [k, x[0], x[1], x[2]]), 'past', P.past)}</section>
+    <section class="card"><h3>What do you promise the board?</h3>${pickRows(P.deals.map((d, i) => [i, d.t, `${VO.DEALS[d.k].years} season${VO.DEALS[d.k].years > 1 ? 's' : ''} · keep it +${VO.DEALS[d.k].up}, miss it −${VO.DEALS[d.k].down} board confidence`]), 'deal', P.deal)}</section>
+    <button class="btn" data-act="takejob">Take the job</button></div>`;
 }
 const DIV = {};
 DIVISIONS_2027.forEach((d, i) => d.forEach(id => { DIV[id] = i + 1; }));
-const HDIV = {};
-HDIVISIONS_2027.forEach((d, i) => d.forEach(id => { HDIV[id] = i + 1; }));
 
-function startGame(id) {
-  const seed = ($('#seed')?.value || 'gaa').trim();
-  W = buildWorld(seed, id, S.sport);
-  W.user = id;
-  L.note(W, `Welcome to ${W.teams[id].name}. The league starts on the weekend of ${weekLabel(W, 1)}.`, 'info');
+function startGame() {
+  W = P.W; VO.begin(W, { n: ($('#mname')?.value || '').trim(), past: P.past }); VO.takeDeal(W, P.deals[P.deal]); P = null;
+  L.note(W, `Welcome to ${W.teams[W.user].name}. The league starts on the weekend of ${weekLabel(W, 1)}.`, 'info');
+  UNI.preseason(W).reverse().forEach(t => L.note(W, t, 'world'));
   document.body.classList.remove('onboard');
   save(); render();
 }
@@ -104,7 +114,7 @@ const ICONS = {
 const TABS = [['home', 'Home'], ['squad', 'Squad'], ['fixtures', 'Fixtures'], ['tables', 'Tables'], ['more', 'More']];
 
 function render() {
-  if (!W) return renderStart();
+  if (!W) { renderStart(); return renderSheet(); }
   const t = W.teams[W.user]; theme(t);
   const uf = L.userFixture(W);
   const over = L.isSeasonOver(W);
@@ -144,11 +154,50 @@ function home() {
   const issues = sheetIssues(W, W.user);
   const st = status(W, W.user).map(s => `<span class="chip on">${esc(s.text)}</span>`).join('');
   const recent = teamFixtures(W, W.user).filter(f => f.res).slice(-5).reverse();
-  return `<section class="hero wide">${hero}</section>
+  return `<section class="hero wide">${hero}</section>${decisions()}
   ${issues.length ? `<section class="card wide"><h3 class="warn">Team sheet needs a look</h3><p class="sub">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
+  ${countyMood()}
   <section class="card"><h2>Where you stand</h2><div class="chips">${st}</div>${W.teams[W.user].div ? miniTable() : ''}</section>
   <section class="card"><h2>Recent results</h2>${recent.length ? `<ul class="list">${recent.map(f => `<li><button class="rowbtn" data-fx="${f.id}">${resultMark(f)}<span class="grow">${fxLine(f)}</span></button></li>`).join('')}</ul>` : '<p class="empty">No games played yet.</p>'}</section>
   <section class="card wide"><h2>News</h2><ul class="list news">${W.news.slice(0, 8).map(n => `<li><span class="sub" style="min-width:52px">${n.wk < 1 ? 'Pre' : 'Wk ' + n.wk}</span><span>${esc(n.text)}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>'}</ul></section>`;
+}
+// Storyline decisions waiting for you.
+function decisions() {
+  return ST.pending(W).map(({ s, d }) => `<button class="card wide ask" data-story="${s.id}"><span class="grow"><b>${esc(d.t)}</b><small>${esc(d.x)}</small></span><span class="chip on">Answer</span></button>`).join('');
+}
+function storySheet() {
+  const x = ST.pending(W).find(p => p.s.id === O.sid);
+  if (O.done) return `<section class="card"><h2>${esc(O.head)}</h2><p>${esc(O.done)}</p><button class="btn" data-act="close">Continue</button></section>`;
+  if (!x) return '<section class="card"><p class="empty">That one has been settled.</p></section>';
+  const left = x.s.until - (W.year * 60 + W.wk);
+  return `<section class="card"><h2>${esc(x.d.t)}</h2><p>${esc(x.d.x)}</p><div class="opts">${x.d.ch.map((c, i) => `<button data-choose="${i}"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></button>`).join('')}</div><p class="sub" style="margin:8px 0 0">${left <= 1 ? 'Your selector will answer for you if this is left another week.' : `You have ${left} weeks to answer.`}</p></section>`;
+}
+const meter = (l, v, word) => `<div class="meter"><span>${l}</span><b>${word}</b><span class="bar"><i style="width:${Math.round(v)}%;background:${v < 25 ? 'var(--bad)' : v < 45 ? 'var(--warn)' : 'var(--good)'}"></i></span></div>`;
+function countyMood() {
+  const u = W.uni; if (!u) return '';
+  const sq = squadOf(W, W.user), mo = sq.reduce((a, p) => a + (p.mo ?? 60), 0) / sq.length, d = VO.dealLine(W), th = UNI.themeOf(W);
+  return `<section class="card"><div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">Around the county</h2><button class="btn alt sm" data-act="story">Your story</button></div>
+    <div class="meters">${meter('Board', W.board.conf, VO.boardWord(W.board.conf))}${meter('Public', u.fans, VO.fanWord(u.fans))}${meter('Panel', mo, VO.moodWord(mo))}</div>
+    ${d ? `<p class="sub" style="margin:8px 0 0"><b>Your promise:</b> ${esc(d.t)}. ${esc(d.sub)}.</p>` : ''}${u.sea.theme !== 'none' ? `<p class="sub" style="margin:4px 0 0"><b>This year:</b> ${esc(th[0])}. ${esc(th[1])}</p>` : ''}
+    ${(u.voices || []).map(v => `<blockquote>${esc(v[2])}<cite>${esc(v[0])}, ${esc(v[1])}</cite></blockquote>`).join('')}</section>`;
+}
+function careerSheet() {
+  const u = W.uni, T = u.tot || { g: 0, w: 0 }, R = u.rec || {};
+  const row = (l, v) => (v ? `<li><span class="grow">${l}</span><b>${esc(v)}</b></li>` : '');
+  return `<section class="card"><h2>${esc(u.you?.n || 'The manager')}</h2><p class="sub">${u.you ? `${UNI.PASTS[u.you.past][0]} · ` : ''}${T.g} games, ${T.w} won${T.g ? ` (${Math.round(100 * T.w / T.g)}%)` : ''}${u.kept ? ` · ${u.kept} promise${u.kept > 1 ? 's' : ''} kept` : ''}</p><ul class="list">${row('Biggest win', R.big && `${R.big[1]} (${R.big[2]})`)}${row('Heaviest defeat', R.bad && `${R.bad[1]} (${R.bad[2]})`)}${row('Best run', R.run && `${R.run} wins`)}</ul></section>
+    <section class="card"><h3>As it happened</h3><ul class="list tale">${u.log.map(x => `<li class="${x.k}"><span class="sub">${x.s}<br>${esc(x.r)}</span><span>${esc(x.t)}</span></li>`).join('') || '<li class="empty">Your story starts with the first game.</li>'}</ul></section>`;
+}
+function winterSheet() {
+  const ds = O.deals;
+  return `<section class="hero"><p class="eyebrow">Pre-season</p><h1>${W.year}</h1><p class="meta" style="margin:0">${esc(UNI.themeOf(W)[0])}. ${esc(UNI.themeOf(W)[1])}</p></section>
+    ${O.heard.length ? `<section class="card"><h3>What you hear over the winter</h3><ul class="list news">${O.heard.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+    ${ds ? `<section class="card"><h3>What do you promise the board this time?</h3>${pickRows(ds.map((d, i) => [i, d.t, `${VO.DEALS[d.k].years} season${VO.DEALS[d.k].years > 1 ? 's' : ''} · keep it +${VO.DEALS[d.k].up}, miss it −${VO.DEALS[d.k].down} board confidence`]), 'newdeal', O.pick)}</section>` : ''}
+    <button class="btn" data-act="winterdone">Start the season</button>`;
+}
+function rivalLine(id) {
+  const c = UNI.managerOf(W, id); if (!c) return '';
+  const rel = c.rel <= -2 ? ' There is bad blood between you.' : c.rel >= 3 ? ' An old friend.' : '';
+  return `<section class="card"><h3>In the other corner</h3><p style="margin:0"><b>${esc(c.n)}</b> <span class="sub">${UNI.STYLES[c.st][0]} · ${UNI.TEMPERS[c.tm]}</span><br><span class="sub">${UNI.STYLES[c.st][1]}.${rel}</span></p></section>`;
 }
 function miniTable() {
   const d = W.teams[W.user].div; const t = table(W, `D${d}`);
@@ -274,7 +323,9 @@ function koCard(rounds, title, champ) {
 
 // ---------- more ----------
 function more() {
-  return `<section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
+  return `${W.uni ? `<section class="card"><h2>Your story</h2><p class="sub">Everything that has happened to you so far, written as it happened.</p><button class="btn sm" data-act="story">Read it</button></section>` : ''}
+  <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
+  <section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
     <details style="margin-top:8px"><summary>Load a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
   <section class="card"><h2>Display</h2><div class="seg" role="group" aria-label="Theme">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" aria-pressed="${(document.documentElement.dataset.theme || '') === k}">${l}</button>`).join('')}</div></section>
   <section class="card"><h2>About</h2><p class="sub">${HURL()
@@ -286,14 +337,16 @@ function more() {
 // ---------- sheets ----------
 function renderSheet() {
   const el = $('#sheet');
+  if (stopMini && O?.kind !== 'mini') { stopMini(); stopMini = null; }
   if (!O) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
   const k = O.kind;
-  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, ahead: aheadSheet, review: reviewSheet })[k]();
+  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, story: storySheet, career: careerSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet })[k]();
   const fresh = !O.shown; O.shown = true; // animate only when the sheet first opens, not on every live update
   const keepScroll = el.firstElementChild?.scrollTop || 0;
   el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>`}</div><div class="sbody">${body}</div></div>`;
   if (!fresh) el.firstElementChild.scrollTop = keepScroll;
+  if (k === 'mini') { stopMini?.(); stopMini = MG.mount(el, O.game); }
 }
 function open(kind, extra = {}) { O = { kind, ...extra }; renderSheet(); }
 function close() { O = null; render(); }
@@ -304,6 +357,7 @@ function prematchSheet() {
   const tac = W.tactics[W.user];
   return `<section class="hero"><p class="eyebrow">${esc(compLabel(f))}</p><h1>${esc(tn(f.h))} v ${esc(tn(f.a))}</h1><p class="meta">${esc(venue(f))} · ${weekLabel(W, f.wk)}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}${f.ko ? ' · Knockout: extra time and penalties if level' : ''}</p>
     <div class="row wrap"><button class="btn" data-act="live">Play live</button><button class="btn alt" data-act="quick">Quick result</button></div></section>
+    ${W.uni ? VO.opening(W, f).map(t => `<p class="open">${esc(t)}</p>`).join('') + rivalLine(opp) : ''}
     ${issues.length ? `<section class="card"><p class="warn">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
     <section class="card"><h3>Tactics</h3><p class="sub">${TACTICS.style[tac.style]} · ${TACTICS.kickout[tac.kickout]} ${HURL() ? 'puck-outs' : 'kick-outs'} · ${TACTICS.range[tac.range]}. You can change these during the match.</p><button class="btn alt sm" data-act="totactics">Change tactics or team</button></section>
     <section class="card"><h3>${esc(tn(opp))}: form</h3>${teamFixtures(W, opp).filter(x => x.res).slice(-4).reverse().map(x => fxLine(x)).join('') || '<p class="empty">No games yet.</p>'}</section>`;
@@ -320,7 +374,7 @@ const EV = {
 };
 function startLive(f) {
   const m = L.newMatch(W, f);
-  LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed' };
+  LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed', open: VO.opening(W, f) };
   open('live', { title: `${W.teams[f.h].short} v ${W.teams[f.a].short}` });
   tickLive();
 }
@@ -358,7 +412,7 @@ function liveSheet() {
   else ctl = `<button class="btn" data-act="pause">${LM.paused ? 'Resume' : 'Pause'}</button>
     <div class="seg grow" role="group" aria-label="Speed">${[[1, 'Normal'], [4, 'Fast'], [99, 'Finish']].map(([v, l]) => `<button data-speed="${v}" aria-pressed="${LM.speed === v}">${l}</button>`).join('')}</div>`;
   const tac = us.tac;
-  const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}</ul></section>`;
+  const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}${W.uni ? LM.open.map(t => `<li><b class="m">0'</b><span>${esc(t)}</span></li>`).join('') : ''}</ul></section>`;
   if (m.done) return `<div class="side">${sb}<div class="row">${ctl}</div><section class="card">${stats}</section></div><div>${playerLines(m)}${feed}</div>`;
   const tabs = [['feed', 'Commentary'], ['stats', 'Stats'], ['tac', 'Tactics'], ['subs', `Subs ${us.subs}/${m.subsMax + (m.et ? 2 : 0)}`]];
   const panels = `<section class="card pn p-stats">${stats}</section>
@@ -400,7 +454,7 @@ function playerSheet() {
   const attrs = ATTRS.filter(k => k !== 'keep' || p.line === 'GK').map(k => `<div><span>${(HURL() ? HURLING_LABEL : ATTR_LABEL)[k]}</span><b class="num">${p.a[k]}</b></div>`).join('');
   const byLine = CONFIG.lines.map(l => `<span class="chip ${l === p.line ? 'on' : ''}">${l} ${fit(p, l)}</span>`).join('');
   return `<section class="card"><div class="row"><span class="ln">${p.line}</span><h2 class="grow" style="margin:0">${esc(p.n)}</h2><span class="r" style="font:800 28px var(--display)">${ratingFor(p)}</span></div>
-    <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}</p>
+    <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${W.uni && p.cty === W.user ? ` · ${VO.moodWord(p.mo ?? 60).toLowerCase()}` : ''}${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}</p>
     <p class="sub">This season: ${p.sc.apps} appearances, ${p.sc.g}-${p.sc.p}${p.sc.t ? ` (${p.sc.t} two-pointers)` : ''}</p></section>
     <section class="card"><h3>Rating by position</h3><div class="chips">${byLine}</div></section>
     <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">${p.gen ? 'Generated player to fill out the panel.' : `Real player, named in ${esc(curPanels()[p.cty]?.src || '2026 team lists')}. ${PANEL_CHECK(p)}`} Age, ratings and attributes are game estimates.</p></section>`;
@@ -431,26 +485,36 @@ function reviewSheet() {
   const w = mine.filter(f => f.res.win === W.user).length, d = mine.filter(f => !f.res.win).length;
   const top = squadOf(W, W.user).sort((a, b) => (b.sc.g * 3 + b.sc.p) - (a.sc.g * 3 + a.sc.p)).slice(0, 5);
   const pos = t.div ? table(W, `D${t.div}`).findIndex(r => r.id === W.user) + 1 : 0;
-  return `<section class="hero"><p class="eyebrow">${W.year} season review</p><h1>${esc(t.name)}</h1><p class="meta">Played ${mine.length}, won ${w}, drew ${d}, lost ${mine.length - w - d}.${pos ? ` Finished ${ord(pos)} in Division ${divName(t.div)}.` : ''}</p><button class="btn" data-act="nextseason">Start ${W.year + 1}</button></section>
+  return `<section class="hero"><p class="eyebrow">${W.year} season review</p><h1>${esc(t.name)}</h1><p class="meta">Played ${mine.length}, won ${w}, drew ${d}, lost ${mine.length - w - d}.${pos ? ` Finished ${ord(pos)} in Division ${divName(t.div)}.` : ''}</p>${O.end?.sacked ? '' : `<button class="btn" data-act="nextseason">On to ${W.year + 1}</button>`}</section>${endCard()}
     <section class="card"><h3>Honours</h3><ul class="list"><li><span class="grow">${COMP.SFC}</span><b>${esc(tn(c.SFC.champ))}</b></li><li><span class="grow">${COMP.TC}</span><b>${esc(tn(c.TC.champ))}</b></li>${PROVINCES.map(p => `<li><span class="grow">${p}</span><b>${esc(tn(c.PROV[p].champ))}</b></li>`).join('')}</ul></section>
     <section class="card"><h3>Top scorers</h3><ul class="list">${top.map(p => `<li><span class="grow">${esc(p.n)}</span><span class="num">${p.sc.g}-${p.sc.p} (${p.sc.g * 3 + p.sc.p})</span></li>`).join('')}</ul><p class="sub">Next season: the top two in each division go up and the bottom two go down. Players age a year, older players may retire and new players join the panel.</p></section>`;
 }
 
+function endCard() {
+  const e = O.end; if (!e) return '';
+  const chap = W.uni.log.find(x => x.k === 'chapter' && x.s === W.year);
+  return `<section class="card"><h2>${esc(e.title)}</h2><p>${esc((chap?.t || '').replace(/^.*?[.?!] /, ''))}</p>${e.news.map(t => `<p>${esc(t)}</p>`).join('')}<div class="meters">${meter('Board', W.board.conf, VO.boardWord(W.board.conf))}${meter('Public', W.uni.fans, VO.fanWord(W.uni.fans))}</div></section>
+    ${e.offers.length ? `<section class="card ${e.sacked ? 'wide' : ''}"><h3>${e.sacked ? 'Who will have you?' : 'The phone rings'}</h3><p class="sub">${e.sacked ? 'Three counties need a manager. Pick one to carry on.' : 'Another county wants you. You can stay where you are.'}</p><div class="opts">${e.offers.map(id => `<button data-move="${id}"><b>${esc(tn(id))}</b><small>Division ${W.teams[id].div || '-'} · rated ${ord(VO.countyRank(W, id))} in the country</small></button>`).join('')}</div></section>` : ''}`;
+}
+function review() { const end = W.uni ? VO.endSeason(W) : null; save(); open('review', { title: 'Season review', end }); }
+
 // ---------- actions ----------
 function go() {
-  if (L.isSeasonOver(W)) return open('review', { title: 'Season review' });
+  if (L.isSeasonOver(W)) return review();
   const uf = L.userFixture(W);
   if (uf && !uf.res) return open('prematch', { f: uf, title: 'Match day' });
   L.week(W); save();
   const nu = L.userFixture(W);
-  if (nu && !nu.res) toast(`Match day: ${tn(nu.h)} v ${tn(nu.a)}`);
+  const ask = ST.pending(W).length;
+  if (ask) toast(ask > 1 ? `${ask} decisions waiting` : 'A decision is waiting');
+  else if (nu && !nu.res) toast(`Match day: ${tn(nu.h)} v ${tn(nu.a)}`);
   render();
 }
 function simTo(target, quick) {
   let guard = 0;
   const stopAtMine = () => { const uf = L.userFixture(W); return uf && !uf.res && !quick; };
   while (guard++ < 60 && !L.isSeasonOver(W)) {
-    if (stopAtMine()) break;
+    if (stopAtMine() || (!quick && guard > 1 && ST.pending(W).length)) break;
     if (target === 'draw' && nextFixture(W, W.user)) { if (nextFixture(W, W.user).wk === W.wk) break; }
     if (typeof target === 'number' && W.wk >= target) break;
     L.week(W);
@@ -458,14 +522,20 @@ function simTo(target, quick) {
   save(); O = null; render();
   const uf = L.userFixture(W);
   if (uf && !uf.res) open('prematch', { f: uf, title: 'Match day' });
-  else if (L.isSeasonOver(W)) open('review', { title: 'Season review' });
+  else if (L.isSeasonOver(W)) review();
 }
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button,input[type=checkbox]'); if (!b) return;
   const d = b.dataset;
-  if (d.sport) { S.sport = d.sport; S.seed = $('#seed')?.value || S.seed; return render(); }
-  if (d.pick) return startGame(d.pick);
+  if (d.mode) { S.mode = d.mode; S.seed = $('#seed')?.value || S.seed; return render(); }
+  if (d.pick) return setupCareer(d.pick);
+  if (d.past || d.deal) { P.name = $('#mname')?.value || ''; if (d.past) P.past = d.past; else P.deal = +d.deal; return render(); }
+  if (d.newdeal) { O.pick = +d.newdeal; return renderSheet(); }
+  if (d.mg) { stopMini?.(); stopMini = null; return open('mini', { game: d.mg, title: MG.GAMES[d.mg].n }); }
+  if (d.story) return open('story', { sid: +d.story, title: 'Your call' });
+  if (d.choose) { const x = ST.pending(W).find(p => p.s.id === O.sid); const say = ST.choose(W, O.sid, +d.choose); O.head = x?.d.t; O.done = say || 'Done.'; if (say) L.note(W, say, 'story'); save(); return renderSheet(); }
+  if (d.move) { VO.moveCounty(W, d.move); W.uni.end = { ...W.uni.end, sacked: false, offers: [], news: [`You are the new ${tn(d.move)} manager. ${UNI.BRIEFS[W.uni.brief][0]}.`] }; autoPick(W, W.user); save(); render(); return open('review', { title: 'Season review', end: W.uni.end }); }
   if (d.tab) { S.tab = d.tab; O = null; S.sel = null; render(); window.scrollTo(0, 0); return; }
   if (d.sq) { S.squad = d.sq; S.sel = null; return render(); }
   if (d.sort) { S.sort = d.sort; return render(); }
@@ -501,7 +571,7 @@ document.addEventListener('click', async e => {
     case 'go': return go();
     case 'tonext': { const nf = nextFixture(W, W.user); return simTo(nf ? nf.wk : 'draw', false); }
     case 'ahead': return open('ahead', { title: 'Sim ahead' });
-    case 'close': if (LM) { clearTimeout(LM.timer); LM = null; } return close();
+    case 'close': if (O?.kind === 'winter' && O.deals) VO.takeDeal(W, O.deals[O.pick]); if (LM) { clearTimeout(LM.timer); LM = null; } return close();
     case 'repair': repairSheet(W, W.user); save(); return O ? renderSheet() : render();
     case 'autopick': autoPick(W, W.user); S.sel = null; save(); return render();
     case 'auto': W.auto = b.checked; save(); return;
@@ -512,11 +582,20 @@ document.addEventListener('click', async e => {
     case 'lauto': LM.m.s[LM.us].auto = b.checked; LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'auto', on: b.checked }); return;
     case 'subcancel': LM.subOut = null; return renderSheet();
     case 'livedone': LM = null; O = null; render(); return;
-    case 'nextseason': advanceYear(W); L.note(W, `The ${W.year} season begins. League round 1 is on the weekend of ${weekLabel(W, 1)}.`); save(); O = null; S.tab = 'home'; return render();
+    case 'nextseason': {
+      ST.winter(W); const heard = advanceYear(W) || []; if (W.uni) W.uni.startRank = VO.countyRank(W, W.user);
+      L.note(W, `The ${W.year} season begins. League round 1 is on the weekend of ${weekLabel(W, 1)}.`); heard.slice().reverse().forEach(t => L.note(W, t, 'world'));
+      save(); O = null; S.tab = 'home'; render();
+      return W.uni ? open('winter', { title: `${W.year} pre-season`, heard, deals: W.uni.deal ? null : VO.dealOptions(W), pick: 0 }) : undefined;
+    }
+    case 'winterdone': if (O.deals) VO.takeDeal(W, O.deals[O.pick]); save(); return close();
+    case 'setback': P = null; return render();
+    case 'takejob': return startGame();
+    case 'story': return open('career', { title: 'Your story' });
     case 'save': save(); return toast('Saved');
     case 'export': { const code = await SV.exportCode(W); $('#exp').innerHTML = `<textarea readonly aria-label="Save code">${esc(code)}</textarea><p class="sub">Copy this code and keep it somewhere safe.</p>`; try { await navigator.clipboard.writeText(code); toast('Copied'); } catch {} return; }
     case 'import': { try { W = await SV.importCode($('#imp').value); save(); document.body.classList.remove('onboard'); O = null; render(); toast('Loaded'); } catch (err) { toast('That code did not load'); } return; }
-    case 'newgame': if (confirmNew()) { SV.clearLocal(); W = null; O = null; render(); } return;
+    case 'newgame': if (confirmNew()) { SV.clearLocal(); W = null; P = null; S.seed = null; O = null; render(); } return;
   }
 });
 let newArm = 0;

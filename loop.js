@@ -1,19 +1,24 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261219112133';
-import { rng, hash } from './rng.js?v=20261219112133';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261219112133';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261219112133';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261219112133';
-import { teamRating } from './world.js?v=20261219112133';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261222035202';
+import { rng, hash } from './rng.js?v=20261222035202';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261222035202';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222035202';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261222035202';
+import * as UNI from './universe.js?v=20261222035202';
+import { afterGame, mood } from './voices.js?v=20261222035202';
+import { storyWeek } from './stories.js?v=20261222035202';
+import { teamRating, squadOf } from './world.js?v=20261222035202';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
   if (id !== W.user) autoPick(W, id); else repairSheet(W, id);
+  const opp = f.h === id ? f.a : f.h, under = W.uni ? teamRating(W, id) < teamRating(W, opp) : false;
   const xi = t.sheet.xi.map(pid => W.players[pid]);
   const bench = t.sheet.bench.map(pid => W.players[pid]).filter(p => p && !p.inj);
   return {
     id, name: t.name, short: t.short, xi, lines: CONFIG.slots.slice(), bench,
     tactics: id === W.user ? W.tactics[id] : aiTactics(W, id, f), auto: id === W.user ? W.auto : true,
+    cond: 1 + UNI.countyMod(W, id, opp, under),
   };
 }
 
@@ -21,6 +26,9 @@ function aiTactics(W, id, f) {
   const opp = f.h === id ? f.a : f.h;
   const diff = teamRating(W, id) - teamRating(W, opp);
   const r = rng(hash(W.seed, 'tac', f.id, id));
+  // A manager's own style comes first; the odd week they adapt to who is in front of them.
+  const own = UNI.managerTactics(W, id);
+  if (own && !r.chance(Math.abs(diff) > 8 ? 0.6 : 0.25)) return { ...own };
   return {
     style: diff < -4 ? 'def' : diff > 4 ? 'att' : 'bal',
     kickout: r.pick(['short', 'mixed', 'mixed', 'long']),
@@ -29,7 +37,7 @@ function aiTactics(W, id, f) {
 }
 
 export function newMatch(W, f, inputs = []) {
-  return createMatch({ seed: matchSeed(W, f), home: sideFor(W, f.h, f), away: sideFor(W, f.a, f), ko: f.ko, subsMax: subsFor(f), neutral: f.neutral, inputs });
+  return createMatch({ seed: matchSeed(W, f), home: sideFor(W, f.h, f), away: sideFor(W, f.a, f), ko: f.ko, subsMax: subsFor(f), neutral: f.neutral, inputs, env: UNI.envFor(W, f) });
 }
 
 export function playFixture(W, f) { const m = runTo(newMatch(W, f)); applyMatch(W, f, m); return m; }
@@ -46,7 +54,7 @@ export function applyMatch(W, f, m) {
       p.cond = Math.max(40, p.cond - st.min * 0.5);
       const mine = p.cty === f.h ? th - ta : ta - th;
       p.form = Math.max(-5, Math.min(5, p.form + (st.g * 1.5 + st.p * 0.3) + mine / 8));
-      if (r.chance(CONFIG.injury.perMatch * st.min / 70)) {
+      if (r.chance(CONFIG.injury.perMatch * st.min / 70 * (p.cty === W.user && UNI.past(W, 'fitness') ? 0.65 : 1))) {
         p.inj = r.int(...CONFIG.injury.weeks);
         if (p.cty === W.user) note(W, `${p.n} was injured against ${W.teams[p.cty === f.h ? f.a : f.h].name} and is out for ${p.inj} week${p.inj > 1 ? 's' : ''}.`, 'injury');
       }
@@ -59,6 +67,7 @@ export function applyMatch(W, f, m) {
     const opp = W.teams[f[them]].name;
     f.mine = true;
     note(W, `${won ? 'Won' : drew ? 'Drew' : 'Lost'} ${res[us].g}-${res[us].p} to ${res[them].g}-${res[them].p} ${f.h === W.user ? 'against' : 'away to'} ${opp} (${COMP[f.comp]} ${STAGE[f.stage] || f.stage}).`, 'result');
+    if (W.uni) afterGame(W, f);
   }
 }
 
@@ -70,12 +79,18 @@ export const weekFixtures = (W, wk = W.wk) => W.fx.filter(f => f.wk === wk);
 // Play everything this week (the user's game is quick-simmed if it hasn't been played live), then move on.
 export function week(W) {
   for (const f of weekFixtures(W)) if (!f.res) playFixture(W, f);
+  const done = weekFixtures(W);
   advanceComps(W);
   weekTick(W);
+  if (W.uni) for (const p of squadOf(W, W.user || 'WIC')) mood(W, p, (60 - (p.mo ?? 60)) * 0.08); // spirits drift back to normal
   const before = { prov: { ...Object.fromEntries(Object.entries(W.comps.PROV).map(([k, v]) => [k, v.champ])) } };
   W.wk++;
   advanceComps(W);
   announce(W, before);
+  if (W.uni) {
+    for (const t of UNI.worldWeek(W, done, teamRating)) note(W, t, 'world');
+    for (const t of storyWeek(W)) note(W, t, 'story');
+  }
   return W;
 }
 
@@ -83,7 +98,7 @@ function announce(W, before) {
   for (const [prov, P] of Object.entries(W.comps.PROV)) if (P.champ && !W.log.includes(`prov${W.year}${prov}`)) { W.log.push(`prov${W.year}${prov}`); note(W, `${W.teams[P.champ].name} are ${prov} champions.`, 'honour'); }
   if (W.comps.SFC.champ && !W.log.includes(`sfc${W.year}`)) { W.log.push(`sfc${W.year}`); note(W, `${W.teams[W.comps.SFC.champ].name} are All-Ireland champions.`, 'honour'); }
   if (W.comps.TC.champ && !W.log.includes(`tc${W.year}`)) { W.log.push(`tc${W.year}`); note(W, `${W.teams[W.comps.TC.champ].name} win the ${COMP.TC}.`, 'honour'); }
-  if (W.sport !== 'hurling' && W.comps.SFC.teams.length && !W.log.includes(`q${W.year}`)) {
+  if (W.user && W.sport !== 'hurling' && W.comps.SFC.teams.length && !W.log.includes(`q${W.year}`)) {
     W.log.push(`q${W.year}`);
     const inS = W.comps.SFC.teams.includes(W.user);
     note(W, inS ? `${W.teams[W.user].name} are in the Sam Maguire draw.` : `${W.teams[W.user].name} go into the Tailteann Cup.`, 'info');

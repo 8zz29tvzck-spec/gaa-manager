@@ -1,7 +1,8 @@
 // Saving W: local storage, plus an export code that can be pasted into another browser.
-import { CONFIG, applySport } from './config.js?v=20261219112133';
-import { PANELS } from './data/panels.js?v=20261219112133';
-import { resetIds } from './gen.js?v=20261219112133';
+import { CONFIG, applySport } from './config.js?v=20261222035202';
+import { PANELS } from './data/panels.js?v=20261222035202';
+import { ensureUniverse } from './universe.js?v=20261222035202';
+import { resetIds } from './gen.js?v=20261222035202';
 
 const KEY = 'gaam.save';
 
@@ -10,7 +11,9 @@ export function unpack(s) {
   const W = JSON.parse(s);
   if (!W || !W.teams || !W.players) throw new Error('Not a GAA Manager save');
   migrate(W);
-  resetIds(W.pid || 1);
+  // The id counter must sit above every player in the save, or the next youngsters would overwrite real players.
+  W.pid = Math.max(W.pid || 1, ...Object.keys(W.players).map(k => +k + 1));
+  resetIds(W.pid);
   return W;
 }
 // Older saves are brought up to date here, keyed by the e version field.
@@ -25,6 +28,8 @@ function migrate(W) {
     for (const id in W.players) { const p = W.players[id]; const c = p.real && PANELS[p.cty]?.clubs?.[p.n]; if (c) p.club = c; }
   }
   applySport(W.sport);
+  // Version 4: football careers get rival managers, a chair, a journalist and a story. Hurling careers play on as they were.
+  if (W.sport !== 'hurling') ensureUniverse(W);
   W.e = CONFIG.version;
 }
 

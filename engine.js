@@ -1,9 +1,9 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261219112133';
-import { rng } from './rng.js?v=20261219112133';
-import { ratingFor } from './gen.js?v=20261219112133';
+import { CONFIG } from './config.js?v=20261222035202';
+import { rng } from './rng.js?v=20261222035202';
+import { ratingFor } from './gen.js?v=20261222035202';
 
 const M = CONFIG.match;
 export const TACTICS = {
@@ -17,7 +17,8 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
 // side: { id, name, short, xi: [player], lines: [line per slot], bench: [player], tactics, home }
-export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [] }) {
+export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [], env = {} }) {
+  // env: multipliers for this match from the weather and the season's theme (two, goal, conv, black, free).
   const mk = (s, isHome) => ({
     id: s.id, name: s.name, short: s.short, home: isHome && !neutral, auto: s.auto !== false,
     tac: { ...defaultTactics(), ...(s.tactics || {}) },
@@ -28,7 +29,7 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
   const m = {
     seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
     t: 0, tick: 0, period: 1, periodEnd: M.half * 60 + 60 * 2, ball: 0, done: false,
-    s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null,
+    s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null, env,
   };
   m.periodEnd = M.half * 60 + 60 * m.r.int(1, 4);
   m.ball = m.r.chance(0.5) ? 0 : 1; // throw-in
@@ -46,7 +47,7 @@ function energy(m, o) {
   return clamp(1 - mins * rate, 0.55, 1);
 }
 function eff(m, sd, o, attr) {
-  const form = 1 + (o.p.form || 0) * 0.01;
+  const form = 1 + (o.p.form || 0) * 0.01 + ((o.p.mo ?? 60) - 60) * 0.0006; // morale is worth up to about 3%
   return o.p.a[attr] * (0.78 + 0.22 * energy(m, o)) * sd.cond * form;
 }
 function onLine(sd, ...lines) { return sd.on.filter(o => lines.includes(o.line) && !sd.bin.some(b => b.id === o.p.id)); }
@@ -123,7 +124,7 @@ export function step(m) {
   if (m.done) return;
   for (const inp of m.inputs) if (inp.tick === m.tick && !inp.ai) applyInput(m, inp);
   m.tick++;
-  const r = m.r, a = m.ball, d = 1 - a, A = m.s[a], D = m.s[d];
+  const r = m.r, X = m.env || {}, a = m.ball, d = 1 - a, A = m.s[a], D = m.s[d];
   const ua = units(m, a), ud = units(m, d);
   A.sc.poss++;
   const q = (ua.att - ud.def) / 10 * (M.qScale ?? 1); // hurling: a smaller edge from the rating gap
@@ -137,29 +138,29 @@ export function step(m) {
   for (const sd of m.s) sd.bin = sd.bin.filter(b => { if (m.t >= b.until) { log(m, m.s.indexOf(sd), 'back', { pid: b.id, name: b.name }); return false; } return true; });
 
   let next = d, kickout = false;
-  if (r.chance(M.blackCard)) {
+  if (r.chance(M.blackCard * (X.black || 1))) {
     const pool = D.on.filter(o => (o.line === 'FB' || o.line === 'HB' || o.line === 'MF') && !D.bin.some(b => b.id === o.p.id));
     if (pool.length) { const o = r.pick(pool); D.bin.push({ id: o.p.id, name: o.p.n, until: m.t + 600 }); log(m, d, 'black', { pid: o.p.id, name: o.p.n }); }
   }
   if (r.chance(shotP)) {
     A.sc.sh++;
-    if (r.chance(M.freeShare)) {
+    if (r.chance(M.freeShare * (X.free || 1))) {
       const o = freeTaker(A); const far = r.chance(M.farFree);
-      const conv = clamp((far ? M.conv.freeTwo : M.conv.free) * (0.6 + 0.4 * (far ? (o.p.a.free + o.p.a.range) / 2 : o.p.a.free) / 75), 0.15, 0.95);
+      const conv = clamp((X.conv || 1) * (far ? M.conv.freeTwo : M.conv.free) * (0.6 + 0.4 * (far ? (o.p.a.free + o.p.a.range) / 2 : o.p.a.free) / 75), 0.15, 0.95);
       A.sc.fr++;
       const two = far && M.farPts === 2;
       if (r.chance(conv)) { const pts = two ? 2 : 1; A.sc.p += pts; if (two) A.sc.two++; m.ps[o.p.id].p += pts; if (two) m.ps[o.p.id].two++; log(m, a, two ? 'free2' : far ? 'freefar' : 'free', { pid: o.p.id, name: o.p.n }); }
       else { A.sc.w++; m.ps[o.p.id].w++; log(m, a, 'freewide', { pid: o.p.id, name: o.p.n, far }); }
       kickout = true;
     } else {
-      const goalP = M.goalTry * (1 + q * 0.4) * (A.tac.style === 'att' ? 1.25 : A.tac.style === 'def' ? 0.85 : 1);
-      const kind = r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul) ? 'two' : 'point';
+      const goalP = M.goalTry * (X.goal || 1) * (1 + q * 0.4) * (A.tac.style === 'att' ? 1.25 : A.tac.style === 'def' ? 0.85 : 1);
+      const kind = r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul * (X.two || 1)) ? 'two' : 'point';
       const o = pickShooter(m, A, kind);
       let conv;
       if (kind === 'goal') conv = M.conv.goal * (0.7 + 0.3 * o.p.a.kick / 70) * (1.25 - 0.25 * ud.keep / 70);
       else if (kind === 'two') conv = M.conv.two * (0.55 + 0.45 * o.p.a.range / 72) * (A.tac.range === 'high' ? 0.92 : 1);
       else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72) * (hurl ? { low: 1.04, normal: 1, high: 0.94 }[A.tac.range] : 1);
-      conv = clamp(conv * (1 + q * 0.12), 0.08, 0.92);
+      conv = clamp(conv * (1 + q * 0.12) * (kind === 'goal' ? 1 : X.conv || 1), 0.08, 0.92);
       if (r.chance(conv)) {
         if (kind === 'goal') { A.sc.g++; m.ps[o.p.id].g++; }
         else { const pts = kind === 'two' ? 2 : 1; A.sc.p += pts; m.ps[o.p.id].p += pts; if (kind === 'two') { A.sc.two++; m.ps[o.p.id].two++; } }

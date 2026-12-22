@@ -2,7 +2,23 @@
 
 A Gaelic football and hurling management game in the spirit of Football Manager, built the same way as RL Manager: plain ES modules, one world object, seeded randomness, phone first.
 
-**Stage a (this build):** pick any of the 32 league counties, set your fifteen, bench and tactics, and play the 2027 season week by week: the Allianz League (four divisions, finals, promotion and relegation), your provincial championship, then the Sam Maguire or the Tailteann Cup. Play matches live with commentary, tactics changes and substitutions, or quick-sim them. Seasons roll over with ageing, development and retirements.
+Gaelic football is the full career. Hurling and camogie are mini games (`mini.js`): ten long-range frees, and ten one-on-ones with the keeper. They are on the start screen and under More, and never affect a career. The full hurling career from stage c is no longer offered for new games, but saves that use it still load and play on.
+
+## Every career is different
+
+Each career rolls its own seed: hidden potential, how counties drift, the season's theme, rival managers and their styles, the job you walk into, and which storylines you meet. The start screen has three settings: True to life, Unpredictable and Anything goes. You pick a background and make the board a promise.
+
+- `universe.js` worlds, themes, weather, rival managers, situations, backgrounds, your written history
+- `voices.js` supporters, press and chair reacting to results; board promises; the end-of-season chapter, losing the job, offers from other counties
+- `stories.js` 16 branching storylines cast from your own save
+
+Managers, chairs, reporters and supporters are invented. Real players only get harmless parts; storylines that take a player away or show him in a bad light use generated players.
+
+**Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
+
+## How it was built
+
+**Stage a:** pick any of the 32 league counties, set your fifteen, bench and tactics, and play the 2027 season week by week: the Allianz League (four divisions, finals, promotion and relegation), your provincial championship, then the Sam Maguire or the Tailteann Cup. Play matches live with commentary, tactics changes and substitutions, or quick-sim them. Seasons roll over with ageing, development and retirements.
 
 **Stage c:** hurling. Choose Football or Hurling on the start screen. Hurling covers the 2027 Allianz Hurling League (Divisions 1A to 3), the Munster and Leinster round robins, the All-Ireland quarter-finals, semi-finals and final, and the Joe McDonagh Cup. Stage c also cross-checked the football panels against second sources and added clubs.
 

@@ -1,7 +1,7 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { starLift } from './data/stars.js?v=20261219112133';
-import { CONFIG } from './config.js?v=20261219112133';
+import { starLift } from './data/stars.js?v=20261222035202';
+import { CONFIG } from './config.js?v=20261222035202';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const HURLING_LABEL = {
@@ -32,6 +32,12 @@ const LAST = ['Murphy', 'Kelly', "O'Sullivan", 'Walsh', "O'Brien", 'Byrne', 'Rya
   'Moran', 'McMahon', 'Boyle', 'Cassidy', 'Costello', 'Cullen', 'Foley', 'Hayes', 'Brady', 'McGuinness', 'Gormley', 'Devlin', 'McKenna',
   'Hennessy', 'Mulligan', 'Heneghan', 'Geraghty', 'Mannion', 'Corcoran', 'Kearney', 'Morgan', 'McCann', 'Mullen', 'Sheehy', 'Spillane',
   'Clifford', 'Fenton', 'Conroy', 'Comer', 'Óg Murphy', 'McManus', 'Rooney', 'Ward', 'Treacy', 'Dunne', 'Fogarty', 'Kirwan', 'Tierney'];
+
+// Invented people around the game: managers, chairs, reporters, selectors.
+const FIRST_F = ['Aoife', 'Ciara', 'Niamh', 'Sinéad', 'Gráinne', 'Orla', 'Maeve', 'Róisín', 'Deirdre', 'Bríd', 'Siobhán', 'Emer', 'Clodagh', 'Nuala'];
+const FIRST_M = ['Malachy', 'Fintan', 'Donncha', 'Eugene', 'Christy', 'Benny', 'Noel', 'Gerry', 'Mattie', 'Cormac', 'Fergus', 'Seamus', 'Dermot', 'Finbarr', 'Oliver', 'Pascal', 'Enda', 'Tom Joe', 'Vincent', 'Lorcan'];
+const LAST_P = ['Tuohy', 'Garvey', 'Scanlon', 'McEntaggart', 'Loughnane-Reid', 'Prunty', 'Hanratty', 'Cawley', 'Mac Suibhne', 'Durkan', 'Rafter', 'Halpin', 'Lavelle', 'Cunnane', 'Tiernan', 'Mulqueen', 'Bannon', 'Shortall', 'Gilsenan', 'Coyne', 'Heffron', 'Tansey', 'McGoldrick', 'Rushe', 'Whelehan', 'Devaney', 'Nestor', 'Kinsella', 'Sweetman', 'Breen'];
+export const personName = (r, g = 'M') => `${r.pick(g === 'F' ? FIRST_F : FIRST_M)} ${r.pick(LAST_P)}`;
 
 let nextId = 1;
 export const resetIds = (n = 1) => { nextId = n; };

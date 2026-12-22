@@ -2,7 +2,7 @@
 // Real-world facts used below were checked online in December 2026; sources are listed in the README.
 
 export const CONFIG = {
-  version: 3,           // save format version (W.e); 2 = real panels, 3 = clubs, position source and a sport field
+  version: 4,           // save format version (W.e); 2 = real panels, 3 = clubs, position source and a sport field, 4 = the universe (W.uni) and morale
   startYear: 2027,
   sport: 'football',    // set per save by applySport(): 'football' or 'hurling'
 
@@ -33,7 +33,7 @@ export const CONFIG = {
     farFree: 0.24,     // share of frees taken from outside the arc
     farPts: 2,         // what a far free is worth (two points in football)
     blackCard: 0.012,  // per possession; a black card is ten minutes in the sin bin
-    repSwing: 0.0,
+    qScale: 0.3,       // how much the rating gap counts (1 made favourites win 99% of games at a six-point gap)
   },
 
   // Shared calendar. Week 1 is the weekend of Saturday 23 January 2027 (league round 1, confirmed fixtures).
@@ -48,6 +48,19 @@ export const CONFIG = {
     tc: { R1: 17, R2: 18, R3: 20, PQ: 20, QF: 21, SF: 22, F: 25 },
     seasonEnd: 30,
   },
+
+  // What makes careers differ. team/player: how far ratings move at the start. pot: spread of hidden potential.
+  // season: hidden season-long lift or drag for each rival county, as a share of ability.
+  universe: {
+    modes: {
+      real: { label: 'True to life', text: 'Ratings as listed. Hidden potential and what happens next are not.', team: 0, player: 0, pot: 3, season: 0.008 },
+      open: { label: 'Unpredictable', text: 'Everyone drifts a little. Some good sides stall and some outsiders click.', team: 1.3, player: 1.5, pot: 5, season: 0.016 },
+      wild: { label: 'Anything goes', text: 'Real names, shuffled form. Nobody knows who is good this year.', team: 4.5, player: 3.5, pot: 8, season: 0.022 },
+    },
+    breakout: { up: 0.035, down: 0.06, size: [2, 6] }, // yearly chance a player comes back much better (27 and under) or worse (30 and over)
+    storyChance: 0.42, maxStories: 2, storyDue: 2,      // weekly chance of a new storyline, how many run at once, weeks to answer
+  },
+  board: { start: 55, sack: 14 },
 
   dev: { peak: [25, 30], youthAge: [18, 20], retire: 34 },
   injury: { perMatch: 0.035, weeks: [1, 6] },

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GAA Manager</title>
 <meta name="claude:search" content="A Gaelic football management game for phones and desktops, in the style of Football Manager. Pick a county, set the starting fifteen, bench and tactics, and play a league, provincial championship and All-Ireland series week by week. Matches play live with commentary, a scoreboard, substitutions and tactics changes, or can be quick-simmed. Club-coloured layout with league tables, knockout draws and exportable saves.">
-<meta name="description" content="A Gaelic football management game. Pick a county, set your team and tactics, and play the 2027 Allianz League, your provincial championship, the Sam Maguire and the Tailteann Cup.">
+<meta name="description" content="A Gaelic football management game where every career is a different world, with hurling and camogie mini games.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23006a3a%22/%3E%3Cpath d=%22M9 4v24M23 4v24M9 18h14%22 stroke=%22%23fff%22 stroke-width=%222.5%22 fill=%22none%22/%3E%3Ccircle cx=%2216%22 cy=%2212%22 r=%223.2%22 fill=%22%23f5c400%22/%3E%3C/svg%3E">
 <style>
 :root{color-scheme:light dark;
@@ -135,6 +135,19 @@ details summary{cursor:pointer;font-weight:700;padding:4px 0}
 input[type=text],textarea{width:100%;padding:8px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);color:var(--ink)}
 textarea{min-height:90px;font:12px ui-monospace,monospace}
 
+/* Choices, meters, quotes and the mini games */
+.opts{display:grid;gap:6px}.opts button{display:block;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--card);min-height:44px}
+.opts small,.ask small,.mgcard small{display:block;color:var(--sub);font-size:13px;line-height:1.35}.opts small.warn{color:var(--warn)}
+.opts button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
+.ask{display:flex;align-items:center;gap:var(--s2);width:100%;border-color:var(--accent);border-width:1.5px}.ask small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:var(--s3)}.meter span:first-child{font-size:12px;color:var(--sub);display:block}.meter b{font-size:14px;display:block;margin-bottom:3px}.meter .bar{display:block}
+blockquote{margin:10px 0 0;font-size:14px;line-height:1.35}blockquote cite{display:block;font-style:normal;font-size:12px;color:var(--sub)}
+.tale li{align-items:flex-start;font-size:14px}.tale li .sub{flex:0 0 92px;font-size:12px}.tale li.chapter,.tale li.title{font-weight:600}
+.open{margin:0;font-weight:600}
+.mgrow{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2)}.mgcard{border:1px solid var(--line);border-radius:var(--r);padding:10px;background:var(--card);display:flex;flex-direction:column;gap:4px}
+.mg canvas{display:block;width:100%;height:min(62vh,560px);touch-action:none;cursor:crosshair}
+.onboard main{padding-bottom:var(--s5)}
+
 @media (prefers-reduced-motion:no-preference){.sheet.in{animation:up .16s ease-out}@keyframes up{from{transform:translateY(12px);opacity:0}}}
 /* Landscape and desktop: tabs become a side rail; the match splits into scoreboard and feed. */
 @media (min-width:900px),(orientation:landscape) and (min-width:640px){
@@ -157,6 +170,6 @@ textarea{min-height:90px;font:12px ui-monospace,monospace}
 <nav id="tabs" aria-label="Sections"></nav>
 <div id="sheet"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=20261219112133"></script>
+<script type="module" src="app.js?v=20261222035202"></script>
 </body>
 </html>
