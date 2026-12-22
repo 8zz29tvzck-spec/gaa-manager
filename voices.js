@@ -1,11 +1,11 @@
 // The noise around your county: supporters, the press and the chair reacting to results, what you promise the board,
 // and the chapter written about each season. No DOM here. State lives in W.uni and W.board.
-import { rng, hash } from './rng.js?v=20261222035454';
-import { ratingFor } from './gen.js?v=20261222035454';
-import { squadOf, teamRating } from './world.js?v=20261222035454';
-import { total } from './engine.js?v=20261222035454';
-import { table, ord, teamFixtures } from './season.js?v=20261222035454';
-import * as UNI from './universe.js?v=20261222035454';
+import { rng, hash } from './rng.js?v=20261222040227';
+import { ratingFor } from './gen.js?v=20261222040227';
+import { squadOf, teamRating } from './world.js?v=20261222040227';
+import { total } from './engine.js?v=20261222040227';
+import { table, ord, teamFixtures } from './season.js?v=20261222040227';
+import * as UNI from './universe.js?v=20261222040227';
 
 const { clamp, surname, chron, chairX, past } = UNI;
 export const fanWord = f => (f >= 80 ? 'In love' : f >= 62 ? 'Behind you' : f >= 45 ? 'Watching' : f >= 30 ? 'Grumbling' : 'In revolt');

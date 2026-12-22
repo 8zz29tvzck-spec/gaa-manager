@@ -140,6 +140,8 @@ textarea{min-height:90px;font:12px ui-monospace,monospace}
 .opts small,.ask small,.mgcard small{display:block;color:var(--sub);font-size:13px;line-height:1.35}.opts small.warn{color:var(--warn)}
 .opts button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--card))}
 .ask{display:flex;align-items:center;gap:var(--s2);width:100%;border-color:var(--accent);border-width:1.5px}.ask small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.opts.two{grid-template-columns:1fr 1fr}.opts.two button:first-child{grid-column:1/-1}.opts button:disabled{opacity:.5}.ask.calm{border-color:var(--line);border-width:1px}.ask2{border-color:var(--accent)}
+.prow.talk{grid-template-columns:30px 1fr 34px 62px}.st{font-size:12px;font-weight:700;text-align:center;color:var(--sub)}.st.lead{color:var(--good)}.st.behind{color:var(--bad)}.st.even,.st.ask{color:var(--warn)}
 .meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:var(--s3)}.meter span:first-child{font-size:12px;color:var(--sub);display:block}.meter b{font-size:14px;display:block;margin-bottom:3px}.meter .bar{display:block}
 blockquote{margin:10px 0 0;font-size:14px;line-height:1.35}blockquote cite{display:block;font-style:normal;font-size:12px;color:var(--sub)}
 .tale li{align-items:flex-start;font-size:14px}.tale li .sub{flex:0 0 92px;font-size:12px}.tale li.chapter,.tale li.title{font-weight:600}
@@ -170,6 +172,6 @@ blockquote{margin:10px 0 0;font-size:14px;line-height:1.35}blockquote cite{displ
 <nav id="tabs" aria-label="Sections"></nav>
 <div id="sheet"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=20261222035454"></script>
+<script type="module" src="app.js?v=20261222040227"></script>
 </body>
 </html>

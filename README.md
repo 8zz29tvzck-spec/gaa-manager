@@ -14,6 +14,13 @@ Each career rolls its own seed: hidden potential, how counties drift, the season
 
 Managers, chairs, reporters and supporters are invented. Real players only get harmless parts; storylines that take a player away or show him in a bad light use generated players.
 
+**Player movement** (`moves.js`, Squad > Talks). No wages, fees or agents. You have two evenings a week to talk players round. Your own men waver over work, study, family, club, travel, game time, another code or another county; players with a link to your county who have been off a panel for a season can be won, against rival counties and their clubs. Promises are remembered. Rules used, and where they come from:
+
+- A player owes allegiance to his first club and county (GAA Official Guide Part 1, April 2026, rule 6.1, read on meathgaa.b-cdn.net). A connection to another county can come from residence or a parent (rule 6.3, 2021 guide).
+- Declarations are lodged by the last day of March (rule 6.9, from Geaney Solicitors' summary of the 2023 guide; the 2026 wording of this rule could not be read). In the game that is week 10.
+- Game rules, not GAA rules: the season off a panel, a panel limit of 38, two evenings a week, and every number in `moves.js`.
+- Players who go abroad, to another code or to another county are always generated ones.
+
 **Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
 
 ## How it was built

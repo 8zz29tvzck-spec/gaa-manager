@@ -1,6 +1,6 @@
 // Team sheet, fitness and the weekly club tick.
-import { CONFIG } from './config.js?v=20261222035454';
-import { ratingFor } from './gen.js?v=20261222035454';
+import { CONFIG } from './config.js?v=20261222040227';
+import { ratingFor } from './gen.js?v=20261222040227';
 
 export const BENCH = 11; // a match-day panel of 26: fifteen starters and eleven on the bench
 export const available = p => p && !p.inj;
@@ -56,7 +56,7 @@ export function weekTick(W) {
   for (const pid in W.players) {
     const p = W.players[pid];
     if (p.inj > 0) p.inj--;
-    p.cond = Math.min(100, p.cond + (9 + p.a.stamina / 20) * (p.cty === W.user && W.uni?.you?.past === 'fitness' ? 1.25 : 1));
+    p.cond = Math.min(100, p.cond + (9 + p.a.stamina / 20) * (p.cty === W.user && W.uni?.you?.past === 'fitness' ? 1.25 : 1) * (p.nights === W.year ? 0.75 : 1));
     p.form *= 0.8;
   }
 }

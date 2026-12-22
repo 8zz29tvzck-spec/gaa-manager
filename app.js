@@ -1,17 +1,18 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222035454';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222035454';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222035454';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222035454';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222035454';
-import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261222035454';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222035454';
-import * as L from './loop.js?v=20261222035454';
-import * as UNI from './universe.js?v=20261222035454';
-import * as VO from './voices.js?v=20261222035454';
-import * as ST from './stories.js?v=20261222035454';
-import * as MG from './mini.js?v=20261222035454';
-import * as SV from './save.js?v=20261222035454';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222040227';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222040227';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222040227';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222040227';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222040227';
+import { step, scoreStr, total, minute, TACTICS, doSub } from './engine.js?v=20261222040227';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222040227';
+import * as L from './loop.js?v=20261222040227';
+import * as UNI from './universe.js?v=20261222040227';
+import * as VO from './voices.js?v=20261222040227';
+import * as ST from './stories.js?v=20261222040227';
+import * as MV from './moves.js?v=20261222040227';
+import * as MG from './mini.js?v=20261222040227';
+import * as SV from './save.js?v=20261222040227';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -98,6 +99,7 @@ DIVISIONS_2027.forEach((d, i) => d.forEach(id => { DIV[id] = i + 1; }));
 function startGame() {
   W = P.W; VO.begin(W, { n: ($('#mname')?.value || '').trim(), past: P.past }); VO.takeDeal(W, P.deals[P.deal]); P = null;
   L.note(W, `Welcome to ${W.teams[W.user].name}. The league starts on the weekend of ${weekLabel(W, 1)}.`, 'info');
+  MV.winterMoves(W);
   UNI.preseason(W).reverse().forEach(t => L.note(W, t, 'world'));
   document.body.classList.remove('onboard');
   save(); render();
@@ -154,7 +156,7 @@ function home() {
   const issues = sheetIssues(W, W.user);
   const st = status(W, W.user).map(s => `<span class="chip on">${esc(s.text)}</span>`).join('');
   const recent = teamFixtures(W, W.user).filter(f => f.res).slice(-5).reverse();
-  return `<section class="hero wide">${hero}</section>${decisions()}
+  return `<section class="hero wide">${hero}</section>${decisions()}${talksCard()}
   ${issues.length ? `<section class="card wide"><h3 class="warn">Team sheet needs a look</h3><p class="sub">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
   ${countyMood()}
   <section class="card"><h2>Where you stand</h2><div class="chips">${st}</div>${W.teams[W.user].div ? miniTable() : ''}</section>
@@ -173,6 +175,10 @@ function storySheet() {
   return `<section class="card"><h2>${esc(x.d.t)}</h2><p>${esc(x.d.x)}</p><div class="opts">${x.d.ch.map((c, i) => `<button data-choose="${i}"><b>${esc(c[0])}</b><small>${esc(c[1])}</small></button>`).join('')}</div><p class="sub" style="margin:8px 0 0">${left <= 1 ? 'Your selector will answer for you if this is left another week.' : `You have ${left} weeks to answer.`}</p></section>`;
 }
 const meter = (l, v, word) => `<div class="meter"><span>${l}</span><b>${word}</b><span class="bar"><i style="width:${Math.round(v)}%;background:${v < 25 ? 'var(--bad)' : v < 45 ? 'var(--warn)' : 'var(--good)'}"></i></span></div>`;
+function talksCard() {
+  if (!W.uni || !W.mv) return ''; const n = MV.urgent(W), all = W.mv.talks.length; if (!all && !(W.wk < 3 && W.mv.free.length)) return '';
+  return `<button class="card wide ask ${n ? '' : 'calm'}" data-gotalks="1"><span class="grow"><b>${n ? `${n === 1 ? 'One player is' : `${n} players are`} about to decide` : all ? `${all} ${all === 1 ? 'player' : 'players'} to talk to` : 'Players could declare for you'}</b><small>${W.mv.talks.map(t => `${esc(W.players[t.pid]?.n || '')} (${t.kind === 'stay' ? MV.WHY[t.why][0].toLowerCase() : 'joining'})`).join(', ') || 'See who has a link to your county.'}</small></span><span class="chip on">${W.mv.ev} evening${W.mv.ev === 1 ? '' : 's'}</span></button>`;
+}
 function countyMood() {
   const u = W.uni; if (!u) return '';
   const sq = squadOf(W, W.user), mo = sq.reduce((a, p) => a + (p.mo ?? 60), 0) / sq.length, d = VO.dealLine(W), th = UNI.themeOf(W);
@@ -206,8 +212,8 @@ function miniTable() {
 
 // ---------- squad ----------
 function squad() {
-  const seg = `<div class="seg wide" role="group" aria-label="Squad view">${[['team', 'Team sheet'], ['players', 'Panel'], ['tactics', 'Tactics']].map(([k, l]) => `<button data-sq="${k}" aria-pressed="${S.squad === k}">${l}</button>`).join('')}</div>`;
-  return seg + ({ team: teamSheet, players: panel, tactics: tacticsView })[S.squad]();
+  const seg = `<div class="seg wide" role="group" aria-label="Squad view">${[['team', 'Team'], ['players', 'Panel'], ...(W.uni ? [['talks', `Talks${W.mv?.talks.length ? ` (${W.mv.talks.length})` : ''}`]] : []), ['tactics', 'Tactics']].map(([k, l]) => `<button data-sq="${k}" aria-pressed="${S.squad === k}">${l}</button>`).join('')}</div>`;
+  return seg + ({ team: teamSheet, players: panel, talks: talksView, tactics: tacticsView })[S.squad]();
 }
 function slotCell(i) {
   const t = W.teams[W.user]; const pid = t.sheet.xi[i]; const p = W.players[pid]; const line = CONFIG.slots[i];
@@ -252,6 +258,33 @@ function tacticsView() {
       : seg('kickout', 'Kick-outs', 'Short kick-outs are usually kept. Long ones are a contest that favours a strong midfield.')
       + seg('range', 'Shooting', 'Shooting from distance means more two-pointers tried from outside the arc, at a lower success rate.'))
     + `<section class="card"><h3>Substitutions</h3><label class="row"><input type="checkbox" data-act="auto" ${W.auto ? 'checked' : ''}> <span>Let my assistant make changes in the second half</span></label></section>`;
+}
+
+// ---------- talks: keeping men, and winning them ----------
+const evText = n => (n === 1 ? '1 evening left this week' : `${n} evenings left this week`);
+const weeksText = n => (n <= 1 ? 'decides this week' : `decides in ${n} weeks`);
+function talksView() {
+  const M = MV.ensure(W), T = W.teams[W.user], P = pid => W.players[pid];
+  const row = t => { const p = P(t.pid), s = MV.standing(W, t); return `<li><button class="prow talk" data-talk="${t.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${t.kind === 'stay' ? MV.WHY[t.why][0] : 'Could join you'} · ${weeksText(t.n)}</span></span><span class="r">${ratingFor(p)}</span><span class="st ${t.ask ? 'ask' : s[0]}">${t.ask ? 'Asks' : { lead: 'Ahead', even: 'Level', behind: 'Behind', '?': 'Unsure' }[s[0]]}</span></button></li>`; };
+  const stay = M.talks.filter(t => t.kind === 'stay'), join = M.talks.filter(t => t.kind === 'join'), free = M.free.filter(f => P(f.pid) && !MV.talkOf(W, f.pid));
+  const left = MV.CLOSE - W.wk;
+  return `<section class="card wide"><div class="row"><h2 class="grow" style="margin:0">Talks</h2><span class="chip on">${evText(M.ev)}</span></div><p class="sub" style="margin:4px 0 0">You have two evenings a week. ${left >= 0 ? `Declarations for your county close on 31 March, ${left ? `${left} week${left > 1 ? 's' : ''} away` : 'this week'}.` : 'Declarations closed on 31 March.'} ${MV.wordText(M.word)}.</p></section>
+    <section class="card"><h3>Wavering</h3><ul class="list">${stay.map(row).join('') || '<li class="empty">Everyone on your panel is committed for now.</li>'}</ul></section>
+    <section class="card"><h3>Coming in</h3><ul class="list">${join.map(row).join('')}${MV.canJoin(W) ? free.map(f => { const p = P(f.pid); return `<li><button class="prow talk" data-ring="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.age} · ${esc(f.link)}</span></span><span class="r">${ratingFor(p)}</span><span class="chip">Ring</span></button></li>`; }).join('') : ''}${!join.length && !(MV.canJoin(W) && free.length) ? '<li class="empty">Nobody with a link to the county is free until next winter.</li>' : ''}</ul></section>
+    <section class="card wide"><h3>Your panel: ${T.players.length} of ${MV.CAP}</h3><p class="sub">Short of bodies? Bring in an under-20 for one evening's work. To let someone go, open him from the Panel list.</p><button class="btn alt sm" data-act="callup" ${M.ev < 1 || T.players.length >= MV.CAP ? 'disabled' : ''}>Call up an under-20</button></section>`;
+}
+function talkSheet() {
+  const M = MV.ensure(W), t = M.talks.find(x => x.id === O.tid);
+  if (!t) return `<section class="card"><p>${esc(O.done || 'He has made up his mind.')}</p><button class="btn" data-act="close">Back</button></section>`;
+  const p = W.players[t.pid], s = MV.standing(W, t), dis = M.ev < 1 || t.ask ? 'disabled' : '';
+  return `<section class="card"><div class="row"><span class="ln">${p.line}</span><h2 class="grow" style="margin:0">${esc(p.n)}</h2><span style="font:800 26px var(--display)">${ratingFor(p)}</span></div>
+      <p class="sub" style="margin:2px 0 6px">Age ${p.age} · ${weeksText(t.n)} · ${MV.relWord(p)}${t.seen ? ` · ${MV.WANTS[MV.topWant(p)][1]}` : ''}</p>
+      <p style="margin:0"><b class="${s[0] === 'behind' ? 'bad' : s[0] === 'lead' ? 'good' : ''}">${s[1]}</b> <span class="sub">Against you: ${esc(MV.rivalsIn(W, t).join(', '))}.</span></p></section>
+    ${t.ask ? `<section class="card ask2"><h3>${MV.ASK[t.ask][1]}</h3><p class="sub">${MV.ASK[t.ask][2]}</p><div class="opts"><button data-ans="0"><b>Yes</b></button><button data-ans="1"><b>Meet him halfway</b></button><button data-ans="2"><b>No</b></button></div></section>`
+    : `<section class="card"><div class="row"><h3 class="grow">Spend an evening</h3><span class="sub">${evText(M.ev)}</span></div><div class="opts two">${Object.entries(MV.PITCH).map(([k, x]) => `<button data-pitch="${k}" ${dis}><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div></section>
+    ${t.pr ? '' : `<section class="card"><h3>Give him your word</h3><p class="sub">One promise each. It costs no time, but you have to keep it.</p><div class="opts">${Object.entries(MV.ASK).map(([k, x]) => `<button data-word="${k}"><b>${x[0]}</b><small>${x[2]}</small></button>`).join('')}</div></section>`}`}
+    <section class="card"><h3>So far</h3><ul class="list news">${t.h.map(x => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    ${t.kind === 'stay' ? `<button class="btn alt" data-act="bless">Let him go with your blessing</button>` : ''}`;
 }
 
 // ---------- fixtures ----------
@@ -341,7 +374,7 @@ function renderSheet() {
   if (!O) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
   document.body.style.overflow = 'hidden';
   const k = O.kind;
-  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, story: storySheet, career: careerSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet })[k]();
+  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, career: careerSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet })[k]();
   const fresh = !O.shown; O.shown = true; // animate only when the sheet first opens, not on every live update
   const keepScroll = el.firstElementChild?.scrollTop || 0;
   el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>`}</div><div class="sbody">${body}</div></div>`;
@@ -457,7 +490,7 @@ function playerSheet() {
     <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${W.uni && p.cty === W.user ? ` · ${VO.moodWord(p.mo ?? 60).toLowerCase()}` : ''}${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}</p>
     <p class="sub">This season: ${p.sc.apps} appearances, ${p.sc.g}-${p.sc.p}${p.sc.t ? ` (${p.sc.t} two-pointers)` : ''}</p></section>
     <section class="card"><h3>Rating by position</h3><div class="chips">${byLine}</div></section>
-    <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">${p.gen ? 'Generated player to fill out the panel.' : `Real player, named in ${esc(curPanels()[p.cty]?.src || '2026 team lists')}. ${PANEL_CHECK(p)}`} Age, ratings and attributes are game estimates.</p></section>`;
+    <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">${p.gen ? 'Generated player to fill out the panel.' : `Real player, named in ${esc(curPanels()[p.cty]?.src || '2026 team lists')}. ${PANEL_CHECK(p)}`} Age, ratings and attributes are game estimates.</p></section>${W.uni && p.cty === W.user ? `<section class="card"><h3>Leave the panel</h3><p class="sub">He ${MV.relWord(p)}. Tell him yourself for one evening, or send a text and live with it.</p><div class="row wrap"><button class="btn alt sm" data-cut="${p.id}" data-how="talk">Tell him in person</button><button class="btn alt sm" data-cut="${p.id}" data-how="text">Send a text</button></div></section>` : ''}`;
 }
 function fxSheet() {
   const f = fxById(W, O.id);
@@ -535,6 +568,13 @@ document.addEventListener('click', async e => {
   if (d.mg) { stopMini?.(); stopMini = null; return open('mini', { game: d.mg, title: MG.GAMES[d.mg].n }); }
   if (d.story) return open('story', { sid: +d.story, title: 'Your call' });
   if (d.choose) { const x = ST.pending(W).find(p => p.s.id === O.sid); const say = ST.choose(W, O.sid, +d.choose); O.head = x?.d.t; O.done = say || 'Done.'; if (say) L.note(W, say, 'story'); save(); return renderSheet(); }
+  if (d.gotalks) { S.tab = 'squad'; S.squad = 'talks'; render(); return window.scrollTo(0, 0); }
+  if (d.talk) return open('talk', { tid: +d.talk, title: 'Talks' });
+  if (d.ring) { const t = MV.approach(W, +d.ring); if (!t) return toast(W.mv.ev < 1 ? 'No evenings left this week' : 'It is too late this year'); save(); render(); return open('talk', { tid: t.id, title: 'Talks' }); }
+  if (d.pitch) { const l = MV.talk(W, O.tid, d.pitch); save(); if (l) toast(l); return renderSheet(); }
+  if (d.word) { MV.promise(W, O.tid, d.word); save(); return renderSheet(); }
+  if (d.ans) { MV.answerAsk(W, O.tid, +d.ans); save(); return renderSheet(); }
+  if (d.cut) { const p = W.players[+d.cut], soft = d.how === 'talk'; if (cutArm !== d.cut + d.how) { cutArm = d.cut + d.how; return toast('Tap again to confirm'); } cutArm = ''; if (!MV.cut(W, +d.cut, soft)) return toast(soft && W.mv.ev < 1 ? 'No evenings left this week' : 'Your panel is as small as it can go'); L.note(W, `${p.n} is off the panel.`, 'move'); save(); return close(); }
   if (d.move) { VO.moveCounty(W, d.move); W.uni.end = { ...W.uni.end, sacked: false, offers: [], news: [`You are the new ${tn(d.move)} manager. ${UNI.BRIEFS[W.uni.brief][0]}.`] }; autoPick(W, W.user); save(); render(); return open('review', { title: 'Season review', end: W.uni.end }); }
   if (d.tab) { S.tab = d.tab; O = null; S.sel = null; render(); window.scrollTo(0, 0); return; }
   if (d.sq) { S.squad = d.sq; S.sel = null; return render(); }
@@ -583,14 +623,16 @@ document.addEventListener('click', async e => {
     case 'subcancel': LM.subOut = null; return renderSheet();
     case 'livedone': LM = null; O = null; render(); return;
     case 'nextseason': {
-      ST.winter(W); const heard = advanceYear(W) || []; if (W.uni) W.uni.startRank = VO.countyRank(W, W.user);
+      const kept = MV.closeYear(W); ST.winter(W); const heard = [...kept, ...(advanceYear(W) || [])]; if (W.uni) MV.winterMoves(W); if (W.uni) W.uni.startRank = VO.countyRank(W, W.user);
       L.note(W, `The ${W.year} season begins. League round 1 is on the weekend of ${weekLabel(W, 1)}.`); heard.slice().reverse().forEach(t => L.note(W, t, 'world'));
       save(); O = null; S.tab = 'home'; render();
       return W.uni ? open('winter', { title: `${W.year} pre-season`, heard, deals: W.uni.deal ? null : VO.dealOptions(W), pick: 0 }) : undefined;
     }
+    case 'bless': { const l = MV.release(W, O.tid); if (l) { O.done = l; L.note(W, l, 'move'); save(); } return renderSheet(); }
+    case 'callup': { const p = MV.callUp(W); if (p) { L.note(W, `${p.n}, ${p.age}, is called up from the under-20s.`, 'move'); save(); toast(`${p.n} joins the panel`); } return render(); }
     case 'winterdone': if (O.deals) VO.takeDeal(W, O.deals[O.pick]); save(); return close();
     case 'setback': P = null; return render();
-    case 'takejob': return startGame();
+    case 'takejob': startGame(); return window.scrollTo(0, 0);
     case 'story': return open('career', { title: 'Your story' });
     case 'save': save(); return toast('Saved');
     case 'export': { const code = await SV.exportCode(W); $('#exp').innerHTML = `<textarea readonly aria-label="Save code">${esc(code)}</textarea><p class="sub">Copy this code and keep it somewhere safe.</p>`; try { await navigator.clipboard.writeText(code); toast('Copied'); } catch {} return; }
@@ -598,7 +640,7 @@ document.addEventListener('click', async e => {
     case 'newgame': if (confirmNew()) { SV.clearLocal(); W = null; P = null; S.seed = null; O = null; render(); } return;
   }
 });
-let newArm = 0;
+let newArm = 0, cutArm = '';
 function confirmNew() { if (Date.now() - newArm < 4000) return true; newArm = Date.now(); toast('Tap again to replace your career'); return false; }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && O && !(O.kind === 'live' && LM && !LM.m.done)) { if (LM) { clearTimeout(LM.timer); LM = null; } close(); } });
 
