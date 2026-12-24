@@ -1,21 +1,21 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261224134132';
-import { rng, hash } from './rng.js?v=20261224134132';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261224134132';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224134132';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261224134132';
-import * as UNI from './universe.js?v=20261224134132';
-import { afterGame, mood } from './voices.js?v=20261224134132';
-import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224134132';
-import * as STAFF from './staff.js?v=20261224134132';
-import * as DG from './delegate.js?v=20261224134132';
-import * as LD from './leaders.js?v=20261224134132';
-import * as TR from './training.js?v=20261224134132';
-import { boardWeek } from './board.js?v=20261224134132';
-import { deskWeek } from './desk.js?v=20261224134132';
-import { movesWeek } from './moves.js?v=20261224134132';
-import { storyWeek } from './stories.js?v=20261224134132';
-import { teamRating, squadOf } from './world.js?v=20261224134132';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261224140132';
+import { rng, hash } from './rng.js?v=20261224140132';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261224140132';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224140132';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261224140132';
+import * as UNI from './universe.js?v=20261224140132';
+import { afterGame, mood } from './voices.js?v=20261224140132';
+import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224140132';
+import * as STAFF from './staff.js?v=20261224140132';
+import * as DG from './delegate.js?v=20261224140132';
+import * as LD from './leaders.js?v=20261224140132';
+import * as TR from './training.js?v=20261224140132';
+import { boardWeek } from './board.js?v=20261224140132';
+import { deskWeek } from './desk.js?v=20261224140132';
+import { movesWeek } from './moves.js?v=20261224140132';
+import { storyWeek } from './stories.js?v=20261224140132';
+import { teamRating, squadOf } from './world.js?v=20261224140132';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
@@ -58,7 +58,7 @@ export function playFixture(W, f) { const m = runTo(newMatch(W, f)); applyMatch(
 
 export function applyMatch(W, f, m) {
   const res = summary(m);
-  f.res = res;
+  if (![f.h, f.a].includes(W.user)) delete res.box; f.res = res;
   const r = rng(hash(W.seed, W.year, 'after', f.id));
   const th = total(res.h), ta = total(res.a);
   // A straight red costs the next match (one match is the usual minimum); two cautions cost only the rest of this one.

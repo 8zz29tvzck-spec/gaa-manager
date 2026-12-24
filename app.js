@@ -1,30 +1,31 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224134132';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224134132';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224134132';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224134132';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224134132';
-import { step, scoreStr, total, minute, runTo, answer, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224134132';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224134132';
-import * as L from './loop.js?v=20261224134132';
-import * as UNI from './universe.js?v=20261224134132';
-import * as VO from './voices.js?v=20261224134132';
-import * as ST from './stories.js?v=20261224134132';
-import * as PB from './playbook.js?v=20261224134132';
-import * as HL from './replay.js?v=20261224134132';
-import * as SC from './scandals.js?v=20261224134132';
-import * as RU from './rules.js?v=20261224134132';
-import * as LD from './leaders.js?v=20261224134132';
-import * as DG from './delegate.js?v=20261224134132';
-import * as STAFF from './staff.js?v=20261224134132';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224134132';
-import * as DESK from './desk.js?v=20261224134132';
-import * as MV from './moves.js?v=20261224134132';
-import * as TR from './training.js?v=20261224134132';
-import * as BD from './board.js?v=20261224134132';
-import * as MG from './mini.js?v=20261224134132';
-import { hexRgb, lum, contrast, mix, toHex, readable, theme } from './theme.js?v=20261224134132';
-import * as SV from './save.js?v=20261224134132';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224140132';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224140132';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224140132';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224140132';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224140132';
+import { step, scoreStr, total, minute, runTo, answer, order, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224140132';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224140132';
+import * as L from './loop.js?v=20261224140132';
+import * as UNI from './universe.js?v=20261224140132';
+import * as VO from './voices.js?v=20261224140132';
+import * as ST from './stories.js?v=20261224140132';
+import * as PB from './playbook.js?v=20261224140132';
+import * as HL from './replay.js?v=20261224140132';
+import * as SC from './scandals.js?v=20261224140132';
+import * as RU from './rules.js?v=20261224140132';
+import * as BU from './boxui.js?v=20261224140132';
+import * as LD from './leaders.js?v=20261224140132';
+import * as DG from './delegate.js?v=20261224140132';
+import * as STAFF from './staff.js?v=20261224140132';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224140132';
+import * as DESK from './desk.js?v=20261224140132';
+import * as MV from './moves.js?v=20261224140132';
+import * as TR from './training.js?v=20261224140132';
+import * as BD from './board.js?v=20261224140132';
+import * as MG from './mini.js?v=20261224140132';
+import { hexRgb, lum, contrast, mix, toHex, readable, theme } from './theme.js?v=20261224140132';
+import * as SV from './save.js?v=20261224140132';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -329,7 +330,7 @@ function scoutCard(f, opp) {
 }
 function reviewCard(f) {
   if (!f.res?.rv || HURL()) return ''; const us = f.h === W.user ? 0 : 1; if (![f.h, f.a].includes(W.user)) return '';
-  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>`;
+  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>${BU.report(f.res.box?.[us])}`;
 }
 
 // ---------- talks: keeping men, and winning them ----------
@@ -506,18 +507,19 @@ const EV = {
   black: e => HURL() ? `Sin bin: ${e.name} goes off for ten minutes for a cynical foul.` : `Black card: ${e.name} goes to the sin bin for ten minutes.`, back: e => `${e.name} is back from the sin bin.`,
   sub: e => `Substitution: ${e.name} on for ${e.outName}.`, ht: () => 'Half-time.', et: () => 'Level at full-time. Extra time.', eth: () => 'Half-time in extra time.',
   ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
+  shout: e => e.txt, called: e => e.txt, worn: e => e.txt, order: e => e.txt,
   steal: () => 'Kick-out intercepted! They are in here.',
 };
 function startLive(f) {
   const m = L.newMatch(W, f); m.film = !HURL(); if (m.film) HL.warm(); LASTM = m.film ? { m, id: f.id } : null;
   if (m.film && asksOn()) m.coach = f.h === W.user ? 0 : 1;
-  LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed', open: VO.opening(W, f) };
+  if (m.film && asksOn()) order(m, { side: m.coach, kind: 'box', on: true }); LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed', open: VO.opening(W, f) };
   open('live', { title: `${W.teams[f.h].short} v ${W.teams[f.a].short}` });
   tickLive();
 }
 function tickLive() {
   clearTimeout(LM?.timer);
-  if (!LM || LM.m.done || LM.paused || LM.m.ask) return;
+  if (!LM || LM.m.done || LM.paused || LM.m.ask || LM.box) return;
   const m = LM.m; const n = LM.speed >= 99 ? 999 : LM.speed, from = m.ev.length;
   for (let i = 0; i < n && !m.done && !m.ask; i++) {
     const before = m.ev.length; step(m);
@@ -526,7 +528,7 @@ function tickLive() {
   showFrom(from);
 }
 function showFrom(from, mine) { // clips for what has just happened, then on with the match, unless it is waiting for you
-  const m = LM.m, on = () => { if (LM && !LM.m.done && !LM.paused && !LM.m.ask) LM.timer = setTimeout(tickLive, LM.speed >= 99 ? 0 : clips.length ? 350 : 650); };
+  const m = LM.m, on = () => { if (LM && !LM.m.done && !LM.paused && !LM.m.ask && !LM.box) LM.timer = setTimeout(tickLive, LM.speed >= 99 ? 0 : clips.length ? 350 : 650); };
   const clips = m.film && LM.speed < 99 && HL.prefs().mode !== 'off' ? m.ev.slice(from).filter(e => HL.wanted(e) || (mine && e.src && e.on && e.pid !== undefined && !['tip', 'lost'].includes(e.type))) : []; // you always see what came of your own call
   if (m.done) finishLive(); else renderSheet();
   if (m.ask) $('#sheet .sheet')?.scrollTo(0, 0);
@@ -535,11 +537,13 @@ function showFrom(from, mine) { // clips for what has just happened, then on wit
 }
 // Decisions that stop the match. The chances shown are the ones the engine rolls against (rules.js).
 const asksOn = () => { try { return localStorage.getItem('gaam.asks') !== 'off'; } catch { return true; } };
-function setAsks(v) { try { localStorage.setItem('gaam.asks', v ? 'on' : 'off'); } catch {} if (LM && !LM.m.done) LM.m.coach = v ? LM.us : null; }
+function setAsks(v) { try { localStorage.setItem('gaam.asks', v ? 'on' : 'off'); } catch {} if (LM && !LM.m.done) myBox(v); }
+// Whether you are the one on the sideline. When you are not, your selectors shout and decide.
+function myBox(on) { const m = LM.m; m.coach = on ? LM.us : null; if (!!m.s[LM.us].box.own !== !!on) order(m, { side: LM.us, kind: 'box', on: !!on }); if (!on) LM.box = null; }
 function decide(v) { const m = LM.m, from = m.ev.length; clearTimeout(LM.timer); answer(m, v); showFrom(from, true); }
 function askCard() {
   const q = LM.m.ask, us = LM.m.s[LM.us], mg = total(us.sc) - total(LM.m.s[1 - LM.us].sc);
-  return `<section class="card attn askcard" role="group" aria-label="Your decision"><div class="row"><h2 class="grow" style="margin:0">${esc(RU.KINDS[q.kind].t)}</h2><b>${mg ? `${Math.abs(mg)} ${mg > 0 ? 'up' : 'down'}` : 'Level'}</b></div><p style="margin:4px 0 8px">${esc(RU.ASK[q.kind](q.c))}</p>
+  return `<section class="card attn askcard" role="group" aria-label="Your decision"><div class="row"><h2 class="grow" style="margin:0">${esc(RU.KINDS[q.kind].t)}</h2><b>${mg ? `${Math.abs(mg)} ${mg > 0 ? 'up' : 'down'}` : 'Level'}</b></div><p style="margin:4px 0 8px">${esc(RU.question(q, mg))}</p>
     <div class="opts">${q.opts.map(o => `<button data-mans="${o.v}"><b>${esc(o.label)}</b><small>${esc(RU.words(o))}</small></button>`).join('')}</div>
     <button class="link" data-act="asksoff" data-noswipe>Let my selectors make these calls</button></section>`;
 }
@@ -577,12 +581,13 @@ function liveSheet() {
   const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}${W.uni ? LM.open.map(t => `<li><b class="m">0'</b><span>${esc(t)}</span></li>`).join('') : ''}</ul></section>`;
   if (m.done) return `<div class="side">${sb}<div class="row">${ctl}${m.film ? reelRow(m) : ''}</div><section class="card">${stats}</section></div><div>${reviewCard(LM.f)}${playerLines(m)}${feed}</div>`;
   if (m.ask) return `<div class="wide asking">${sb}${askCard()}<section class="card"><h3>Commentary</h3><ul class="feed">${evs}</ul></section></div>`;
+  if (LM.box) return `<div class="wide asking">${sb}<section class="card bxtray">${BU.tray(m, LM.us, LM.box)}</section></div>`;
   const tabs = [['feed', 'Commentary'], ['stats', 'Stats'], ['tac', 'Tactics'], ['subs', `Subs ${us.subs}/${m.subsMax + (m.et ? 2 : 0)}`]];
   const panels = `<section class="card pn p-stats">${stats}</section>
     <section class="card pn p-tac">${Object.keys(TACTICS).filter(k => !(HURL() && k === 'press')).map(k => `${HURL() ? '' : `<span class="sub">${TAC_HELP[k][0]}</span>`}<div class="seg" role="group" aria-label="${k}" style="margin-bottom:6px">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-ltac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div>`).join('')}
     <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<label class="row"><input type="checkbox" data-act="lasks" ${asksOn() ? 'checked' : ''}> <span class="sub">Stop the match for my decisions</span></label><span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
     <section class="card pn p-subs">${LM.subOut ? subIn(us) : subOut(us)}</section>`;
-  return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>${LM.ht && W.uni ? breakCard() : ''}
+  return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>${m.film && m.coach === LM.us ? BU.row(m, LM.us) : ''}${LM.ht && W.uni ? breakCard() : ''}
     <div class="seg vtabs" role="group" aria-label="Match panels">${tabs.map(([k, l]) => `<button class="t-${k}" data-ltab="${k}" aria-pressed="${LM.tab === k}">${l}</button>`).join('')}</div>${panels}</div><div>${feed}</div></div>`;
 }
 // Half-time: one talk, and one thing your selector would change.
@@ -760,13 +765,16 @@ document.addEventListener('click', async e => {
   if (d.hlm || d.hls) { if (d.hlm) HL.setPref('mode', d.hlm); else HL.setPref('scores', d.hls === '1'); return LM ? renderSheet() : render(); }
   if (d.clip) { const m = LM ? LM.m : LASTM?.m, e = m?.ev[+d.clip] && HL.whole(m, m.ev[+d.clip]); if (!e) return; if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); clearTimeout(LM?.timer); return playClips(m, [e], () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); }); }
   if (d.mans) return decide(d.mans);
-  if (d.speed) { LM.speed = +d.speed; LM.m.coach = LM.speed < 99 && LM.m.film && asksOn() ? LM.us : null; if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
+  if (d.speed) { LM.speed = +d.speed; myBox(LM.speed < 99 && LM.m.film && asksOn()); if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
   if (d.talkht) { const t = L.halfTimeTalk(W, LM.m, LM.us, d.talkht); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'talk', v: t.v }); LM.said = t.say; return renderSheet(); }
   if (d.httac) { const [k, v] = d.httac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; LM.took = true; return renderSheet(); }
   if (d.train) { TR.setPlan(W, d.train); save(); return render(); }
   if (d.watch) { const l = TR.watch(W, d.watch === 'new' ? null : +d.watch); if (l) TR.ensure(W).saw = l; save(); return render(); }
   if (d.forget) { TR.forget(W, +d.forget); TR.ensure(W).saw = ''; save(); return render(); }
   if (d.ltac) { const [k, v] = d.ltac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; return renderSheet(); }
+  if (d.box !== undefined) { clearTimeout(LM.timer); LM.box = d.box || null; renderSheet(); $('#sheet .sheet')?.scrollTo(0, 0); if (!LM.box) LM.timer = setTimeout(tickLive, 650); return; }
+  if (d.shout) { const m = LM.m, from = m.ev.length; order(m, { side: LM.us, kind: 'shout', k: d.shout, id: d.id ? +d.id || d.id : null }); LM.box = null; LM.tab = 'feed'; return showFrom(from); }
+  if (d.callplay !== undefined) { clearTimeout(LM.timer); order(LM.m, { side: LM.us, kind: 'call', k: d.callplay }); LM.box = null; return showFrom(LM.m.ev.length); }
   if (d.ltab) { LM.tab = d.ltab; return renderSheet(); }
   if (d.subout) { LM.tab = 'subs'; LM.subOut = +d.subout; return renderSheet(); }
   if (d.subin) {

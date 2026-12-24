@@ -44,6 +44,17 @@ export const CONFIG = {
   setp: { stops: 6, tip: 0.17, tip2: 0.11, saveOut: 0.3, sideline: 0.026, breachRate: 0.0062, penalty: 0.05, denyBlack: 0.4, markRate: 0.05, koMark: 0.09, yellow: 0.034, straight: 0.0006, careful: 0.1,
     f45: 0.62, side: 0.36, arc: 0.51, blast: 0.2, blastOver: 0.3, mark: 0.9, markOn: 0.22, markOver: 0.28, pen: 0.76, short: { goal: 0.03, two: 0.1, one: 0.29 } },
 
+  // The sideline (bench.js). shouts and plays are per half; mins: how long a shout lasts; again: what a repeat is worth; tire: extra minutes in the legs.
+  // rival: chance per possession that a side with no manager watching gives one. fx: good grows with how well it suits the moment, cost never changes;
+  // shot, conv and pick are yours, the ones ending in E are theirs. early: set pieces may use this many of a match's stops before the 50th minute.
+  bench: {
+    shouts: 2, plays: 2, mins: 9, again: [1, 0.6, 0.35], tire: 2.5, rival: 0.03, early: 2, sets: 4,
+    fx: { settle: { good: { conv: 1.13 }, cost: { shot: 0.95 } }, fast: { good: { shot: 1.15 }, cost: { conv: 0.95 } }, feed: { good: {}, cost: {} },
+      tight: { good: { shotE: 0.86 }, cost: { freeE: 1.12, black: 1.6 } }, mind: { good: { goalE: 0.5, shotE: 0.95 }, cost: { convE: 1.04 } }, lift: { good: { shot: 1.07, shotE: 0.94 }, cost: {} } },
+    feed: { pick: 3.2, edge: [1.12, 3], read: 0.9 }, // how much more ball he sees, his first few shots, and after they have worked it out
+    late: { one: 0.72, two: 0.42, goal: 0.21, over: 0.22, keep: 0.86, secs: 110 },
+  },
+
   // Shared calendar. Week 1 is the weekend of Saturday 23 January 2027 (league round 1, confirmed fixtures).
   // Weeks match the GAA 2027 master fixtures schedule (Hogan Stand, Dec 2026): league finals 27-28 Mar, SFC R1 22-23 May,
   // R2 12-13 Jun, R3 19-20 Jun, QF 26-27 Jun, SF 10-11 Jul, final 25 Jul, Tailteann final 10 Jul.

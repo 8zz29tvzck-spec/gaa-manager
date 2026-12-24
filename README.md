@@ -59,6 +59,8 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 
 **The board** (`board.js`). After the league the board compares your table position with what they expected. If they are worried you have to answer, and one of the answers stakes your job on a number of championship wins. Broken promises cost more each time in a row, and at 30 confidence or less you are let go at the end of the season.
 
+**The sideline** (`bench.js`, `boxui.js`). In a live match you have two shouts and two called plays a half, under the score. A shout lasts nine minutes, works best when it suits the moment and loses its punch when repeated; the figures on its button are the ones the engine reads. The match also stops for the big calls: pushing up on their kick-out, where ours goes, a man down or a man extra, the bench, and a late two-pointer. Set pieces and sideline calls together stop a match six times at most, and "Let my selectors make these calls" switches them off. Rival managers shout too. Over 2,500 even games a setting, shouts that suit the moment won 55%, none at all 48%, and no single shout above 53%. Answering every call badly cost about a point a game. Those effects are game estimates, not measured from real matches.
+
 **Scouting and rivals who adjust** (`playbook.js`, `engine.js`). The free tip and the full report both show how often they are right (about 58% and 84% with an average analyst). Do the same thing three games running and rival managers may come ready for it. They may also change one thing at half-time. At half-time in a live match you get one team talk and one suggestion.
 
 **Balance.** `node tools/balance.mjs [worlds] [seasons] [real|open|wild]` prints how closely results follow strength. December 2026: the engine used to be far too predictable (the stronger side won 99% of games at a 6 to 9 point rating gap, and only three counties ever won the Sam Maguire in 60 simulated seasons). `CONFIG.match.qScale` 0.3 brings that to about 80%, with eight different winners in 40 seasons.
@@ -125,6 +127,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `pov.js`, `povui.js` match decisions through your eyes; `body3d.js`, `motion.js`, `assets/`, `tools/players/` the 3D players
 - `tools/careers.mjs` whole careers simulated (`POL=auto|safe|rand|worst` sets how matches are played), `tools/choices.mjs` match decisions where one choice is too good
 - `rules.js` set pieces, cards, league trial rules and the choices they give you
+- `bench.js` shouts, called plays and sideline decisions; `boxui.js` their markup
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
 - `training.js` the week's work and club games; `board.js` the review after the league
 - `leaders.js` leadership group; `desk.js` decisions waiting for you; `scandals.js` incidents and the end-of-season day

@@ -1,7 +1,8 @@
 // Set-piece rules of Gaelic football and the choices they give a side: 45s, marks, sideline kicks, penalties, frees for a broken 4/3, and cards.
 // engine.js decides when one happens; this file says what the choices are, what each is worth and which one a sideline would take left alone.
 // The chance on a button is the chance the engine rolls against. Sources are in the README; how often things happen, and every chance, is a game estimate.
-import { CONFIG } from './config.js?v=20261224134132';
+import { DECIDE } from './bench.js?v=20261224140132';
+import { CONFIG } from './config.js?v=20261224140132';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), pc = p => `${Math.round(p * 100)}%`;
 // The rules a competition is played under: the 2027 trials apply to the league and nowhere else.
@@ -52,14 +53,15 @@ export const odds = o => { let left = 1; return o.ways.map(([p, pts]) => { const
 const WORTH = { 1: 'a point', 2: 'two points', 3: 'a goal' }, BRIEF = { 1: 'point', 2: 'two-pointer', 3: 'goal' };
 export const words = o => { if (o.note) return o.note; const w = odds(o).filter(([p]) => p >= 0.005); return w.length > 1 ? w.map(([p, n]) => `${pc(p)} ${BRIEF[n]}`).join(' · ') : `${pc(w[0][0])} for ${WORTH[w[0][1]]}`; };
 // What a sideline does left to itself: the best return, but the clock and the scoreboard matter late on.
-export function choose(kind, opts, mg, mn) {
-  if (kind === 'red') return mg > 0 ? 'def' : mg < -3 && mn > 50 ? 'att' : 'same';
+export function choose(kind, opts, mg, mn, c) {
+  if (DECIDE[kind]?.pick) return DECIDE[kind].pick(c, mg, mn); if (kind === 'red') return mg > 0 ? 'def' : mg < -3 && mn > 50 ? 'att' : 'same';
   const late = mn >= 62, need = -mg, val = o => { const w = odds(o), ev = w.reduce((s, [p, n]) => s + p * n, 0);
     if (!late || need > 9) return ev; if (need < 0) return w.reduce((s, [p]) => s + p, 0) + ev * 0.2;
     return w.reduce((s, [p, n]) => s + p * (n > need ? 1 : n === need ? 0.6 : need > 3 ? n / need * 0.5 : 0.15), 0) + ev * 0.05; };
   return opts.reduce((b, o) => (val(o) > val(b) + 1e-9 ? o : b)).v;
 }
 // Worth stopping the match for? A penalty is only a question near the end, when a point might do.
+export const question = (q, mg) => (DECIDE[q.kind] ? DECIDE[q.kind].ask(q.c, mg) : ASK[q.kind](q.c));
 export const worthAsking = (kind, mg, mn) => kind !== 'pen' || (mn >= 58 && mg >= -1 && mg <= 2);
 export const ASK = {
   45: () => 'They put it over their own end line. A 45 is worth one.',
@@ -69,3 +71,4 @@ export const ASK = {
   pen: () => 'Penalty, and not long left. Three points or one?',
   red: () => 'You are a man down for the rest of the day, and he cannot be replaced.',
 };
+Object.assign(KINDS, DECIDE);

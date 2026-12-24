@@ -1,16 +1,16 @@
 // Be a player: runs the view from the pitch during a match decision. It owns one full-screen element, so the canvas survives
 // redraws of the page. pov.js moves the players, pitch3d.js draws them, proapp.js still handles every tap that means something.
-import * as V from './pov.js?v=20261224134132';
-import * as U from './proui.js?v=20261224134132';
-import { ME } from './procore.js?v=20261224134132';
-import { kits } from './highlights.js?v=20261224134132';
+import * as V from './pov.js?v=20261224140132';
+import * as U from './proui.js?v=20261224140132';
+import { ME } from './procore.js?v=20261224140132';
+import { kits } from './highlights.js?v=20261224140132';
 
 const KEY = 'gaam.pov', still = matchMedia('(prefers-reduced-motion: reduce)');
 let mode = null, broken = false, mod = null, A = null;
 export const able = () => !broken;
 export function wanted() { if (mode === null) { try { mode = localStorage.getItem(KEY) || 'on'; } catch { mode = 'on'; } } return !broken && mode !== 'off'; }
 export function want(on) { mode = on ? 'on' : 'off'; try { localStorage.setItem(KEY, mode); } catch {} }
-const get = () => (mod ||= import('./pitch3d.js?v=20261224134132').catch(e => { mod = null; throw e; }));
+const get = () => (mod ||= import('./pitch3d.js?v=20261224140132').catch(e => { mod = null; throw e; }));
 export const warm = () => { if (wanted()) get().catch(() => {}); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const $ = s => A.el.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));

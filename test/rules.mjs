@@ -7,10 +7,10 @@ for (const f of W.fx.slice(0, 112)) {
   // One side answers for itself, cycling through the choices; the same answers must give the same match.
   const m = newMatch(W, f); m.coach = n % 2; let k = 0; const first = n;
   while (!m.done) { step(m); let guard = 0; while (m.ask) { ok(++guard < 9, 'asks in a loop'); const q = m.ask; asked[q.kind] = (asked[q.kind] || 0) + 1; stops++; k++;
-    ok(q.opts.length >= 2 && q.opts.every(o => o.label && R.words(o)) && !/NaN|undefined/.test(R.ASK[q.kind](q.c) + q.opts.map(o => o.label + R.words(o)).join()), 'words ' + q.kind); for (const o of q.opts) ok(R.odds(o).reduce((s, [p]) => s + p, 0) <= 1.0001, 'odds');
+    ok(q.opts.length >= 2 && q.opts.every(o => o.label && R.words(o)) && !/NaN|undefined/.test(R.question(q, total(m.s[q.side].sc) - total(m.s[1 - q.side].sc)) + q.opts.map(o => o.label + R.words(o)).join()), 'words ' + q.kind); for (const o of q.opts) if (o.ways) ok(R.odds(o).reduce((s, [p]) => s + p, 0) <= 1.0001, 'odds');
     if (q.kind === 'side') ok(q.opts[0].two === (q.c.d >= 20 || !!m.R.trial), 'what a sideline is worth'); if (q.kind === 'breach') ok(q.opts.length === (m.R.trial ? 3 : 2), 'the 13 metre free is a league trial');
     const o = q.opts[(first + k) % q.opts.length], me = m.s[q.side], b = total(me.sc), id = `${q.kind} ${o.v}`; step(m); ok(m.ask === q, 'the match waits'); answer(m, o.v);
-    if (o.ways.length && o.v !== 'short') { const h = hit[id] || (hit[id] = [0, 0, 0]); h[0]++; h[1] += R.odds(o).reduce((s, [p]) => s + p, 0); h[2] += total(me.sc) > b ? 1 : 0; } } }
+    if (o.ways?.length && o.v !== 'short') { const h = hit[id] || (hit[id] = [0, 0, 0]); h[0]++; h[1] += R.odds(o).reduce((s, [p]) => s + p, 0); h[2] += total(me.sc) > b ? 1 : 0; } } }
   const again = runTo(newMatch(W, f, summary(m).inputs)); ok(key(again) === key(m), 'replay differs');
   const plain = runTo(newMatch(W, f)), lazy = newMatch(W, f); lazy.coach = 0; runTo(lazy); ok(key(plain) === key(lazy), 'left alone it is the same match'); most = Math.max(most, k);
   for (const e of plain.ev) T[e.type + (e.src === '45' ? 45 : '')] = (T[e.type + (e.src === '45' ? 45 : '')] || 0) + 1; n++; pts += plain.s.reduce((s, x) => s + total(x.sc), 0);
