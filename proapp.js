@@ -1,12 +1,12 @@
 // Be a player: runs the screens in proui.js on the rules in pro.js. Its own save, separate from the manager's game.
-import { CONFIG } from './config.js?v=20261224124012';
-import { COUNTIES } from './data/counties.js?v=20261224124012';
-import { CLUBS } from './data/clubs.js?v=20261224124012';
-import { rng } from './rng.js?v=20261224124012';
-import { theme as colours } from './theme.js?v=20261224124012';
-import * as SV from './save.js?v=20261224124012';
-import * as P from './pro.js?v=20261224124012';
-import * as U from './proui.js?v=20261224124012';
+import { CONFIG } from './config.js?v=20261224125137';
+import { COUNTIES } from './data/counties.js?v=20261224125137';
+import { CLUBS } from './data/clubs.js?v=20261224125137';
+import { rng } from './rng.js?v=20261224125137';
+import { theme as colours } from './theme.js?v=20261224125137';
+import * as SV from './save.js?v=20261224125137';
+import * as P from './pro.js?v=20261224125137';
+import * as U from './proui.js?v=20261224125137';
 
 const $ = s => document.querySelector(s), later = ms => new Promise(r => setTimeout(r, ms));
 let W = null, D = null, O = null, tab = 'home', span = 'season', kept = null, busy = false, stop = false, bad = false, note = '';

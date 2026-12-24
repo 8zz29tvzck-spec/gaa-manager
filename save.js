@@ -1,8 +1,8 @@
 // Saving W: local storage, plus an export code that can be pasted into another browser.
-import { CONFIG, applySport } from './config.js?v=20261224124012';
-import { PANELS } from './data/panels.js?v=20261224124012';
-import { ensureUniverse } from './universe.js?v=20261224124012';
-import { resetIds } from './gen.js?v=20261224124012';
+import { CONFIG, applySport } from './config.js?v=20261224125137';
+import { PANELS } from './data/panels.js?v=20261224125137';
+import { ensureUniverse } from './universe.js?v=20261224125137';
+import { resetIds } from './gen.js?v=20261224125137';
 
 const KEY = 'gaam.save';
 

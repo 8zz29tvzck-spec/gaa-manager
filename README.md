@@ -35,6 +35,12 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 
 **The desk** (`desk.js`). Everything that needs an answer from you, from any module, waits in one queue and lapses in one way.
 
+**Be a player** (`pro.js`, `procore.js`, `proteams.js`, `promatch.js`, `prorival.js`, `proui.js`, `proapp.js`). A second career with its own save (`gaam.pro`; `main.js` opens whichever game you were last in). You pick parents, make four childhood choices and an archetype, then go from school, club and county minor to under-20, college, club senior and the county panel. It runs on the same world and match engine as the manager game, with nobody in the manager's chair. At your moments the match stops (`promatch.js`), your choice is rolled against the chance on the button, and the result goes into the match through `act()` in `engine.js`. Previews and results read the same effect lists (`procore.js`), so a button cannot promise something else. Words and numbers are in `data/pro*.js`; tuning is `CONFIG.pro`. Nobody is paid: there are no wages, contracts or transfers. Your rival, teammates below county level and managers are invented, and serious storylines only happen to you or to them.
+
+- Age grades and dates: [GAA Master Fixtures Booklet 2027](https://www.gaa.ie/api/images/image/upload/t_q-best/prd/umdqsbqqaz0qjnnh48yo.pdf) (senior county players must be 18 before 1 January; under-20 needs a 17th birthday before 1 January). [Minor stays under-17 for 2027](https://clarechampion.ie/minor-remains-at-u-17-for-2027/); Congress in February 2027 may [vote on under-18](https://www.irishexaminer.com/sport/gaa/arid-41895586.html), so check again then.
+- Underage dates follow [Munster's 2027 plan](https://munster.gaa.ie/2026/12/munster-gaa-2027-under-20-and-minor-hurling-and-football-fixtures-confirmed); club dates follow [Cork's 2027 draw](https://www.irishexaminer.com/sport/gaa/arid-41953795.html); the Sigerson Cup follows the [2026 draw](https://hoganstand.com/Article/Index/338699). Rounds in between, the schools cup and every club and college strength are game estimates.
+- Club names: each county's Senior Football Championship page and the list of Gaelic games clubs on Wikipedia, read 24 December 2026. London has 8 clubs here, and New York is not playable.
+
 **Set pieces, cards and the league trials** (`rules.js`). 45s, marks, sideline kicks, penalties, frees for a broken 4/3, yellow and red cards. `rules.js` holds the choices each one gives you and what they are worth; the chance on the button is the one the engine rolls against. A live match stops for your answer (six times at most, off switch under Tactics); anything you leave goes to your selectors, and rivals decide the same way. An answer is an input (`ans`), so a match replays exactly. Rules used, and where they come from:
 
 - 45: free off the ground on the 45 m line, always one point (rule 2.8, 2.13). Sideline kick from the hands (2.9). Kick-out mark beyond the 45, advanced mark inside the 20 from a kick from the 45 or further (2.12). Penalty 11 m out (2.4). At least four back, goalkeeper included, and three outfield players up (2.14); the free is from the centre of the 20 m line or from outside the arc (4.36). Any two cautions, yellow or black, send a player off, and he is not replaced. [GAA Official Guide Part 2, April 2026](https://learning.gaa.ie/sites/default/files/2026-04/GAA%20Rule%20Book%20April%202026.pdf), and [gaelicfootballguide.com](https://gaelicfootballguide.com/rules/) for the parts of it that could not be read directly.
@@ -109,6 +115,8 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `gen.js` player generation and position ratings; `dev.js` yearly development
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
+- `main.js` opens the manager game or the player career
+- `pro*.js`, `data/pro*.js`, `data/clubs.js` the player career
 - `rules.js` set pieces, cards, league trial rules and the choices they give you
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
 - `training.js` the week's work and club games; `board.js` the review after the league

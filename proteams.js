@@ -1,10 +1,10 @@
 // Be a player: the teams you play for besides the county seniors, and the year they share. School, county minors, under-20s, club and college.
 // Every team here is built from the seed when it is needed, so nothing is saved but results. The same names come up through the grades with you.
-import { rng, hash } from './rng.js?v=20261224124012';
-import { CONFIG } from './config.js?v=20261224124012';
-import { makePlayer, ratingFor, getNextId, resetIds } from './gen.js?v=20261224124012';
-import { C, ME, RIV, clamp, me, rating } from './procore.js?v=20261224124012';
-import { CLUBS, COLLEGES } from './data/clubs.js?v=20261224124012';
+import { rng, hash } from './rng.js?v=20261224125137';
+import { CONFIG } from './config.js?v=20261224125137';
+import { makePlayer, ratingFor, getNextId, resetIds } from './gen.js?v=20261224125137';
+import { C, ME, RIV, clamp, me, rating } from './procore.js?v=20261224125137';
+import { CLUBS, COLLEGES } from './data/clubs.js?v=20261224125137';
 
 // Stages by week (week 1 is the last weekend of January). 2027 dates: Munster GAA for the provincial under-20 (final 29 April) and minor (10 May)
 // championships; the GAA master fixtures booklet for the All-Ireland under-20 (8-9 and 15-16 May) and club dates (January finals); Cork's 2027 draw for a
@@ -98,7 +98,7 @@ function opponent(w, c, st) {
   const away = c === 'pclub' || c === 'aiclub', ctys = c === 'pclub' ? Object.values(T).filter(t => t.prov === T[cty].prov && t.id !== cty && t.id !== 'NY') : c === 'aiclub' ? Object.values(T).filter(t => t.prov !== T[cty].prov && !['NY', 'LDN'].includes(t.id)) : [T[cty]];
   const L = away ? ctys.map(t => { const i = Math.min(clubsOf(t.id).length - 1, Math.floor(rng(hash(w.seed, 'champ', t.id, w.year)).next() ** 2 * 7)); return { key: `k${t.id}${i}`, t, i }; }) : clubsOf(cty).map((_, i) => ({ key: `k${cty}${i}`, t: T[cty], i })).filter(z => z.i !== P.club);
   const x = choose(L, z => clubRating(w, z.t.id, z.i) + r.normal(0, 3)), n = clubsOf(x.t.id)[x.i];
-  return { key: x.key, id: 'OPP', cty: x.t.id, name: n, short: short(n), col: colour(n), rt: clubRating(w, x.t.id, x.i) - (c === 'clubminor' ? 14 : 0) + hard * 1.1 + (away ? 2 : 0), age: c === 'clubminor' ? 16 : 0, note: away ? x.t.name : '', riv: !!P.riv && P.riv.cty === x.t.id && P.riv.club === x.i && c !== 'clubminor' };
+  return { key: x.key, id: 'OPP', cty: x.t.id, name: n, short: short(n), col: colour(n), rt: clubRating(w, x.t.id, x.i) - (c === 'clubminor' ? 14 : 0) + (c === 'clubminor' ? 0 : 3.5) + hard * 1.4 + (away ? 3 : 0), age: c === 'clubminor' ? 16 : 0, note: away ? x.t.name : '', riv: !!P.riv && P.riv.cty === x.t.id && P.riv.club === x.i && c !== 'clubminor' };
 }
 export function addGame(w, c, st) {
   const wk = COMPS[c].st.find(x => x[0] === st)[1], P = w.pro, big = st === 'SF' || st === 'F';

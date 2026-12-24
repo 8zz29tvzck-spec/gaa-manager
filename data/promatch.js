@@ -55,7 +55,7 @@ export const MOMENTS = [
     ['Take the mark', ['free', 'kick'], -3, 'point', 'wide', 'You take your time, and then you take your point.', 'All that time, and you still hurry it.', { put: 1 }],
     ['Play on, and go at goal', ['pace', 'strength'], -9, 'on', 'lost', '{foe} stops for the whistle. You do not.', '{foe} was waiting for you to try it.', { ok: 's_square', to: [9, 0] }],
     ['Slip it to {mate} on the run', ['pass', 'vision'], 9, 'gassist', 'lost', '{mate} comes off your shoulder and buries it.', '{mate} had stopped running.']] },
-  { id: 'brokenplay', who: ['FF', 'HF', 'MF'], on: 'a', x: [5, 11], w: 'c', t: 'It is bouncing around the small square like a dropped sliotar. Everybody has kicked at it, and nobody has hit it.', ch: [
+  { id: 'brokenplay', who: ['FF', 'HF', 'MF'], on: 'a', x: [5, 11], w: 'c', t: 'It is bouncing around the small square like a loose hen. Everybody has kicked at it, and nobody has hit it.', ch: [
     ['Pull on it', ['kick', 'pace'], 15, 'goal', 'saved', 'In off somebody\'s knee. You are claiming it.', 'It hits the goalkeeper, who knows nothing about it.'],
     ['Pick it up and get a shot away', ['tackle', 'kick'], -19, 'point', 'lost', 'You dig it out and fist it over the bar.', 'You are buried under four of them.'],
     ['Draw the foul', ['strength', 'vision'], 11, 'pen', 'lost', 'You get your body in front, and down you go. Penalty.', 'The referee tells you to get up.']] },

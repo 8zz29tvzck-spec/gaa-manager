@@ -1,10 +1,10 @@
 // Be a player: who you are. Parents, childhood, skills and their ceilings, archetypes, abilities, feelings, and how a choice is shown and applied.
 // Rules only, no DOM. Your state is W.pro, and you are also an ordinary player in W.players, so matches treat you like anyone else.
-import { CONFIG } from './config.js?v=20261224124012';
-import { rng } from './rng.js?v=20261224124012';
-import { ATTRS, ATTR_LABEL, WEIGHTS, ratingFor, personName } from './gen.js?v=20261224124012';
-import { ARCH, ABIL, COMBOS } from './data/proskills.js?v=20261224124012';
-import { PARENTS, HOMES, YOUTH } from './data/prolife.js?v=20261224124012';
+import { CONFIG } from './config.js?v=20261224125137';
+import { rng } from './rng.js?v=20261224125137';
+import { ATTRS, ATTR_LABEL, WEIGHTS, ratingFor, personName } from './gen.js?v=20261224125137';
+import { ARCH, ABIL, COMBOS } from './data/proskills.js?v=20261224125137';
+import { PARENTS, HOMES, YOUTH } from './data/prolife.js?v=20261224125137';
 
 export const C = CONFIG.pro, ME = 900001, RIV = 900002; // fixed ids, far above any the world hands out
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), r1 = v => Math.round(v * 10) / 10;
