@@ -1,0 +1,3 @@
+`body.py` reads `makehuman/data` from github.com/makehumancommunity/makehuman: `3dobjs/base.obj`, `rigs/default.mhskel`, `rigs/default_weights.mhw` and these under `targets/macrodetails`: `caucasian-`, `african-` and `asian-male-young`, `universal-male-young-` with `maxmuscle-averageweight`, `averagemuscle-averageweight` and `maxmuscle-maxweight`, and `proportions/male-young-maxmuscle-averageweight-idealproportions`.
+
+`moves.py` reads these from `data/` in github.com/una-dinosauria/cmu-mocap, all in one folder: 02_01, 02_04, 11_01, 16_35, 49_04, 78_06, 82_06, 82_08, 90_16, 102_10, 127_05, 139_16, 140_01, 140_02, 140_04, 140_08, 141_01, 143_39.

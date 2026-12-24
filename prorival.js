@@ -1,11 +1,11 @@
 // Be a player: the one they compare you with. Same age, same position, the county next door, from minor until one of you stops.
 // State: w.pro.riv = { name, cty, club, coll, line, rt (his level now), cap, games: [won, lost], years: [won, lost], last }.
-import { rng, hash } from './rng.js?v=20261224125525';
-import { ratingFor, makePlayer, getNextId, resetIds } from './gen.js?v=20261224125525';
-import { C, ME, RIV, clamp, r1, me, rating, anyName, say, bump } from './procore.js?v=20261224125525';
-import { clubsOf } from './proteams.js?v=20261224125525';
-import { markOf } from './promatch.js?v=20261224125525';
-import { COLLEGES } from './data/clubs.js?v=20261224125525';
+import { rng, hash } from './rng.js?v=20261224132910';
+import { ratingFor, makePlayer, getNextId, resetIds } from './gen.js?v=20261224132910';
+import { C, ME, RIV, clamp, r1, me, rating, anyName, say, bump } from './procore.js?v=20261224132910';
+import { clubsOf } from './proteams.js?v=20261224132910';
+import { markOf } from './promatch.js?v=20261224132910';
+import { COLLEGES } from './data/clubs.js?v=20261224132910';
 
 export function begin(w) {
   const P = w.pro, r = rng(w.seed + '|rival'), T = w.teams, my = T[P.cty], L = Object.values(T).filter(t => t.id !== P.cty && !['NY', 'LDN'].includes(t.id) && t.prov === (P.cty === 'LDN' ? 'Connacht' : my.prov)).sort((a, b) => b.rep - a.rep).slice(0, 5), t = r.pick(L); let n; do n = anyName(r).join(' '); while (n.split(' ')[1] === P.last);

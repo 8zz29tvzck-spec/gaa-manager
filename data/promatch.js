@@ -1,6 +1,6 @@
 // Be a player: the decisions in a match. Words and numbers only; the rules are in pro.js.
 // Moment: { id, who: lines, on, x: [from, to], w, t, ch, when }. on: a = we have it, d = they have it, k = a kick-out, x = off the ball.
-// x is metres: from their goal for a, from your own goal for d and k. w: 'c' in front of goal, 'w' out by a sideline, or either.
+// x is metres: from their goal for a, from your own goal for d and k. w: 'c' in front of goal, 'w' out by a sideline, 'line' on it, or either.
 // The exact spot is rolled inside x, and every choice has to make sense anywhere in that range (test/pro.mjs checks it).
 // Choice: [label, skills it uses, how hard, result if it works, result if not, words, words, more].
 // Shots (point, two, goal) also get harder with distance and angle, worked out in pro.js, so "how hard" is only the pressure.
@@ -70,8 +70,8 @@ export const MOMENTS = [
     ['Shoot. When will you be here again?', ['kick'], 5, 'point', 'wide', 'The whole full-back line is screaming at you, in a good way.', 'Now you remember why you are a back.'],
     ['Give it to somebody who does this for a living', ['pass', 'vision'], -5, 'passist', 'lost', '{mate} takes it off you and puts it over.', 'It is cut out, and you have a very long way to run.'],
     ['Turn around and run home', ['stamina', 'pace'], -28, 'keep', 'lost', 'You are back before anybody notices.', 'They win it and go straight to the hole you left.', { go: 'back' }]] },
-  { id: 'sidelineball', who: ['HF', 'MF', 'HB'], on: 'a', x: [16, 38], w: 'w', t: 'A sideline ball, right in front of the bench. You have it in your hands.', ch: [
-    ['Curl it in off the outside', ['free', 'range'], 15, 'point', 'wide', 'The bench is on the pitch. The linesman wants them off it.', 'It bends beautifully, and keeps bending.', { put: 1 }],
+  { id: 'sidelineball', who: ['HF', 'MF', 'HB'], on: 'a', x: [48, 53], w: 'line', t: 'A sideline ball, right in front of the bench. You have it in your hands.', ch: [
+    ['Curl it in off the outside', ['free', 'range'], -6, 'two', 'wide', 'The bench is on the pitch. The linesman wants them off it.', 'It bends beautifully, and keeps bending.', { put: 1 }],
     ['Kick it short to {mate}', ['pass'], -24, 'keep', 'lost', '{mate} has it. Go again.', '{mate} is robbed on the line.'],
     ['Hang it up on the far post', ['pass', 'vision'], 17, 'gassist', 'lost', '{mate} arrives at the back post like a late bus. Goal.', 'The goalkeeper comes and takes it off everybody\'s head.', { to: [8, -0.3] }]] },
   { id: 'recycled', who: ['MF', 'HF', 'HB'], on: 'a', x: [41, 50], w: 'c', t: 'Two minutes of hand-passing, and the crowd have started to hum. Someone has to do something.', ch: [

@@ -1,12 +1,13 @@
 // Be a player: runs the screens in proui.js on the rules in pro.js. Its own save, separate from the manager's game.
-import { CONFIG } from './config.js?v=20261224125525';
-import { COUNTIES } from './data/counties.js?v=20261224125525';
-import { CLUBS } from './data/clubs.js?v=20261224125525';
-import { rng } from './rng.js?v=20261224125525';
-import { theme as colours } from './theme.js?v=20261224125525';
-import * as SV from './save.js?v=20261224125525';
-import * as P from './pro.js?v=20261224125525';
-import * as U from './proui.js?v=20261224125525';
+import { CONFIG } from './config.js?v=20261224132910';
+import { COUNTIES } from './data/counties.js?v=20261224132910';
+import { CLUBS } from './data/clubs.js?v=20261224132910';
+import { rng } from './rng.js?v=20261224132910';
+import { theme as colours } from './theme.js?v=20261224132910';
+import * as SV from './save.js?v=20261224132910';
+import * as P from './pro.js?v=20261224132910';
+import * as PV from './povui.js?v=20261224132910';
+import * as U from './proui.js?v=20261224132910';
 
 const $ = s => document.querySelector(s), later = ms => new Promise(r => setTimeout(r, ms));
 let W = null, D = null, O = null, tab = 'home', span = 'season', kept = null, busy = false, stop = false, bad = false, note = '';
@@ -35,11 +36,13 @@ function render() {
   const body = play && O ? sheet() : '', key = body ? `${O.kind}|${O.id || ''}` : `${tab}|${D?.step || ''}|${on && W.pro.stage}`, same = key === shown, top = same ? $('#sheet .sheet')?.scrollTop || 0 : 0;
   $('#sheet').innerHTML = body ? `<div class="sheet${same ? '' : ' in'}" data-kind="${O.kind}" role="dialog" aria-modal="true" tabindex="-1"><div class="sbar">${O.shut ? '<button data-p="close">‹ Back</button>' : ''}<span class="grow">${U.esc(W.teams[W.pro.cty].name)} · ${U.when(W)}</span></div><div class="sbody">${body}</div></div>` : '';
   $('#main').inert = $('#tabs').inert = !!body; if (body && top && O.kind !== 'match') $('#sheet .sheet').scrollTop = top;
+  const live = play && O?.kind === 'match', eyes = live && PV.wanted() && (O.last ? O.seen : O.M.now && !O.M.now.plan); // the view from the pitch sits on top of the match sheet
+  if (eyes) { O.seen = 1; PV.show(W, O, render); } else if (live) PV.hide(); else PV.close(); if ($('#sheet').firstElementChild) $('#sheet').firstElementChild.inert = !!eyes && PV.able();
   if (!same) { shown = key; if (body) $('#sheet .sheet').focus({ preventScroll: true }); else scrollTo(0, 0); }
 }
 function sheet() {
   const x = W.pro.q[0], k = O.kind;
-  return { event: () => U.event(W, x), after: () => U.after(W, x), night: () => U.night(W), review: () => U.review(W), outcome: () => U.outcome(W, O.o), match: () => U.match(W, O), result: () => U.result(W, O.s, O.M), simmenu: () => U.simMenu(W), simming: () => U.simming(W), moves: () => U.moveList(W), abilities: () => U.abilityList(W, O.view), confirm: () => U.confirm(O) }[k]();
+  return { event: () => U.event(W, x), after: () => U.after(W, x), night: () => U.night(W), review: () => U.review(W), outcome: () => U.outcome(W, O.o), match: () => U.match(W, O, PV.able()), result: () => U.result(W, O.s, O.M), simmenu: () => U.simMenu(W), simming: () => U.simming(W), moves: () => U.moveList(W), abilities: () => U.abilityList(W, O.view), confirm: () => U.confirm(O) }[k]();
 }
 // Opens whatever is waiting for an answer, or shows Home.
 function next() {
@@ -77,8 +80,10 @@ const DO = {
   dad(i) { D.dad = D.dads[+i]; }, mum(i) { D.mum = D.mums[+i]; }, reroll(s) { roll(s, ++D.n); }, youth(i) { D.youth[D.step - 7] = +i; if (D.step < 10) D.step++; },
   begin() { delete W.pro.fresh; persist(); },
   tab(v) { tab = v; O = null; scrollTo(0, 0); }, span(v) { span = v; }, focus(v) { W.pro.plan.focus = v; persist(); }, spare(v) { W.pro.plan.spare = v; persist(); },
-  play() { const g = P.nextGame(W); if (!g) return; const M = P.startMatch(W, g); M.badges = M.side ? [P.oppOf(W, g), W.teams[W.pro.cty]] : [W.teams[W.pro.cty], P.oppOf(W, g)]; O = { kind: 'match', M }; if (!P.toMoment(W, M)) endMatch(); },
-  moment(i) { if (Date.now() - (O.at || 0) < 350) return; const o = P.play(W, O.M, +i); O.at = Date.now(); if (!o.more) { O.last = o; } else { O.prev = o; if (!P.toMoment(W, O.M)) return endMatch(); } $('#sheet .sheet')?.scrollTo(0, 0); },
+  pov(v) { PV.want(v === 'on'); O.seen = 0; },
+  play() { const g = P.nextGame(W); if (!g) return; PV.warm(); const M = P.startMatch(W, g); M.badges = M.side ? [P.oppOf(W, g), W.teams[W.pro.cty]] : [W.teams[W.pro.cty], P.oppOf(W, g)]; O = { kind: 'match', M }; if (!P.toMoment(W, M)) endMatch(); },
+  moment(i) { if (Date.now() - (O.at || 0) < 350) return; const eyes = PV.live() && !O.M.now.plan, o = P.play(W, O.M, +i); if (eyes) { busy = true; PV.play(+i, o).then(() => { busy = false; DO.played(o); render(); }); return 'async'; } DO.played(o); },
+  played(o) { O.at = Date.now(); if (!o.more) O.last = o; else { O.prev = o; if (!P.toMoment(W, O.M)) return endMatch(); } $('#sheet .sheet')?.scrollTo(0, 0); },
   playon() { O.last = O.prev = null; O.at = Date.now(); if (!P.toMoment(W, O.M)) endMatch(); $('#sheet .sheet')?.scrollTo(0, 0); }, sig() { O.M.armed = O.M.armed ? 0 : 1; },
   msim(v) { const M = O.M; O.prev = O.last = null; const t = { skip: M.m.t + 1, half: M.m.half * 60, late: M.m.half * 120 - 600 }[v]; if (!P.simTo(W, M, t)) endMatch(); $('#sheet .sheet')?.scrollTo(0, 0); }, simrest() { P.runOut(W, O.M); endMatch(); },
   week() { P.endWeek(W); persist(); next(); }, choose(i) { const o = P.choose(W, +i); persist(); if (o) O = { kind: 'outcome', o }; else next(); }, after(i) { const r = P.answerAfter(W, +i); toast(r.ch.map(([k, v]) => `${k} ${v > 0 ? 'up' : 'down'}`).join(', ') || 'Said.'); persist(); next(); },

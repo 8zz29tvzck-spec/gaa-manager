@@ -1,12 +1,13 @@
 // Be a player: every screen, as plain markup. Taps carry data-p="action:value" and are handled in proapp.js. Nothing here changes the game.
-import { COMP, STAGE } from './config.js?v=20261224125525';
-import { COUNTIES } from './data/counties.js?v=20261224125525';
-import { CLUBS } from './data/clubs.js?v=20261224125525';
-import { ATTRS, WEIGHTS } from './gen.js?v=20261224125525';
-import { table, weekLabel, weekDate, status } from './season.js?v=20261224125525';
-import { total, minute } from './engine.js?v=20261224125525';
-import * as P from './pro.js?v=20261224125525';
-import { hexRgb, contrast } from './theme.js?v=20261224125525';
+import { COMP, STAGE } from './config.js?v=20261224132910';
+import { COUNTIES } from './data/counties.js?v=20261224132910';
+import { CLUBS } from './data/clubs.js?v=20261224132910';
+import { ATTRS, WEIGHTS } from './gen.js?v=20261224132910';
+import { table, weekLabel, weekDate, status } from './season.js?v=20261224132910';
+import { total, minute } from './engine.js?v=20261224132910';
+import { ground } from './pov.js?v=20261224132910';
+import * as P from './pro.js?v=20261224132910';
+import { hexRgb, contrast } from './theme.js?v=20261224132910';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const btn = (p, l, cls = '', off = false) => `<button class="btn ${cls}" data-p="${p}"${off ? ' disabled' : ''}>${l}</button>`;
@@ -147,7 +148,7 @@ const planFx = (w, e) => [...Object.entries(MODS).filter(([k]) => e[k]).map(([k,
 const EYE = { a: 'We have the ball', d: 'They have the ball', k: 'Kick-out', x: 'Off the ball' };
 // Where you are: their goal is at the top of the picture when you attack, yours at the bottom when you defend.
 function spot(M, mo) {
-  if (!M.pos) return ''; const [d, s] = M.pos, up = mo.on === 'a', y = up ? 4 + d * 1.3 : 96 - d * 1.3, x = 80 + s * 66, gl = up ? 4 : 96, arc = up ? 'M 27 4 A 53 53 0 0 0 133 4' : 'M 27 96 A 53 53 0 0 1 133 96';
+  if (!M.pos) return ''; const [d, s] = M.pos, up = mo.on === 'a', q = ground(M.pos, up ? 1 : 0), y = up ? 4 + (140 - q.x) * 1.3 : 96 - q.x * 1.3, x = 80 + (q.y - 43) * 1.53, gl = up ? 4 : 96, arc = up ? 'M 27 4 A 53 53 0 0 0 133 4' : 'M 27 96 A 53 53 0 0 1 133 96';
   return `<svg class="spot" viewBox="0 0 160 100" role="img" aria-label="You are ${d} metres from ${up ? 'their' : 'your own'} goal${Math.abs(s) > 0.5 ? ', out near the sideline' : ', in front of the posts'}"><rect width="160" height="100" class="g"/><path d="M14 4H146V96H14Z M14 ${up ? 30 : 70}H146 M14 ${up ? 62 : 38}H146 M67 ${gl}V${up ? 10 : 90}H93V${gl} ${arc}" class="l"/><path d="M76 ${gl}h8" class="p"/><circle cx="${x}" cy="${Math.max(6, Math.min(94, y))}" r="4.5" class="me"/><text x="${x}" y="${Math.max(18, Math.min(y > 80 ? 84 : 96, y + (y > 80 ? -8 : 13)))}" text-anchor="middle">${d} m</text></svg>`;
 }
 const res = k => P.RESULT[k] || ['', 0];
@@ -166,9 +167,21 @@ const said = (M, e) => {
 };
 const feed = (M, n) => `<ul class="feed">${M.m.ev.filter(e => said(M, e)).slice(-n).reverse().map(e => `<li class="${e.type === 'goal' ? 'goal' : ''} ${e.pid === P.ME ? 'big' : ''}"><b class="m">${e.min}'</b><span>${e.side >= 0 && e.type !== 'pens' ? `<b>${esc(M.m.s[e.side].short)}</b> ` : ''}${esc(said(M, e))}</span></li>`).join('')}</ul>`;
 const done = (o, small) => `<section class="card res ${o.plan ? '' : o.ok ? 'ok' : 'no'}${small ? ' small' : ''}">${o.plan ? '' : `<p class="eyebrow">${esc(o.pick)}</p>`}<p class="lead">${esc(o.txt)}</p>${o.plan ? '' : `<p class="fxs"><b class="${res(o.kind)[1] > 0 ? 'good' : res(o.kind)[1] < 0 ? 'bad' : ''}">${res(o.kind)[0]}</b>${o.hot >= 2 ? `<span class="good">${o.hot} in a row</span>` : ''}${chips(P.chipsOf(Object.fromEntries(Object.entries(o.feel)), null)).replace('<span class="sub">No change</span>', '')}</p>`}</section>`;
-export function match(w, O) {
+// The same facts, laid out for the view from the pitch (povui.js).
+export const povHead = M => { const m = M.m, t = i => badge({ col: M.badges[i].col || M.badges[i].colours, short: m.s[i].short }, 'sm'); return `${t(0)}<b>${sc(m.s[0].sc.g, m.s[0].sc.p)}</b><span>${minute(m)}'</span><b>${sc(m.s[1].sc.g, m.s[1].sc.p)}</b>${t(1)}`; };
+export const povPct = (w, M, mo, ch) => Math.round(P.chance(w, M, mo, ch) * 100);
+export const povSee = (mo, i) => (mo.see?.[i] ? { t: mo.see[i][0], up: mo.see[i][1] > 0 } : null);
+export function povPick(w, M, mo, ch) {
+  const up = P.boosts(w, M, mo, ch), x = ch[7] || {}, good = res(ch[3]), bad = res(ch[4]), f = [0, 1].map(j => (x.f?.[j] ? P.chipsOf(x.f[j], w) : [])), tag = (t, k) => `<span class="ptg ${k > 0 ? 'up' : k < 0 ? 'dn' : ''}">${esc(t)}</span>`, on = q => (q ? tag('Then you choose again', 0) : '');
+  return `<p class="fxs"><em>Works</em>${tag(...good)}${f[0].map(q => tag(...q)).join('')}${on(x.ok || x.okx)}</p><p class="fxs"><em>Fails</em>${tag(...bad)}${f[1].map(q => tag(...q)).join('')}${on(x.no)}</p>
+  <p class="pv-why">Uses ${esc(ch[1].map(a => `${P.attrName(a).toLowerCase()} ${Math.floor(w.pro.at[a])}`).join(', '))}${up.map(([n, v]) => ` <span class="${v > 0 ? 'up' : 'dn'}">${esc(n)} ${v > 0 ? '+' : '−'}${Math.max(1, Math.round(Math.abs(v) * 100))}%</span>`).join('')}</p>`;
+}
+export const povSig = M => (M.sig > 0 ? `<button class="pv-sig" data-p="sig" aria-pressed="${!!M.armed}">${M.armed ? 'Signature play is on' : `Signature play: +${Math.round(P.C.sig.add * 100)}%`} <span>${M.sig} left</span></button>` : '');
+export const povSkip = m => `<div class="pv-skip"><p>Skip ahead, with sensible choices made for you</p><div><button data-p="msim:skip">This one</button>${m.t < m.half * 60 ? '<button data-p="msim:half">2nd half</button>' : ''}${m.t < m.half * 120 - 600 ? '<button data-p="msim:late">Last ten</button>' : ''}<button data-p="simrest">Full-time</button></div></div>`;
+export const povDone = o => `<p class="pv-how ${o.ok ? 'ok' : 'miss'}">${o.ok ? 'It comes off' : 'It does not come off'}: ${res(o.kind)[0].toLowerCase()}${o.hot >= 2 ? ` · ${o.hot} in a row` : ''}</p><p class="pv-txt">${esc(o.txt)}</p>`;
+export function match(w, O, eyes) {
   const M = O.M, m = M.m, mo = M.now, last = O.last, s = m.ps[P.ME];
-  return `${board(M)}<div class="mcol">${last ? done(last) : `${O.prev ? done(O.prev, 1) : ''}${mo ? `<section class="card moment"><p class="eyebrow">${mo.plan ? (mo.plan === 1 ? 'Before the throw-in' : 'Half-time') : M.run ? 'It is still on' : `${mo.late ? 'The game is in the balance' : EYE[mo.on]}`}</p><p class="lead">${esc(mo.t)}</p>${mo.plan ? '' : spot(M, mo)}${!mo.plan && M.sig > 0 ? `<button class="sig" data-p="sig" aria-pressed="${!!M.armed}">${M.armed ? 'Signature play is on. Pick your choice.' : `Signature play: +${Math.round(P.C.sig.add * 100)}% on one choice (${M.sig} left)`}</button>` : ''}<div class="opts">${mo.ch.map((ch, i) => option(w, M, mo, ch, i)).join('')}</div></section>` : ''}`}</div>
+  return `${board(M)}<div class="mcol">${last ? done(last) : `${O.prev ? done(O.prev, 1) : ''}${mo ? `<section class="card moment"><p class="eyebrow">${mo.plan ? (mo.plan === 1 ? 'Before the throw-in' : 'Half-time') : M.run ? 'It is still on' : `${mo.late ? 'The game is in the balance' : EYE[mo.on]}`}</p><p class="lead">${esc(mo.t)}</p>${mo.plan ? '' : spot(M, mo)}${!mo.plan && eyes ? '<button class="link pv-open" data-p="pov:on">See it through your eyes</button>' : ''}${!mo.plan && M.sig > 0 ? `<button class="sig" data-p="sig" aria-pressed="${!!M.armed}">${M.armed ? 'Signature play is on. Pick your choice.' : `Signature play: +${Math.round(P.C.sig.add * 100)}% on one choice (${M.sig} left)`}</button>` : ''}<div class="opts">${mo.ch.map((ch, i) => option(w, M, mo, ch, i)).join('')}</div></section>` : ''}`}</div>
   ${mo?.plan === 1 ? '' : `<section class="card"><div class="row"><h3 class="grow">So far</h3><span class="sub">You: ${s ? sc(s.g, s.p) : 'not on yet'}</span></div>${feed(M, 7)}</section>`}
   ${last ? cta(btn('playon', 'Play on', 'grow')) : mo ? `<div class="skip"><span class="sub">Skip, with sensible choices made for you</span><div class="row wrap">${btn('msim:skip', 'This one', 'alt sm')}${m.t < m.half * 60 ? btn('msim:half', '2nd half', 'alt sm') : ''}${m.t < m.half * 120 - 600 ? btn('msim:late', 'Last ten', 'alt sm') : ''}${btn('simrest', 'Full-time', 'alt sm')}</div></div>` : ''}`;
 }

@@ -1,17 +1,17 @@
 // Be a player: a match, played through the decisions that come to you. The engine plays the game; at your moments it stops, and your choice goes in.
-import { CONFIG } from './config.js?v=20261224125525';
-import { rng, hash } from './rng.js?v=20261224125525';
-import { ratingFor, WEIGHTS } from './gen.js?v=20261224125525';
-import { createMatch, step, act, total, summary, doSub } from './engine.js?v=20261224125525';
-import { fit } from './club.js?v=20261224125525';
-import { teamRating } from './world.js?v=20261224125525';
-import { sideFor } from './loop.js?v=20261224125525';
-import { matchSeed, subsFor, rulesOf } from './season.js?v=20261224125525';
-import * as UNI from './universe.js?v=20261224125525';
-import { C, ME, RIV, clamp, r1, me, rating, surname, first, working, times, sum, signatures, bump, nameOf } from './procore.js?v=20261224125525';
-import { COMPS, panelOf, side, opponentSide, myTeam, rivalPlayer } from './proteams.js?v=20261224125525';
-import { MOMENTS, STEPS, LATE, PRE, HALFTIME } from './data/promatch.js?v=20261224125525';
-import { MOMENTS2, STEPS2 } from './data/promatch2.js?v=20261224125525';
+import { CONFIG } from './config.js?v=20261224132910';
+import { rng, hash } from './rng.js?v=20261224132910';
+import { ratingFor, WEIGHTS } from './gen.js?v=20261224132910';
+import { createMatch, step, act, total, summary, doSub } from './engine.js?v=20261224132910';
+import { fit } from './club.js?v=20261224132910';
+import { teamRating } from './world.js?v=20261224132910';
+import { sideFor } from './loop.js?v=20261224132910';
+import { matchSeed, subsFor, rulesOf } from './season.js?v=20261224132910';
+import * as UNI from './universe.js?v=20261224132910';
+import { C, ME, RIV, clamp, r1, me, rating, surname, first, working, times, sum, signatures, bump, nameOf } from './procore.js?v=20261224132910';
+import { COMPS, panelOf, side, opponentSide, myTeam, rivalPlayer } from './proteams.js?v=20261224132910';
+import { MOMENTS, STEPS, LATE, PRE, HALFTIME } from './data/promatch.js?v=20261224132910';
+import { MOMENTS2, STEPS2 } from './data/promatch2.js?v=20261224132910';
 
 export const OPEN = [...MOMENTS, ...MOMENTS2], STEP = Object.fromEntries([...STEPS, ...STEPS2, ...LATE.filter(x => x.step)].map(x => [x.id, x])), LAST = LATE.filter(x => !x.step);
 const BIG = { SFC: 1, TC: 1, PROV: 1 };
@@ -64,7 +64,7 @@ export function boosts(w, M, mo, ch) {
   const by = {}, add = (n, v) => { if (v) by[n] = (by[n] || 0) + v; }, s = facts(w, M), late = !!mo.late;
   for (const x of working(w)) add(x.n, (x.e.on?.[mo.on] || 0) + (late ? x.e.on?.late || 0 : 0) + (x.e.kind?.[ch[3]] || 0) + (x.e.odds && ch[1].some(a => x.e.odds[0].includes(a)) ? x.e.odds[1] : 0) + (M.run > 0 ? x.e.chain || 0 : 0) + (M.hot < 0 ? x.e.bounce || 0 : 0) + Object.entries(x.e.time || {}).reduce((t, [k, v]) => t + (s[k] ? v : 0), 0));
   const L = Object.entries(by), tot = L.reduce((t, x) => t + x[1], 0); if (tot > C.lift) for (const x of L) x[1] *= C.lift / tot;
-  const hot = clamp(M.hot, -C.hot.max, C.hot.max), extra = [[M.mods.n, (M.mods[mo.on] || 0) + (late ? M.mods.late || 0 : 0)], hot > 0 ? ['Hot streak', hot * C.hot.up * (1 + Math.min(1, sum(w, 'roll')))] : hot < 0 && !sum(w, 'bounce') ? ['Rattled', hot * C.hot.down] : ['', 0], ['Signature play', M.armed ? C.sig.add : 0]];
+  const hot = clamp(M.hot, -C.hot.max, C.hot.max), extra = [mo.see?.[mo.ch.indexOf(ch)] || ['', 0], [M.mods.n, (M.mods[mo.on] || 0) + (late ? M.mods.late || 0 : 0)], hot > 0 ? ['Hot streak', hot * C.hot.up * (1 + Math.min(1, sum(w, 'roll')))] : hot < 0 && !sum(w, 'bounce') ? ['Rattled', hot * C.hot.down] : ['', 0], ['Signature play', M.armed ? C.sig.add : 0]];
   return [...L, ...extra.filter(x => x[1])];
 }
 
@@ -82,7 +82,12 @@ const scene = (w, M) => ({ m: mg(M), min: M.m.t / 60, big: M.big, wet: !!M.m.env
 const onField = M => M.m.s[M.side].on.some(o => o.p.id === ME) && !M.m.s[M.side].bin.some(b => b.id === ME);
 // Something you have not seen lately: unseen first, then the ones seen longest ago.
 function fresh(w, M, L) { const seen = w.pro.recent, at = x => seen.indexOf(x.id), un = L.filter(x => at(x) < 0), pool = un.length ? un : [...L].sort((a, b) => at(b) - at(a)).slice(0, Math.max(1, Math.ceil(L.length / 3))), mo = M.r.weighted(pool.map(x => [x, x.when ? 2 : 1])); w.pro.recent = [mo.id, ...seen.filter(i => i !== mo.id)].slice(0, 120); return mo; }
-export function place(r, mo, near) { if (!mo.x) return null; const [a, b] = mo.x, s = mo.w === 'c' ? r.next() * 0.6 - 0.3 : mo.w === 'w' ? (0.55 + r.next() * 0.3) * (r.chance(0.5) ? 1 : -1) : r.next() * 1.5 - 0.75; return near ? [clamp(near[0], a, b), mo.w === 'w' && Math.abs(near[1]) < 0.5 ? s : mo.w === 'c' ? clamp(near[1], -0.35, 0.35) : near[1]] : [Math.round(a + r.next() * (b - a)), Math.round(s * 100) / 100]; }
+export function place(r, mo, near) { if (!mo.x) return null; const [a, b] = mo.x, s = mo.w === 'c' ? r.next() * 0.6 - 0.3 : mo.w === 'line' ? (r.chance(0.5) ? 1 : -1) : mo.w === 'w' ? (0.55 + r.next() * 0.3) * (r.chance(0.5) ? 1 : -1) : r.next() * 1.5 - 0.75; return near ? [clamp(near[0], a, b), mo.w === 'w' && Math.abs(near[1]) < 0.5 ? s : mo.w === 'c' ? clamp(near[1], -0.35, 0.35) : near[1]] : [Math.round(a + r.next() * (b - a)), Math.round(s * 100) / 100]; }
+// What you see when you look up: one choice is more on than usual, and one is less. It is shown with the odds, so reading it is the skill.
+const SEE = { shot: ['Time on the ball', 'You are off balance'], goal: ['A gap beside the keeper', 'Bodies on the line'], pass: ['{mate} is free', 'A hard pass to hit'], run: ['Grass in front of you', 'The cover is across'], keep: ['Help close by', 'They are pressing'], foul: ['They are late to you', 'The referee is far away'], won: ['The ball is showing', 'It is well shielded'], hold: ['{foe} is on the wrong foot', '{foe} is well balanced'], air: ['A clean jump at it', 'Bodies in the way'], kick: ['Slow to mark up', 'Marked on every side'], x: ['A good moment for it', 'A bad moment for it'] };
+const SEEN = { put: ['The wind is with you', 'The wind is against you'], gkpen: ['A glance gave it away', 'No clue at all'] };
+const seeing = (on, ch) => (on === 'x' && !SHOTS.includes(ch[3]) && !/assist/.test(ch[3]) ? 'x' : ch[3] === 'goal' ? 'goal' : SHOTS.includes(ch[3]) ? 'shot' : ['gassist', 'passist'].includes(ch[3]) || (on === 'a' && /\{mate\}/.test(ch[0])) ? 'pass' : on === 'k' && ch[7]?.to && ch[1].includes('pass') ? 'kick' : ch[1].includes('catch') ? 'air' : ['free', 'pen'].includes(ch[3]) ? 'foul' : ch[3] === 'keep' ? 'keep' : on === 'a' || ['on', 'break'].includes(ch[3]) ? 'run' : ['won', 'wonko'].includes(ch[3]) ? 'won' : 'hold');
+function look(r, src) { const say = ch => (ch[7]?.put && SEEN.put) || SEEN[src.id] || SEE[seeing(src.on, ch)], n = src.ch.length, g = r.int(0, n - 1), b = (g + r.int(1, n - 1)) % n; return src.ch.map((ch, i) => (i === g ? [say(ch)[0], C.read.up] : i === b ? [say(ch)[1], -C.read.down] : null)); }
 // Two-pointers come from outside the arc and nowhere else, so a kick from hand is worth what the spot says.
 const honest = (ch, pos) => { const at = SHOTS.includes(ch[3]) && ch[7]?.to ? ch[7].to : pos; if (!at) return ch; const k = ch[3] === 'point' && at[0] >= 40.5 ? 'two' : ch[3] === 'two' && at[0] < 40.5 ? 'point' : ch[3]; return k === ch[3] ? ch : [...ch.slice(0, 3), k, ...ch.slice(4)]; };
 export function show(w, M, src, keep) {
@@ -90,7 +95,8 @@ export function show(w, M, src, keep) {
   if (!keep || !M.names) { const f = foes.find(o => o.p.id === RIV) && M.r.chance(0.5) ? foes.find(o => o.p.id === RIV) : foes[M.r.int(0, Math.min(5, foes.length - 1))], q = M.r.weighted(mates.map(o => [o, { FF: 3, HF: 3, MF: 2, HB: 1, FB: 0.6 }[o.line]])); M.mate = q.p.id; M.names = { foe: surname(f.p.n), mate: surname(q.p.n), them: m.s[1 - M.side].name, us: m.s[M.side].name }; }
   if (!mates.some(o => o.p.id === M.mate)) M.mate = mates[0].p.id;
   const t = x => named(w, x, M.names); M.pos = src.on ? place(M.r, src, keep && !M.fromEcho ? M.go : null) : null; M.fromEcho = 0;
-  M.now = { id: src.id, on: src.on, src, late: LAST.includes(src) || src.step ? 1 : 0, plan: src.plan || 0, t: t(src.t), ch: src.ch.map(c => { const h = src.plan ? c : honest(c, M.pos); return src.plan ? [t(h[0]), h[1], t(h[2])] : [t(h[0]), ...h.slice(1, 5), t(h[5]), t(h[6]), h[7]]; }) }; return M.now;
+  const see = src.plan ? [] : look(M.r, src).map(x => x && [t(x[0]), x[1]]);
+  M.now = { see, id: src.id, on: src.on, src, late: LAST.includes(src) || src.step ? 1 : 0, plan: src.plan || 0, t: t(src.t), ch: src.ch.map(c => { const h = src.plan ? c : honest(c, M.pos); return src.plan ? [t(h[0]), h[1], t(h[2])] : [t(h[0]), ...h.slice(1, 5), t(h[5]), t(h[6]), h[7]]; }) }; return M.now;
 }
 export const named = (w, t, v = {}) => { const P = w.pro, map = { k: P.kn, mum: first(P.mum.name), dad: first(P.dad.name), ...v }; return t.replace(/\{(\w+)\}/g, (_, k) => map[k] ?? k).replace(/(^|[.!?] )([a-zà-ÿ])/g, (_, a, b) => a + b.toUpperCase()); };
 // Plays on until you are in the thick of it (returns the moment), or until it is over (returns null).
@@ -154,6 +160,6 @@ export function simTo(w, M, t) { let mo = M.now; while (mo && M.m.t < t) { play(
 export function markOf(m, i, id, extra = null) {
   const s = m.ps[id]; if (!s || s.min < 5) return null; const d = total(m.s[i].sc) - total(m.s[1 - i].sc), o = m.s[i].on.find(x => x.p.id === id), line = o?.line || 'MF', back = ['GK', 'FB', 'HB'].includes(line), against = total(m.s[1 - i].sc);
   let v = 6 + rng(hash(m.seed, 'mark', id)).normal(0, 0.35) + s.g * 0.9 + s.p * (back ? 0.3 : 0.2) - s.w * 0.12 + clamp(d * 0.045, -0.6, 0.6) + (back ? clamp((21 - against) * 0.05, -0.6, 0.6) : 0) - (s.b ? 0.5 : 0) - (s.r ? 1 : 0);
-  if (extra) v += extra.made * 0.16 + (extra.ok - extra.calls * 0.55) * 0.3 + extra.saves * 0.15; return clamp(r1(v), 3, 10);
+  if (extra) v += extra.made * 0.16 + (extra.ok - extra.calls * 0.55) * 0.45 + extra.saves * 0.15; return clamp(r1(v), 3, 10);
 }
 export const bestOn = (m, mine, id) => { let b = 0; for (const i of [0, 1]) for (const o of m.s[i].on) if (o.p.id !== ME) b = Math.max(b, markOf(m, i, o.p.id) || 0); return mine >= b; };
