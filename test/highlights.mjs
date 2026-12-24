@@ -6,7 +6,7 @@ const W = buildWorld('film', 'DUB'); UNI.initUniverse(W, 'open'); VO.begin(W, { 
 const rare = SETP, usual = { ...rare }, fx = W.fx.filter(x => x.h === 'DUB' || x.a === 'DUB').slice(0, COUNT);
 const NEW = ['free 45', 'freewide 45', 'free2 side', 'freewide side', 'free2 breach', 'free breach', 'goal breach', 'save breach', 'goal pen', 'save pen', 'wide pen', 'point pen', 'point mark', 'wide mark', 'goal markon', 'point markon', 'save markon', 'red '];
 // The last games are full of set pieces, league and championship, so every new kick is filmed.
-for (const f of [...fx, ...['NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC'].map((comp, i) => ({ ...fx[i % fx.length], comp, id: 9000 + i, wild: [1, 2, 3, 4, 3, 4, 3, 4][i] }))]) {
+for (const f of [...fx, ...['NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC'].map((comp, i) => ({ ...fx[i % fx.length], comp, id: 9000 + i, wild: [1, 2, 3, 4, 3, 4, 1, 1][i] }))]) {
   Object.assign(rare, usual); if (f.wild) Object.assign(rare, { sideline: 0.4, breachRate: 0.2, penalty: 1, markRate: 0.3, straight: 0.004, ...(f.wild > 2 ? { pen: 0.35, arc: 0.05, blast: 1.5, mark: 0.3 } : {}) });
   const say = [[], ['over', 'blast', 'on'], ['goal', 'tap', 'kick'], ['goal', 'blast', 'on'], ['goal', 'arc', 'kick']][f.wild || 0], over = m => { for (let k = 1; f.wild && k < 200; k++) for (const v of say) for (const side of [0, 1]) m.inputs.push({ tick: 0, side, kind: 'ans', n: k, v }); };
   const plain = newMatch(W, f), m = newMatch(W, f); over(plain); over(m); runTo(plain); m.film = true; runTo(m); games++; ok(JSON.stringify(summary(plain)) === JSON.stringify(summary(m)), 'filming changes nothing');

@@ -1,21 +1,25 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261224140132';
-import { rng, hash } from './rng.js?v=20261224140132';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261224140132';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224140132';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261224140132';
-import * as UNI from './universe.js?v=20261224140132';
-import { afterGame, mood } from './voices.js?v=20261224140132';
-import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224140132';
-import * as STAFF from './staff.js?v=20261224140132';
-import * as DG from './delegate.js?v=20261224140132';
-import * as LD from './leaders.js?v=20261224140132';
-import * as TR from './training.js?v=20261224140132';
-import { boardWeek } from './board.js?v=20261224140132';
-import { deskWeek } from './desk.js?v=20261224140132';
-import { movesWeek } from './moves.js?v=20261224140132';
-import { storyWeek } from './stories.js?v=20261224140132';
-import { teamRating, squadOf } from './world.js?v=20261224140132';
+import * as CO from './coach.js?v=20261224162615';
+import * as TG from './targets.js?v=20261224162615';
+import * as AW from './awards.js?v=20261224162615';
+import * as BK from './records.js?v=20261224162615';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261224162615';
+import { rng, hash } from './rng.js?v=20261224162615';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261224162615';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224162615';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261224162615';
+import * as UNI from './universe.js?v=20261224162615';
+import { afterGame, mood } from './voices.js?v=20261224162615';
+import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224162615';
+import * as STAFF from './staff.js?v=20261224162615';
+import * as DG from './delegate.js?v=20261224162615';
+import * as LD from './leaders.js?v=20261224162615';
+import * as TR from './training.js?v=20261224162615';
+import { boardWeek } from './board.js?v=20261224162615';
+import { deskWeek } from './desk.js?v=20261224162615';
+import { movesWeek } from './moves.js?v=20261224162615';
+import { storyWeek } from './stories.js?v=20261224162615';
+import { teamRating, squadOf } from './world.js?v=20261224162615';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
@@ -27,7 +31,7 @@ export function sideFor(W, id, f) {
     coach: id === W.user ? 0 : UNI.managerOf(W, id)?.a || 0,
     id, name: t.name, short: t.short, xi, lines: CONFIG.slots.slice(), bench,
     tactics: id === W.user ? W.tactics[id] : aiTactics(W, id, f), auto: id === W.user ? W.auto : true,
-    pb: W.uni && id === W.user ? book(W) : null,
+    voice: id === W.user ? CO.has(W, 'voice') : 0, pb: W.uni && id === W.user ? book(W) : null,
     cond: 1 + UNI.countyMod(W, id, opp, under) + (W.uni && id === W.user ? LD.onField(W, under).v : 0),
   };
 }
@@ -64,6 +68,7 @@ export function applyMatch(W, f, m) {
   // A straight red costs the next match (one match is the usual minimum); two cautions cost only the rest of this one.
   for (const id of [f.h, f.a]) for (const pid of W.teams[id].players) { const p = W.players[pid]; if (p?.ban) { p.ban--; if (!p.ban) delete p.ban; } }
   for (const [pid, st] of Object.entries(res.ps)) if (st.r === 'straight' && W.players[pid]) { const p = W.players[pid]; p.ban = 1; if (p.cty === W.user) note(W, `${p.n} is suspended for the next match after his red card.`, 'info'); }
+  if (W.uni && W.user) AW.count(W, f, res);
   for (const [pid, st] of Object.entries(res.ps)) {
     const p = W.players[pid]; if (!p) continue;
     if (st.min > 0.5) {
@@ -84,7 +89,7 @@ export function applyMatch(W, f, m) {
     const opp = W.teams[f[them]].name;
     f.mine = true;
     note(W, `${won ? 'Won' : drew ? 'Drew' : 'Lost'} ${res[us].g}-${res[us].p} to ${res[them].g}-${res[them].p} ${f.h === W.user ? 'against' : 'away to'} ${opp} (${COMP[f.comp]} ${STAGE[f.stage] || f.stage}).`, 'result');
-    if (W.uni) { afterGame(W, f); LD.afterMatch(W, won, drew); }
+    if (W.uni) { afterGame(W, f); LD.afterMatch(W, won, drew); CO.game(W, won, drew, teamRating(W, f[them]) - teamRating(W, W.user), f.ko); for (const t of [...BK.game(W, f), ...TG.game(W, f)]) note(W, t, 'story'); }
   }
 }
 
@@ -109,9 +114,9 @@ export function week(W) {
     for (const t of storyWeek(W)) note(W, t, 'story');
     for (const t of deskWeek(W)) note(W, t, 'story');
     if (W.user) for (const t of boardWeek(W)) note(W, t, 'story');
-    if (W.user) rehearse(W, done.some(f => f.h === W.user || f.a === W.user), LD.learnBoost(W) * STAFF.learn(W) * TR.learn(W), STAFF.tapeMult(W));
+    if (W.user) rehearse(W, done.some(f => f.h === W.user || f.a === W.user), LD.learnBoost(W) * (1 + CO.has(W, 'quick')) * STAFF.learn(W) * TR.learn(W), STAFF.tapeMult(W));
     for (const t of movesWeek(W)) note(W, t, 'move');
-    if (W.user) { STAFF.staffWeek(W); TR.trainWeek(W); LD.leadersWeek(W); for (const t of DG.run(W)) note(W, t, 'staff'); }
+    if (W.user) { STAFF.staffWeek(W); TR.trainWeek(W); LD.leadersWeek(W); for (const t of [...BK.week(W), ...TG.week(W, TR.seasonDone(W))]) note(W, t, 'story'); for (const t of DG.run(W)) note(W, t, 'staff'); }
   }
   return W;
 }
@@ -152,7 +157,8 @@ export const TALKS = {
   demand: ['Demand more', 'A big lift if they believe in you, best when you are behind. It can backfire.'],
 };
 // What the talk does: a multiplier for the second half, and how the room takes it. The same talk in the same match always lands the same way.
-export function halfTimeTalk(W, m, us, k) {
+export function halfTimeTalk(W, m, us, k) { const x = halfTime(W, m, us, k); return x.v > 1 ? { ...x, v: 1 + (x.v - 1) * (1 + CO.has(W, 'speech')) } : x; }
+function halfTime(W, m, us, k) {
   const lead = total(m.s[us].sc) - total(m.s[1 - us].sc), r = rng(hash(m.seed, 'talk', k)), cap = LD.list(W)[0]?.n || 'Your captain';
   if (k === 'calm') return { v: 1.006, say: 'Heads nod. They know what they have to do.' };
   if (k === 'praise') return lead > 0 ? { v: 1.012, say: `${cap} is first back out the door. They all look a foot taller.` } : lead === 0 ? { v: 1.004, say: 'A few smiles. It does no harm.' } : { v: 0.994, say: 'They look at the scoreboard, then at you.' };

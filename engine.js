@@ -1,12 +1,12 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261224140132';
-import { rng, hash } from './rng.js?v=20261224140132';
-import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224140132';
-import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224140132';
-import * as BX from './bench.js?v=20261224140132';
-import { ratingFor, legs } from './gen.js?v=20261224140132';
+import { CONFIG } from './config.js?v=20261224162615';
+import { rng, hash } from './rng.js?v=20261224162615';
+import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224162615';
+import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224162615';
+import * as BX from './bench.js?v=20261224162615';
+import { ratingFor, legs } from './gen.js?v=20261224162615';
 
 const M = CONFIG.match;
 export const SETP = CONFIG.setp; // the same object the engine reads, for tests that need rare things to happen often
@@ -29,7 +29,7 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
     tac: { ...defaultTactics(), ...(s.tactics || {}) },
     on: s.xi.map((p, i) => ({ p, line: s.lines[i], from: 0 })),
     bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0, sp: {} },
-    cond: s.cond ?? 1, talk: 1, box: BX.newBox(), coach: s.coach || 0, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
+    cond: s.cond ?? 1, talk: 1, box: BX.newBox(), coach: s.coach || 0, voice: s.voice || 0, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
   });
   const m = {
     seed, ko, subsMax, neutral, half, inputs: inputs.map(x => ({ ...x })), rb: rng(`box|${seed}`), r: rng(`match|${seed}`),
@@ -83,9 +83,9 @@ function pickShooter(m, sd, kind, marked = null) {
   const attr = kind === 'two' ? 'range' : 'kick', fed = sd.box.sh?.k === 'feed' ? sd.box.sh.id : null;
   return m.r.weighted(pool.map(o => [o, (lw[o.line] || 0.2) * Math.pow(o.p.a[attr] / 60, kind === 'two' ? 3 : 2) * (kind === 'goal' && o.line === 'FF' ? 1.6 : 1) * (marked && o.p.id === marked.p.id ? 0.4 : 1) * (o.p.id === fed ? CONFIG.bench.feed.pick : 1)]));
 }
-function freeTaker(sd) {
-  const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id));
-  return pool.reduce((b, o) => (o.p.a.free > b.p.a.free ? o : b), pool[0]);
+function freeTaker(sd, r) { // the best man takes most of them, but one side of the field suits somebody's other foot
+  const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id)).sort((a, b) => b.p.a.free - a.p.a.free || a.p.id - b.p.id);
+  return r.chance(CONFIG.match.other) && pool[1] ? pool[1] : pool[0];
 }
 
 function log(m, side, type, extra = {}) {
@@ -264,7 +264,7 @@ export function step(m) {
   if (r.chance(shotP)) {
     A.sc.sh++;
     if (r.chance(M.freeShare * (X.free || 1) * BX.sx(D, 'freeE') * (mk === 'frees' ? 0.78 : 1))) {
-      const o = freeTaker(A), pl = callPlay(m, a, 'set', TD, 0.34); const far = pl ? pl.k === 'arc' : r.chance(M.farFree);
+      const o = freeTaker(A, r), pl = callPlay(m, a, 'set', TD, 0.34); const far = pl ? pl.k === 'arc' : r.chance(M.farFree);
       if (pl?.k === 'quick') {
         const g = pickShooter(m, A, 'goal', star); A.sc.fr++;
         if (r.chance(clamp(0.27 * (1 + pl.e * 0.9) * (0.7 + 0.3 * g.p.a.kick / 70), 0.05, 0.6))) { A.sc.g++; m.ps[g.p.id].g++; pl.R[1]++; pl.R[2] += 3; log(m, a, 'goal', { pid: g.p.id, name: g.p.n, play: pl.k }); }
@@ -377,6 +377,7 @@ function endPeriod(m) {
     m.pens = [x, y]; log(m, x > y ? 0 : 1, 'pens', { pens: [x, y] });
   }
   for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id].min += Math.max(0, m.t - o.from) / 60;
+  for (const i of [0, 1]) if (m.s[i].box.sh) BX.worn(m, i); // the report needs the last shout too
   m.done = true; log(m, -1, 'ft');
 }
 

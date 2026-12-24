@@ -1,17 +1,19 @@
 // The noise around your county: supporters, the press and the chair reacting to results, what you promise the board,
 // and the chapter written about each season. No DOM here. State lives in W.uni and W.board.
-import { CONFIG } from './config.js?v=20261224140132';
-import { rng, hash } from './rng.js?v=20261224140132';
-import { ratingFor } from './gen.js?v=20261224140132';
-import { squadOf, teamRating } from './world.js?v=20261224140132';
-import { total } from './engine.js?v=20261224140132';
-import { table, ord, teamFixtures, champWins } from './season.js?v=20261224140132';
-import * as UNI from './universe.js?v=20261224140132';
+import { bestOf } from './awards.js?v=20261224162615';
+import * as CO from './coach.js?v=20261224162615';
+import { CONFIG } from './config.js?v=20261224162615';
+import { rng, hash } from './rng.js?v=20261224162615';
+import { ratingFor } from './gen.js?v=20261224162615';
+import { squadOf, teamRating } from './world.js?v=20261224162615';
+import { total } from './engine.js?v=20261224162615';
+import { table, ord, teamFixtures, champWins } from './season.js?v=20261224162615';
+import * as UNI from './universe.js?v=20261224162615';
 
 const { clamp, surname, chron, chairX, past } = UNI;
 export const fanWord = f => (f >= 80 ? 'In love' : f >= 62 ? 'Behind you' : f >= 45 ? 'Watching' : f >= 30 ? 'Grumbling' : 'In revolt');
 export const boardWord = c => (c >= 80 ? 'Delighted' : c >= 60 ? 'Happy' : c >= 40 ? 'Watching' : c >= 25 ? 'Worried' : 'Out of patience');
-export const mood = (W, p, d) => { if (p) p.mo = clamp(Math.round(((p.mo ?? 60) + d) * 10) / 10, 5, 100); };
+export const mood = (W, p, d) => { if (d < 0 && p?.cty === W.user) d *= 1 - CO.has(W, 'calm'); if (p) p.mo = clamp(Math.round(((p.mo ?? 60) + d) * 10) / 10, 5, 100); };
 export const moodWord = m => (m >= 78 ? 'Flying' : m >= 64 ? 'Happy' : m >= 50 ? 'Content' : m >= 36 ? 'Flat' : 'Unhappy');
 export function countyRank(W, id) { const mine = teamRating(W, id); return 1 + Object.keys(W.teams).filter(x => x !== id && teamRating(W, x) > mine).length; }
 
@@ -66,8 +68,9 @@ export function afterGame(W, f) {
   // Supporters and the board both judge a result against what was expected.
   let d = won ? 2.2 + (m >= 10 ? 1.5 : 0) + Math.max(0, up) * 1.5 : lost ? -(2 + (m <= -10 ? 1.8 : 0) + Math.max(0, -up) * 1.5) : 0;
   if (derby) d *= 1.7; if (big) d *= 1.8; if (lost && past(W, 'legend')) d *= 1.3;
+  if (won) d *= 1 + CO.has(W, 'fans');
   u.fans = Math.round(clamp(u.fans + d + (55 - u.fans) * 0.06, 0, 100) * 10) / 10;
-  let c = won ? (2.4 + Math.max(0, up) * 1.6) * chairX(W, 'win') * (m >= 10 ? chairX(W, 'big') : 1) : lost ? -(3 - up * 1.5) * chairX(W, 'loss') * (past(W, 'club') ? 0.7 : 1) : 0;
+  let c = won ? (2.4 + Math.max(0, up) * 1.6) * chairX(W, 'win') * (m >= 10 ? chairX(W, 'big') : 1) : lost ? -(3 - up * 1.5) * chairX(W, 'loss') * (past(W, 'club') ? 0.7 : 1) * (1 - CO.has(W, 'board')) : 0;
   if (cup) c *= 1.35; if (derby) c *= chairX(W, 'derby'); if (big) c *= 1.3;
   B.conf = Math.round(clamp(B.conf + c, 0, 100) * 10) / 10;
   // The panel: men who played feel a result more.
@@ -145,7 +148,7 @@ export function endSeason(W) {
   }
   const title = r.pick(sam ? (rank > 6 ? ['The Miracle', 'Nobody Saw It Coming'] : ['Champions', 'The Summit', 'Sam Comes Home']) : stage === 5 ? ['Seventy Minutes Short', 'So Close'] : tc ? ['A Cup for the Mantelpiece', 'The Long Road Back'] : prov ? ['Kings of the Province', 'A Day Out to Remember']
     : diff >= 1 ? ['On the Rise', 'Better Than Billed'] : diff <= -1.5 ? ['The Collapse', 'How Did It Come to This?'] : diff <= -0.8 ? ['The Hangover', 'Less Than the Sum'] : ['Holding Pattern', 'The Year Between', 'Nearly Men']);
-  const best = squadOf(W, W.user).filter(p => p.sc.apps >= 4).sort((a, b) => ratingFor(b) + (b.sc.g * 3 + b.sc.p) * 0.25 - ratingFor(a) - (a.sc.g * 3 + a.sc.p) * 0.25)[0];
+  const best = bestOf(W);
   const how = sam ? 'won the All-Ireland' : stage === 5 ? 'lost the All-Ireland final' : stage === 4 ? 'reached the All-Ireland semi-final' : stage === 3 ? 'reached the All-Ireland quarter-final' : tc ? 'won the Tailteann Cup' : stage === 2 ? 'played in the Sam Maguire' : 'played in the Tailteann Cup';
   chron(W, 'chapter', `${title}${/[?!]$/.test(title) ? '' : '.'} Rated ${ord(rank)} in the country, you ${how}${prov ? ` and took the ${t.prov} title` : ''}: ${w} win${w === 1 ? '' : 's'}, ${l} loss${l === 1 ? '' : 'es'}.${best ? ` ${best.n} was your player of the year.` : ''}`);
   if (sam) u.fans = clamp(u.fans + 20, 0, 100);

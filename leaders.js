@@ -1,13 +1,14 @@
 // The leadership group: a captain, a vice-captain and three more. They carry the dressing room, tell you what they think
 // of a man coming or going, bring you what the panel wants sorted, and will ring a player for you if they trust you.
 // Personality is invented and mild; anything that shows a man in a poor light only ever uses a generated player. State: W.lg.
-import { rng, hash } from './rng.js?v=20261224140132';
-import { ratingFor } from './gen.js?v=20261224140132';
-import { squadOf } from './world.js?v=20261224140132';
-import { clamp } from './universe.js?v=20261224140132';
-import { mood } from './voices.js?v=20261224140132';
-import { PLAYS, book, known } from './playbook.js?v=20261224140132';
-import * as DESK from './desk.js?v=20261224140132';
+import * as CO from './coach.js?v=20261224162615';
+import { rng, hash } from './rng.js?v=20261224162615';
+import { ratingFor } from './gen.js?v=20261224162615';
+import { squadOf } from './world.js?v=20261224162615';
+import { clamp } from './universe.js?v=20261224162615';
+import { mood } from './voices.js?v=20261224162615';
+import { PLAYS, book, known } from './playbook.js?v=20261224162615';
+import * as DESK from './desk.js?v=20261224162615';
 
 export const MEET_GAP = 4, CALL_TRUST = 58;
 const first = p => p.n.split(' ')[0];
@@ -36,7 +37,7 @@ export const list = W => ids(W).map(id => W.players[id]);
 export const roleName = (W, id) => { const g = ensure(W); return g.cap === id ? 'Captain' : g.vice === id ? 'Vice-captain' : g.g.includes(id) ? 'Leadership group' : ''; };
 export const gaps = W => { const g = ensure(W); return [g.cap, g.vice, ...g.g].filter(x => !x).length; };
 const log = (W, t) => { const g = ensure(W); g.log.unshift({ s: W.year, w: W.wk, t }); g.log.length = Math.min(g.log.length, 12); };
-export function trust(W, d) { const g = ensure(W); g.trust = Math.round(clamp(g.trust + d, 0, 100) * 10) / 10; return g.trust; }
+export function trust(W, d) { if (d > 0) d *= 1 + CO.has(W, 'trust'); const g = ensure(W); g.trust = Math.round(clamp(g.trust + d, 0, 100) * 10) / 10; return g.trust; }
 const count = (W, k) => list(W).filter(p => voiceOf(p) === k).length;
 const all = (W, d) => squadOf(W, W.user).forEach(q => mood(W, q, d));
 
@@ -72,7 +73,7 @@ export function onField(W, under = false) {
   return { p, v: clamp((influence(W, p) - 12.5) * 0.0011, -0.003, 0.005) * (p.id === g.cap ? 1 : 0.5) + (under ? Math.min(2, count(W, 'fire')) * 0.0015 : 0) };
 }
 export const learnBoost = W => 1 + Math.min(2, count(W, 'std')) * 0.1 + ((ensure(W).std || 0) > games(W) ? 0.2 : 0);
-export const pull = (W, kind) => Math.min(2, count(W, kind === 'stay' ? 'club' : 'win')) * 1.5 + (ensure(W).trust - 55) * 0.05; // added to where you start in a talk
+export const pull = (W, kind) => Math.min(2, count(W, kind === 'stay' ? 'club' : 'win')) * 1.5 + (ensure(W).trust - 55) * 0.05 + CO.has(W, kind === 'stay' ? 'loyal' : 'draw'); // added to where you start in a talk
 // A leader rings a man for you. One call a player, and each leader makes one a season.
 export function caller(W, t) {
   const g = ensure(W), p = W.players[t.pid]; if (g.trust < CALL_TRUST || t.rang) return null;

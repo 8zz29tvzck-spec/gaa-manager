@@ -4,15 +4,16 @@
 // Real rules behind it: a player owes allegiance to his first club and county (Official Guide 6.1); he may declare for another county
 // only through a connection such as residence or a parent (6.3, 6.9); declarations close on the last day of March (6.9, as summarised
 // from the 2023 guide by Geaney Solicitors). The season off a panel, panel limit and evenings are game rules. State lives in W.mv.
-import { rng, hash } from './rng.js?v=20261224140132';
-import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261224140132';
-import { squadOf } from './world.js?v=20261224140132';
-import { repairSheet, autoPick } from './club.js?v=20261224140132';
-import * as UNI from './universe.js?v=20261224140132';
-import * as STAFF from './staff.js?v=20261224140132';
-import * as TR from './training.js?v=20261224140132';
-import * as LD from './leaders.js?v=20261224140132';
-import { mood, countyRank } from './voices.js?v=20261224140132';
+import * as CO from './coach.js?v=20261224162615';
+import { rng, hash } from './rng.js?v=20261224162615';
+import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261224162615';
+import { squadOf } from './world.js?v=20261224162615';
+import { repairSheet, autoPick } from './club.js?v=20261224162615';
+import * as UNI from './universe.js?v=20261224162615';
+import * as STAFF from './staff.js?v=20261224162615';
+import * as TR from './training.js?v=20261224162615';
+import * as LD from './leaders.js?v=20261224162615';
+import { mood, countyRank } from './voices.js?v=20261224162615';
 
 const { clamp, surname, shuffled, chron } = UNI;
 export const EVENINGS = 2, CAP = 38, FLOOR = 28, CLOSE = 10, CALLUPS = 4; // week 10 is the last weekend of March; four under-20s a season, unless you are short of bodies
@@ -153,7 +154,7 @@ function decide(W, t, out) {
 }
 export function movesWeek(W) {
   if (!W.uni || !W.user) return [];
-  const M = ensure(W), out = [], r = rng(hash(W.seed, 'moves', W.year, W.wk)); M.ev = EVENINGS;
+  const M = ensure(W), out = [], r = rng(hash(W.seed, 'moves', W.year, W.wk)); M.ev = EVENINGS + CO.has(W, 'eve');
   if (M.y !== W.year) winterMoves(W);
   for (const t of M.talks.slice()) {
     const p = W.players[t.pid];
@@ -183,7 +184,7 @@ export function closeYear(W) { const out = []; if (W.uni && W.mv) { for (const p
 // Each winter: who is wavering, who could come in, and who comes home.
 export function winterMoves(W) {
   const M = ensure(W), out = [], T = W.teams[W.user]; if (M.y === W.year) return out;
-  M.y = W.year; M.ev = EVENINGS + 1; M.free = []; M.talks = [];
+  M.y = W.year; M.ev = EVENINGS + 1 + CO.has(W, 'eve'); M.free = []; M.talks = [];
   const r = rng(hash(W.seed, 'wintermoves', W.year, W.user)), sq = squadOf(W, W.user), top = sq.slice().sort((a, b) => ratingFor(b) - ratingFor(a));
   // Your own: the unhappy and the busy waver first. Another code only ever comes for generated players.
   const pool = sq.filter(p => p.line !== 'GK').map(p => [p, (p.gen ? 1.6 : 1) * (top.indexOf(p) < 5 ? 0.45 : 1) * clamp(1.6 - (p.mo ?? 60) / 80 - (p.rel || 0) * 0.15, 0.15, 3)]);

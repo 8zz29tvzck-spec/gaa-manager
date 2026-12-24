@@ -30,6 +30,7 @@ export const CONFIG = {
     goalTry: 0.089,     // share of shots from play that go for goal
     twoTry: 0.182,     // share of shots from play taken from outside the arc
     conv: { point: 0.66, two: 0.40, goal: 0.36, free: 0.80, freeTwo: 0.50 },
+    other: 0.38,       // share of frees that suit the second man's foot (keeps the top scorer near a third of his side's total, as in 2025)
     farFree: 0.24,     // share of frees taken from outside the arc
     farPts: 2,         // what a far free is worth (two points in football)
     blackCard: 0.012,  // per possession; a black card is ten minutes in the sin bin
@@ -54,6 +55,20 @@ export const CONFIG = {
     feed: { pick: 3.2, edge: [1.12, 3], read: 0.9 }, // how much more ball he sees, his first few shots, and after they have worked it out
     late: { one: 0.72, two: 0.42, goal: 0.21, over: 0.22, keep: 0.86, secs: 110 },
   },
+
+  // Targets (targets.js), by tier: safe, solid, bold. band: how likely each should be; wide: what the longer ones may be; big: how much more those count.
+  // model: points a rating point is worth, home advantage, and the spread, fitted to 4,800 simulated games. summer: chance of at least 1, 2, 3... championship wins by rating rank (24 worlds).
+  targets: { up: [1, 2, 4], down: [3, 2, 1], xp: [12, 25, 60], band: [[0.68, 0.9], [0.4, 0.62], [0.12, 0.34]], wide: [[0.64, 0.97], [0.36, 0.7], [0.04, 0.38]], big: 2,
+    model: { slope: 0.93, home: 1.2, sd: 8.5, points: 22.4, spread: 6.2, goals: 1.47, two: 2.6 },
+    summer: [[2, [1, 0.98, 0.98, 0.94, 0.79, 0.57, 0.28]], [4, [0.97, 0.9, 0.76, 0.6, 0.39, 0.27, 0.16]], [8, [0.96, 0.79, 0.58, 0.43, 0.22, 0.1, 0.02]], [12, [0.93, 0.78, 0.61, 0.41, 0.26, 0.14, 0.03]], [16, [0.95, 0.75, 0.53, 0.35, 0.17, 0.04, 0.02]],
+      [20, [0.89, 0.67, 0.41, 0.18, 0.09]], [24, [0.85, 0.61, 0.23, 0.09]], [28, [0.79, 0.48, 0.2, 0.09]], [33, [0.43, 0.15, 0.04]]] },
+  // Your own growth (coach.js). level: experience for the first level, and how much more each one takes after it. credit: most a career from before this gets.
+  coach: { level: [100, 35], credit: 300, xp: { win: 18, draw: 10, loss: 6, upset: 14, ko: 12, title: 60, honour: 30 },
+    skill: { quick: 0.25, speech: 0.5, voice: 3, fresh: 2, heal: 0.12, youth: 0.25, late: 0.25, calm: 0.3, loyal: 3, trust: 0.3, draw: 4, board: 0.2, fans: 0.3, eve: 1, goal: 0.25 } },
+  // All-Stars (awards.js). par: the mark that earns nothing in the race; the rest is how much a game counts next to a provincial or group game.
+  awards: { par: 6.3, league: 0.35, div: [1, 0.75, 0.5, 0.35], tier2: 0.4, ko: 1.5, final: 2, young: 21 },
+  // The record book (records.js). near: how close a mark must be to get a mention; caps and tally: milestones under you; great: games for a send-off; keep: past players remembered.
+  records: { near: 12, caps: [25, 50, 75, 100, 150], tally: [50, 100, 200, 300, 400], great: 40, keep: 80 },
 
   // Shared calendar. Week 1 is the weekend of Saturday 23 January 2027 (league round 1, confirmed fixtures).
   // Weeks match the GAA 2027 master fixtures schedule (Hogan Stand, Dec 2026): league finals 27-28 Mar, SFC R1 22-23 May,

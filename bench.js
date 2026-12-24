@@ -1,8 +1,8 @@
 // The sideline: shouts, called plays, and the bigger decisions that stop the match for you. Pure rules and wording, no DOM.
 // The engine asks this file what a shout is worth. Every number is a game estimate and lives in CONFIG.bench.
-import { CONFIG } from './config.js?v=20261224140132';
-import { PLAYS } from './playbook.js?v=20261224140132';
-import { legs } from './gen.js?v=20261224140132';
+import { CONFIG } from './config.js?v=20261224162615';
+import { PLAYS } from './playbook.js?v=20261224162615';
+import { legs } from './gen.js?v=20261224162615';
 
 const B = CONFIG.bench, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), pct = v => `${Math.round(v * 100)}%`;
 const total = sc => sc.g * CONFIG.score.goal + sc.p;
@@ -64,7 +64,7 @@ const snap = (m, i) => { const s = m.s[i].sc; return { sh: s.sh, w: s.w, pts: to
 export function shout(m, i, k, id = null) { // returns the line for the commentary, or null if they will not listen
   const sd = m.s[i], b = sd.box, n = b.log.filter(q => q.k === k && (k !== 'feed' || q.id === id)).length; if (!SHOUTS[k] || shoutBlock(b) || (k === 'feed' && !sd.on.some(o => o.p.id === id))) return null;
   const f = fit(m, i, k), s = Math.round(f * (B.again[n] ?? B.again[B.again.length - 1]) * 100) / 100, log = { k, id, t: m.t, s };
-  b.sh = { k, id, s, n: 0, until: m.t + B.mins * 60, log, was: [snap(m, 0), snap(m, 1)] }; b.left--; b.log.push(log); if (k === 'fast' || k === 'tight') for (const o of sd.on) o.from -= B.tire * 60;
+  b.sh = { k, id, s, n: 0, until: m.t + (B.mins + (sd.voice || 0)) * 60, log, was: [snap(m, 0), snap(m, 1)] }; b.left--; b.log.push(log); if (k === 'fast' || k === 'tight') for (const o of sd.on) o.from -= B.tire * 60;
   return `"${shoutName(m, i, b.sh)}!" ${n && f > 0 ? (k === 'feed' ? 'They have seen this one.' : 'They have heard it before, though.') : SHOUTS[k].say[s >= 1.05 ? 0 : s >= 0.6 ? 1 : 2]}`;
 }
 // It wears off. Says what happened while it was on.
