@@ -1,11 +1,11 @@
 // The board's review after the league. If they are worried you have to answer them, and one of the answers puts your job on the line.
 // State: W.board.ult = { y, n }: championship wins you have staked your job on this year.
-import { CONFIG } from './config.js?v=20261224172930';
-import * as DESK from './desk.js?v=20261224172930';
-import { champWins, table, ord } from './season.js?v=20261224172930';
-import { teamRating } from './world.js?v=20261224172930';
-import { clamp, chairX, chron } from './universe.js?v=20261224172930';
-import { countyRank, boardWord } from './voices.js?v=20261224172930';
+import { CONFIG } from './config.js?v=20261224173726';
+import * as DESK from './desk.js?v=20261224173726';
+import { champWins, table, ord } from './season.js?v=20261224173726';
+import { teamRating } from './world.js?v=20261224173726';
+import { clamp, chairX, chron } from './universe.js?v=20261224173726';
+import { countyRank, boardWord } from './voices.js?v=20261224173726';
 
 const B = CONFIG.board;
 const target = W => { const k = countyRank(W, W.user); return k <= 5 ? 5 : k <= 12 ? 3 : 2; };

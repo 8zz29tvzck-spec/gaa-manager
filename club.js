@@ -1,6 +1,6 @@
 // Team sheet, fitness and the weekly club tick.
-import { CONFIG } from './config.js?v=20261224172930';
-import { ratingFor, legs } from './gen.js?v=20261224172930';
+import { CONFIG } from './config.js?v=20261224173726';
+import { ratingFor, legs } from './gen.js?v=20261224173726';
 
 export const BENCH = 11; // a match-day panel of 26: fifteen starters and eleven on the bench
 export const available = p => p && !p.inj && !p.ban; // ban: matches still to sit out after a straight red

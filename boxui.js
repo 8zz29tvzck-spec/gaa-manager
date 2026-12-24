@@ -1,7 +1,7 @@
 // The sideline on the match screen: markup only. The rules are in bench.js, the taps in app.js.
-import { SHOUTS, facts, hands, shoutBlock, callBlock, shoutName } from './bench.js?v=20261224172930';
-import { PLAYS, FAMILY, LEARN } from './playbook.js?v=20261224172930';
-import { CONFIG } from './config.js?v=20261224172930';
+import { SHOUTS, facts, hands, shoutBlock, callBlock, shoutName } from './bench.js?v=20261224173726';
+import { PLAYS, FAMILY, LEARN } from './playbook.js?v=20261224173726';
+import { CONFIG } from './config.js?v=20261224173726';
 
 const B = CONFIG.bench, esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pips = (n, of) => `<span class="pips" aria-hidden="true">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;

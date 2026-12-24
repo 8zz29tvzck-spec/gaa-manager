@@ -1,8 +1,8 @@
 // The sideline: shouts, called plays, and the bigger decisions that stop the match for you. Pure rules and wording, no DOM.
 // The engine asks this file what a shout is worth. Every number is a game estimate and lives in CONFIG.bench.
-import { CONFIG } from './config.js?v=20261224172930';
-import { PLAYS } from './playbook.js?v=20261224172930';
-import { legs } from './gen.js?v=20261224172930';
+import { CONFIG } from './config.js?v=20261224173726';
+import { PLAYS } from './playbook.js?v=20261224173726';
+import { legs } from './gen.js?v=20261224173726';
 
 const B = CONFIG.bench, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), pct = v => `${Math.round(v * 100)}%`;
 const total = sc => sc.g * CONFIG.score.goal + sc.p;
