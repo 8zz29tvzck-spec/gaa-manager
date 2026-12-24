@@ -1,8 +1,8 @@
 // Be a player: a match decision seen from the pitch. This file puts the players in place for a moment, says where each choice sits
 // on the pitch, and acts out what happened. No DOM here, and nothing here can change a result: promatch.js decides, this only shows it.
 // pitch3d.js draws it and povui.js runs the screen. Metres: x runs from your own goal line (0) to theirs (LEN), y from your left sideline.
-import { LEN, WIDE, MID, MEN, REF, F, ST, FLAGS } from './highlights.js?v=20261224132910';
-import { rng, hash } from './rng.js?v=20261224132910';
+import { LEN, WIDE, MID, MEN, REF, F, ST, FLAGS } from './highlights.js?v=20261224134132';
+import { rng, hash } from './rng.js?v=20261224134132';
 
 const PI = Math.PI, OPP = 15, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, sat = v => clamp(v, 0, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // A spot is [metres from the middle of a goal, side from -1 to 1]. The metres are the real distance, so the arc on the grass agrees with
@@ -82,7 +82,7 @@ export function build(M, mo, meId, { calm = false } = {}) {
   for (const [i, x, s] of [[31, LEN, 1], [32, LEN, -1], [33, 0, 1], [34, 0, -1]]) post(i, x + (x ? 0.8 : -0.8), MID + s * 4.6, x ? PI : 0); if (!S.men[REF]) post(REF, clamp(S.X - Math.cos(S.h) * 5, 2, LEN - 2), clamp(S.Y + (S.Y > MID ? -9 : 9), 3, WIDE - 3), S.h);
   S.yaw = S.h; S.eye = S.eye0; if (S.kind === 'support') S.yaw = S.h + d * 0.18; if (S.kind === 'keeper' && mo.id === 'gkcross') S.yaw = S.h - d * 0.2;
   S.turn = S.yaw;
-  S.clip = { n: 1, dur: 0, men: new Float32Array(MEN * F).fill(-1), ball: new Float32Array(4), cam: new Float32Array(2), cuts: [], marks: [], who, wet: !!m.env?.wet, arcEnd: !!m.R?.arcEnd, dir: 1, flag: null, pov: { me, look: [0, 0, 0], hands: S.hands, eye: S.eye, roll: 0 } };
+  S.clip = { n: 1, dur: 0, men: new Float32Array(MEN * F).fill(-1), ball: new Float32Array(4), tap: new Float32Array(1), cam: new Float32Array(2), cuts: [], marks: [], who, wet: !!m.env?.wet, arcEnd: !!m.R?.arcEnd, dir: 1, flag: null, pov: { me, look: [0, 0, 0], hands: S.hands, eye: S.eye, roll: 0 } };
   S.pins = mo.ch.map((ch, i) => pinFor(S, ch, i));
   if (!calm) for (const p of S.men) if (p) { p.x -= Math.cos(p.h) * p.v; p.y -= Math.sin(p.h) * p.v; } // the last second before the choice: everyone starts where they came from
   if (!calm && S.air) S.ball.z += 5; if (!calm && S.spin) S.yaw = S.turn + S.spin; S.lead = calm ? 0 : 1; write(S); return S;
@@ -125,7 +125,7 @@ export function tick(S, dt) { // dt in match seconds
     else if (A) p.v *= Math.exp(-2.4 * dt);
     if (p.idle && A) { const c = S.clip.ball; p.h += clamp(wrap(Math.atan2(c[1] - p.y, c[0] - p.x) - p.h), -2 * dt, 2 * dt); }
     if (p.st === ST.JUMP && p.ss > 0.85) { p.st = 0; p.ss = 0; } if (p.st === ST.PASS && p.ss > 0.35 || p.st === ST.KICK && p.ss > 0.7) { p.st = 0; p.ss = 0; }
-    p.x += Math.cos(p.h) * p.v * dt; p.y += Math.sin(p.h) * p.v * dt; p.dist += Math.abs(p.v) * dt;
+    p.x += Math.cos(p.h + (p.veer || 0)) * p.v * dt; p.y += Math.sin(p.h + (p.veer || 0)) * p.v * dt; p.dist += Math.abs(p.v) * dt;
     if (p !== a && ![ST.DOWN, ST.TACKLE].includes(p.st) && hyp(p.x - a.x, p.y - a.y) < 1) { const k = Math.atan2(p.y - a.y, p.x - a.x); p.x = a.x + Math.cos(k); p.y = a.y + Math.sin(k); }
   }
   const h = b.by >= 0 && S.men[b.by]; if (A && h && Math.abs(h.y - MID) < 7 && !S.who[h.i]?.gk) { if (h.i < OPP && h.x > LEN - 4 && Math.cos(h.h) > 0) h.v *= Math.exp(-14 * dt); if (h.i >= OPP && h.x < 4 && Math.cos(h.h) < 0) h.v *= Math.exp(-14 * dt); } // nobody runs the ball into the net
@@ -133,11 +133,16 @@ export function tick(S, dt) { // dt in match seconds
   if (b.f) { const f = b.f; f.t += dt; const u = sat(f.t / f.T); b.x = f.x0 + (f.x1() - f.x0) * u; b.y = f.y0 + (f.y1() - f.y0) * u; b.z = f.z0 + (f.z1 - f.z0) * u + f.up * 4 * u * (1 - u); if (u >= 1) { b.f = null; if (f.roll) b.roll = f.roll; f.end?.(); } }
   else if (b.by < 0 && b.roll) { b.x += b.roll[0] * dt; b.y += b.roll[1] * dt; b.roll[0] *= Math.exp(-1.1 * dt); b.roll[1] *= Math.exp(-1.1 * dt); b.z = Math.max(0.11, b.z - 4 * dt); }
   else if (b.by < 0 && !A && S.air) b.z = Math.max(2.5, b.z - 5 * dt);
-  write(S);
+  carry(S, dt); write(S);
+}
+// Nobody runs far with the ball in his hands: a hop, then a solo, turn about.
+function carry(S, dt) {
+  const b = S.ball, h = b.by >= 0 && S.men[b.by], c = S.bag ||= { by: -1, t: 0, on: 0, n: 0 }; if (!h || c.by !== b.by) { c.by = b.by; c.t = 0.3; c.on = c.n = 0; } S.tap = 0; if (!h) return;
+  const was = c.t % 1.15; c.t += dt; const u = c.t % 1.15; if (u < 0.75 || h.st) c.on = 0; else if (was < 0.75 && h.v > 3.4) c.on = c.n++ % 2 ? 1 : -1; if (c.on) S.tap = c.on * Math.max(0.01, (u - 0.75) / 0.4);
 }
 function write(S) {
   const c = S.clip; S.men.forEach((p, i) => { const q = i * F; if (!p) { c.men[q + 4] = -1; return; } c.men[q] = p.x; c.men[q + 1] = p.y; c.men[q + 2] = p.h; c.men[q + 3] = p.v; c.men[q + 4] = p.st; c.men[q + 5] = p.ss; c.men[q + 6] = p.dist; });
-  const b = S.ball, h = b.by >= 0 && S.men[b.by], v = c.pov; c.ball[0] = h ? h.x : b.x; c.ball[1] = h ? h.y : b.y; c.ball[2] = h ? 1.1 : b.z; c.ball[3] = h ? b.by : -1; if (h) { b.x = h.x; b.y = h.y; b.z = 1.1; }
+  const b = S.ball, h = b.by >= 0 && S.men[b.by], v = c.pov; c.ball[0] = h ? h.x : b.x; c.ball[1] = h ? h.y : b.y; c.ball[2] = h ? 1.1 : b.z; c.ball[3] = h ? b.by : -1; if (h) { b.x = h.x; b.y = h.y; b.z = 1.1; const u = Math.sin(Math.abs(S.tap || 0) * PI), k = h.st === ST.KICK ? Math.min(1, h.ss / 0.2) : 0, far = 0.32 + u * (S.tap > 0 ? 0.4 : 0.26) + k * 0.36; if (u || k) { c.ball[0] += Math.cos(h.h) * far; c.ball[1] += Math.sin(h.h) * far; c.ball[2] = 1.08 - u * (S.tap > 0 ? 0.72 : 0.96) - k * k * 0.6; } else if (h.veer && h.st === ST.DIVE) { c.ball[0] += Math.cos(h.h + h.veer) * 1.3; c.ball[1] += Math.sin(h.h + h.veer) * 1.3; c.ball[2] = 0.6; } } c.tap[0] = S.tap || 0;
   v.hands = b.by === S.me ? 'ball' : S.hands === 'ball' ? 'open' : S.hands; v.eye = S.eye; v.roll = S.roll; v.arms = S.arms || ''; v.swing = S.swing || 0; v.boot = S.boot || 0; v.kickYaw = S.yaw; v.zoom = S.zoom || 0;
 }
 
@@ -170,12 +175,13 @@ export function act(S, i, o) {
     const s = Math.sign(r.next() - 0.5) || 1; far = hyp(g.x - b.x, g.y - b.y); let land = false; const fl = (X, Y, Z, T, up, roll) => send(X, Y, Z, T, up, () => { land = true; }, roll), beyond = (y, x0) => { const ex = x0 * clamp(Math.abs(g.x - b.x) / (x0 > 5 ? 14 : 4), 0.08, 1); const q = (hyp(g.x - b.x, y - b.y) + ex) / Math.max(0.5, Math.abs(g.x - b.x) + 0.01); return [g.x + dir * ex, b.y + (y - b.y) * (Math.abs(g.x - b.x) + ex) / Math.max(0.6, Math.abs(g.x - b.x)), q]; };
     if (res === 'net' || res === 'saved') {
       const y = MID + s * (res === 'net' ? 2.1 + r.next() * 0.7 : 0.8 + r.next() * 1.2), T = 0.2 + far / 24, z = 0.5 + r.next() * 0.9;
-      if (res === 'net') { const [X, Y] = beyond(y, 1.5); fl(X, Y, z * 0.7, T * 1.1, 0.15, [0.3 * dir, 0]); if (gk && gk !== me) { gk.h = Math.atan2(p.y - gk.y, p.x - gk.x); const a = Math.atan2(-s, 0); gk.gone = a; } yield* until(() => land, 3, u => { shot(u); if (gk && gk !== me && u > T * 0.35 && gk.st !== ST.DIVE) { gk.tx = null; gk.slide = 1; gk.h = Math.atan2(-s * 0.3 + (y - gk.y), dir * 0.2); gk.v = 2.4; st(gk, ST.DIVE); } }); say(); finishScore(t, 'goal'); yield* wait(0.9, () => { after(); }); }
-      else { const q = gk && gk !== me ? gk : null; fl(() => (q ? q.x + Math.cos(q.h) * 0.5 : g.x - dir * 0.6), () => (q ? q.y + Math.sin(q.h) * 0.5 : y), q ? 1 : z, T, 0.12); if (q) to(q, g.x - dir * 1.2, y, 6.5); yield* until(() => land, 3, shot); if (q) give(q); else b.roll = [-4 * dir, s * 5]; say(); yield* wait(0.9, after); }
+      if (res === 'net') { const [X, Y] = beyond(y, 1.5); fl(X, Y, z * 0.7, T * 1.1, 0.15, [0.3 * dir, 0]); if (gk && gk !== me) { gk.h = Math.atan2(p.y - gk.y, p.x - gk.x); const a = Math.atan2(-s, 0); gk.gone = a; } yield* until(() => land, 3, u => { shot(u); if (gk && gk !== me && u > T * 0.35 && gk.st !== ST.DIVE) { sideways(gk, y, 3); } }); say(); finishScore(t, 'goal'); yield* wait(0.9, () => { after(); }); }
+      else { const q = gk && gk !== me ? gk : null, far2 = q && Math.abs(y - q.y) > 0.9, at = () => { const a = far2 && q.st === ST.DIVE ? q.h + q.veer : q.h, k = far2 && q.st === ST.DIVE ? 1.3 : 0.5; return [q.x + Math.cos(a) * k, q.y + Math.sin(a) * k]; }; fl(() => (q ? at()[0] : g.x - dir * 0.6), () => (q ? at()[1] : y), q ? (far2 ? 0.7 : 1) : z, T, 0.12); if (q && !far2) to(q, g.x - dir * 1.2, y, 6.5); if (far2) { halt(q); q.h = Math.atan2(p.y - q.y, p.x - q.x); } yield* until(() => land, 3, u => { shot(u); if (far2 && u > T * 0.3 && q.st !== ST.DIVE) sideways(q, y, 4.2); }); if (q) give(q); else b.roll = [-4 * dir, s * 5]; say(); yield* wait(0.9, after); }
     } else {
       const wide = MID + s * (4.6 + r.next() * 2.6), y = res === 'over' ? MID + (r.next() * 2 - 1) * 1.9 : wide, [X, Y] = beyond(y, 10), up = clamp(far * 0.28, fist ? 2.6 : 5, 15), full = Math.abs(X - b.x), cross = Math.abs(g.x - b.x) / full, z1 = Math.max(0.2, 4.2 + far * 0.03 - up * 4 * cross * (1 - cross)); let done = 0;
       fl(X, Y, z1 / Math.max(0.3, cross), clamp((0.7 + far / 21) / cross, 0.9, 3.9), up); yield* until(() => land, 5, u => { shot(u); if (!done && (dir > 0 ? b.x > LEN : b.x < 0)) { done = 1; say(); if (res === 'over') finishScore(t, two ? 'two' : 'point'); else for (const j of t ? [31, 32] : [33, 34]) st(S.men[j], ST.SIGNAL); } if (done && (done += dt) > 1.75) land = true; }); yield* wait(0.45, after);
     }
+    function sideways(k, Y, v) { k.tx = null; k.slide = 1; k.h = Math.atan2(p.y - k.y, p.x - k.x); k.veer = wrap(Math.sign(Y - k.y || 1) * PI / 2 - k.h); k.v = v; st(k, ST.DIVE); } // full length across his goal, still facing the ball
     function shot(u) { if (mine) { boot(!fist && u < 0.36 ? 0.5 + u / 0.36 * 0.5 : 0); if (u > 0.1) watch(7); } else watch(6); }
     function after() { if (mine) boot(0); watch(4); }
   }
@@ -195,7 +201,7 @@ export function act(S, i, o) {
   function* away(c, T) { if (!c) return; const back = c.i < OPP ? 1 : -1, s = Math.sign(c.y - me.y) || d; yield* wait(T, () => { to(c, c.x + back * 8, c.y + s * 3, 7.4); if (c.i >= OPP) to(me, c.x + back * 2, c.y, 5.5); stand(); watch(5); }); }
   // hauled down: v is fouled by c, and the referee comes over
   function* foul(p, c, card) {
-    if (!c) return; yield* until(() => gap(c, p) < 1.2, 2.4, () => { to(c, p.x, p.y, 8.6); if (p === me) { S.arms = 'hug'; } else { to(me, c === me ? p.x : me.x, c === me ? p.y : me.y, 7.5); watch(); } }); st(c, ST.GRIP); halt(c); halt(p); yield* wait(0.25, () => p !== me && turn(p.x, p.y)); if (p !== me) st(p, ST.DOWN); if (c !== me) st(c, ST.TACKLE); if (b.by === p.i) { b.by = -1; const q = p.x > LEN - 12 ? -1 : 1; b.x = p.x + 0.8 * q; b.y = p.y + d * 0.8; b.z = 0.6; b.roll = [q, d]; S.hands = 'open'; }
+    if (!c) return; yield* until(() => gap(c, p) < 1.2, 2.4, () => { to(c, p.x, p.y, 8.6); if (p === me) { S.arms = 'hug'; } else { to(me, c === me ? p.x : me.x, c === me ? p.y : me.y, 7.5); watch(); } }); st(c, ST.GRIP); halt(c); halt(p); yield* wait(0.25, () => p !== me && turn(p.x, p.y)); if (p !== me) st(p, ST.DOWN); if (c !== me) st(c, ST.TACKLE); if (b.by === p.i) { b.by = -1; const q = p.x > LEN - 12 ? -1 : 1; if (S.tap) { b.x = S.clip.ball[0]; b.y = S.clip.ball[1]; } else { b.x = p.x + 0.8 * q; b.y = p.y + d * 0.8; } b.z = 0.6; b.roll = [q, d]; S.hands = 'open'; }
     const f = S.men[REF], q = p === me ? c : p, y0 = me.y; if (gap(f, me) > 9) { f.x = me.x + Math.cos(S.yaw + d * 0.5) * 8; f.y = clamp(me.y + Math.sin(S.yaw + d * 0.5) * 8, 1, WIDE - 1); } yield* wait(0.55, () => { if (p === me) floor(c); else { eye(1.2); watch(4); } to(f, me.x + Math.cos(S.yaw + d * 0.12) * 3.2, me.y + Math.sin(S.yaw + d * 0.12) * 3.2, 7); });
     yield* until(() => gap(f, me) < 3.9, 1.2, () => { turn(f.x, f.y, 5); if (p === me) floor(); }); halt(f); f.v = 0; f.h = Math.atan2(me.y - f.y, me.x - f.x); st(f, ST.SIGNAL); say(card); yield* wait(1.2, () => { turn(f.x, f.y, 6); tilt(p === me ? 0.12 : 0, 5); if (p !== me) stand(); });
   }
@@ -206,7 +212,7 @@ export function act(S, i, o) {
     S.hands = 'open'; yield* get(me, 4, () => { tilt(-0.5, 6); eye(gap(me, b) < 2 ? 1.05 : 1.6, 6); turn(b.x, b.y, 6); });
   }
   function* burst(T, beat = true) { const q = pathTo(), a = Math.atan2(q.y - me.y, q.x - me.x), s = Math.sign(wrap(a - S.h)) || d; for (const c of foes) if (c.st === ST.GRIP) st(c, 0); yield* wait(T, t => { stand(); const h = t < 0.5 ? a + s * 0.25 : Math.atan2(G(1).y - me.y, G(1).x - me.x) * 0.7; to(me, me.x + Math.cos(h) * 6, me.y + Math.sin(h) * 6, 8.8); S.yaw += wrap(h - S.yaw) * Math.min(1, 5 * dt); tilt(-0.08); lean(t < 0.5 ? s * -0.1 : 0);
-    if (beat) for (const c of foes) if (!c.beat && !S.who[c.i].gk) { const g = gap(c, me); if (g < 2) { c.beat = 1; halt(c); c.h = Math.atan2(me.y - s * 1.2 - c.y, me.x - c.x); st(c, ST.TACKLE); } else if (g < 8) to(c, me.x + Math.cos(S.yaw) * 1 + Math.sin(S.yaw) * s * 1.2, me.y + Math.sin(S.yaw) * 1 - Math.cos(S.yaw) * s * 1.2, 5.4); } }); }
+    if (beat) for (const c of foes) if (!c.beat && !S.who[c.i].gk) { const g = gap(c, me); if (g < 2) { c.beat = 1; halt(c); c.h = Math.atan2(me.y - s * 1.2 - c.y, me.x - c.x); c.v *= 0.35; } else if (g < 8) to(c, me.x + Math.cos(S.yaw) * 1 + Math.sin(S.yaw) * s * 1.2, me.y + Math.sin(S.yaw) * 1 - Math.cos(S.yaw) * s * 1.2, 5.4); } }); }
   function* pass(p, lob) { // hand-pass when close, kick when far
     turn(p.x, p.y); const l = gap(p, me), kick = lob || isKick(l); yield* wait(0.32, t => { stand(); turn(p.x, p.y, 11); tilt(kick ? -0.38 : -0.1, 8); if (!kick) S.swing = Math.sign(wrap(Math.atan2(p.y - me.y, p.x - me.x) - S.h)) * t / 0.32; }); if (kick) { const a = S.yaw; S.hands = 'open'; send(() => me.x + Math.cos(a) * 0.8, () => me.y + Math.sin(a) * 0.8, 0.3, 0.22, 0); yield* wait(0.22, u => boot(u / 0.22 * 0.5)); b.f = null; S.hands = ''; }
     const T = kick ? 0.6 + l / 19 : clamp(l / 13, 0.3, 1), up = kick ? 1.2 + l * (lob ? 0.17 : 0.08) : 0.35; return [T, up, kick];

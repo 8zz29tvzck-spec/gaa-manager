@@ -1,13 +1,13 @@
 // Be a player: every screen, as plain markup. Taps carry data-p="action:value" and are handled in proapp.js. Nothing here changes the game.
-import { COMP, STAGE } from './config.js?v=20261224132910';
-import { COUNTIES } from './data/counties.js?v=20261224132910';
-import { CLUBS } from './data/clubs.js?v=20261224132910';
-import { ATTRS, WEIGHTS } from './gen.js?v=20261224132910';
-import { table, weekLabel, weekDate, status } from './season.js?v=20261224132910';
-import { total, minute } from './engine.js?v=20261224132910';
-import { ground } from './pov.js?v=20261224132910';
-import * as P from './pro.js?v=20261224132910';
-import { hexRgb, contrast } from './theme.js?v=20261224132910';
+import { COMP, STAGE } from './config.js?v=20261224134132';
+import { COUNTIES } from './data/counties.js?v=20261224134132';
+import { CLUBS } from './data/clubs.js?v=20261224134132';
+import { ATTRS, WEIGHTS } from './gen.js?v=20261224134132';
+import { table, weekLabel, weekDate, status } from './season.js?v=20261224134132';
+import { total, minute } from './engine.js?v=20261224134132';
+import { ground } from './pov.js?v=20261224134132';
+import * as P from './pro.js?v=20261224134132';
+import { hexRgb, contrast } from './theme.js?v=20261224134132';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const btn = (p, l, cls = '', off = false) => `<button class="btn ${cls}" data-p="${p}"${off ? ' disabled' : ''}>${l}</button>`;

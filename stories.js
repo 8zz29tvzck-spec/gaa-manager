@@ -2,13 +2,13 @@
 // Each career shuffles its own deck, and endings depend on your choices, on who is involved and on luck.
 // Real players only ever get harmless parts. Anything that puts a player in a bad light, or takes one away, is cast
 // with generated players and invented people.
-import { SCANDALS } from './scandals.js?v=20261224132910';
-import { CONFIG } from './config.js?v=20261224132910';
-import { rng, hash } from './rng.js?v=20261224132910';
-import { ratingFor } from './gen.js?v=20261224132910';
-import { squadOf } from './world.js?v=20261224132910';
-import * as UNI from './universe.js?v=20261224132910';
-import { mood } from './voices.js?v=20261224132910';
+import { SCANDALS } from './scandals.js?v=20261224134132';
+import { CONFIG } from './config.js?v=20261224134132';
+import { rng, hash } from './rng.js?v=20261224134132';
+import { ratingFor } from './gen.js?v=20261224134132';
+import { squadOf } from './world.js?v=20261224134132';
+import * as UNI from './universe.js?v=20261224134132';
+import { mood } from './voices.js?v=20261224134132';
 
 const { clamp, he, his, surname } = UNI;
 const cap = s => s[0].toUpperCase() + s.slice(1);

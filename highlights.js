@@ -5,7 +5,7 @@
 // football's 40 m arc centred on the goal line, posts 6.5 m apart, crossbar 2.5 m). Umpires wave green for a goal, white for a point and
 // orange for a two-pointer; at least three outfield players a side stay in each half (gaa.ie rule enhancements explainer).
 // In a scene the attack always goes towards x = LEN. Metres and seconds throughout.
-import { rng, hash } from './rng.js?v=20261224132910';
+import { rng, hash } from './rng.js?v=20261224134132';
 
 export const HZ = 30, LEN = 140, WIDE = 86, REF = 30, MEN = 35, F = 7, MID = WIDE / 2; // 30 players, a referee, four umpires; F numbers kept per man per frame
 export const ST = { RUN: 0, DOWN: 1, TACKLE: 2, DIVE: 3, KICK: 4, JUMP: 5, JOY: 6, UP: 7, SAD: 8, SIGNAL: 9, FLAG: 10, PASS: 11, HELD: 12, GRIP: 13 };
@@ -39,8 +39,8 @@ class Scene {
   who(id) { return this.p.find(q => q.on && q.w?.p?.id === id) || null; }
   put(q, x, y) { q.x = q.tx = q.gx = x; q.y = q.ty = q.gy = y; }
   go(q, x, y, max = 6, rush = false) { q.tx = clamp(x, -3, LEN + 3); q.ty = clamp(y, -3, WIDE + 3); q.max = max; q.rush = rush; }
-  state(q, st) { if (q.st !== st) { q.st = st; q.ss = 0; } }
-  give(q) { this.ball.by = q; this.ball.fl = null; q.solo = 0; }
+  state(q, st) { if (st === ST.KICK || st === ST.PASS) this.gather(q); if (q.st !== st) { q.st = st; q.ss = 0; } }
+  give(q) { this.ball.by = q; this.ball.fl = null; q.solo = q.taps = q.tapping = 0; }
   send(to, T, apex, z1, end) { const b = this.ball; b.by = null; b.fl = { x0: b.x, y0: b.y, z0: b.z, to: to.w !== undefined ? to : null, x1: to.x, y1: to.y, z1, T: Math.max(T, 0.15), t: 0, apex, end }; }
 
   // ---------- shape: where everybody not in the move wants to be ----------
@@ -93,10 +93,11 @@ class Scene {
       b.x = f.x0 + (ex - f.x0) * u; b.y = f.y0 + (ey - f.y0) * u; b.z = f.z0 + (f.z1 - f.z0) * u + 4 * f.apex * u * (1 - u);
       if (u >= 1) { b.fl = null; if (f.to) this.give(f.to); f.end?.(); }
     } else if (b.by) { // carried, with a toe tap or a hop every few steps
-      const q = b.by, sp = hyp(q.vx, q.vy), low = q.st === ST.DOWN; q.solo += DT; const c = q.solo % 1.15, tap = sp > 3 && c > 0.75 ? Math.sin((c - 0.75) / 0.4 * Math.PI) : 0, reach = 0.32 + tap * 0.45;
-      b.x = q.x + Math.cos(q.h) * reach; b.y = q.y + Math.sin(q.h) * reach; b.z = low ? 0.25 : q.st === ST.JUMP ? 2.4 : 1.08 - tap * 0.72;
+      const q = b.by, sp = hyp(q.vx, q.vy), low = q.st === ST.DOWN, can = q.st === ST.RUN; q.solo += DT; const c = q.solo % 1.15; if (c < 0.75 || !can) q.tapping = 0; else if (!q.tapping && c < 0.75 + DT * 1.5 && sp > 3) q.tapping = q.taps++ % 2 ? -1 : 1; // on the toe, then off the ground: he may not hop it twice running
+      const p = q.tapping ? (c - 0.75) / 0.4 : 0, u = Math.sin(p * Math.PI), drop = q.st === ST.KICK ? Math.min(1, q.ss / 0.22) : 0, reach = 0.32 + u * (q.tapping > 0 ? 0.4 : 0.26) + drop * 0.36; this.tap = p * q.tapping;
+      b.x = q.x + Math.cos(q.h) * reach; b.y = q.y + Math.sin(q.h) * reach; b.z = low ? 0.25 : q.st === ST.JUMP ? 2.3 : 1.08 - u * (q.tapping > 0 ? 0.72 : 0.96) - drop * drop * 0.6;
     } else if (b.roll) { b.x += b.roll[0] * DT; b.y += b.roll[1] * DT; b.roll[0] *= 0.97; b.roll[1] *= 0.97; b.z = Math.max(0.14, b.z - 3 * DT); }
-    this.frame();
+    if (!b.by) this.tap = 0; this.frame();
   }
   // Nobody changes speed or direction instantly: legs drive best from slow, braking takes room, and a turn at pace is a curve.
   stride(q) {
@@ -113,7 +114,7 @@ class Scene {
     q.vx += (hx * f - hy * l) * DT; q.vy += (hy * f + hx * l) * DT;
   }
   frame() {
-    const o = this.out; for (const q of this.p) { if (!q.on) o.men.push(0, 0, 0, 0, -1, 0, 0); else o.men.push(q.x, q.y, q.h, hyp(q.vx, q.vy), q.st, q.ss, q.d); }
+    const o = this.out; o.tap.push(this.tap || 0); for (const q of this.p) { if (!q.on) o.men.push(0, 0, 0, 0, -1, 0, 0); else o.men.push(q.x, q.y, q.h, hyp(q.vx, q.vy), q.st, q.ss, q.d); }
     const b = this.ball; o.ball.push(b.x, b.y, b.z, b.by ? b.by.i : -1); o.n++; this.t += DT;
   }
   mark(kind, x = {}) { this.out.marks.push({ t: this.out.n / HZ, kind, ...x }); }
@@ -125,7 +126,7 @@ class Scene {
     const b = this.ball; b.x = bx; b.y = by; for (let i = 0; i < 15; i++) { const q = this.att(i); if (q) this.put(q, ...this.attSpot(i, bx, by)); }
     if (holder) { this.put(holder, bx, by); this.give(holder); } for (let i = 0; i < 15; i++) { const q = this.def(i); if (q) this.put(q, LEN - 1, MID); }
     for (let k = 0; k < 2; k++) { this.think(); for (let i = 0; i < 15; i++) { const q = this.def(i); if (q) this.put(q, q.tx, q.ty); } } this.put(this.p[REF], bx - 13, by + (by > MID ? -9 : 9)); for (const q of this.p) if (q.side < 2) q.h = q.side ? Math.PI : 0;
-    const o = this.out, keep = [o.n, o.men.length, o.ball.length]; this.busy.add(holder); this.run(0.7, () => holder && this.go(holder, holder.x + 5, holder.y, 5)); this.busy.delete(holder); [o.n, o.men.length, o.ball.length] = keep; this.t = 0;
+    const o = this.out, keep = [o.n, o.men.length, o.ball.length, o.tap.length]; this.busy.add(holder); this.run(0.7, () => holder && this.go(holder, holder.x + 5, holder.y, 5)); this.busy.delete(holder); [o.n, o.men.length, o.ball.length, o.tap.length] = keep; this.t = 0;
   }
   carry(q, x, y, max = 8, cap = 9) { // run it, bending round whoever steps out
     this.busy.add(q); this.until(() => hyp(q.x - x, q.y - y) < 1.6, cap, () => { let yy = y; for (let i = 1; i < 12; i++) { const o = this.def(i); if (!o) continue; const ax = o.x - q.x, ay = o.y - q.y; if (ax > 0.3 && ax < 5 && Math.abs(ay) < 2.2) yy += (ay > 0 ? -1 : 1) * (5 - ax) * 0.9; } this.go(q, x, yy, max, true); }); this.busy.delete(q);
@@ -133,12 +134,13 @@ class Scene {
   pass(from, to, x, y) { // hand-pass when close, kick-pass when far, into the path of a man already moving
     this.busy.add(to); this.busy.add(from); const d0 = hyp(to.x - x, to.y - y), wait = clamp(d0 / 7 - 0.6, 0, 2.2);
     this.run(wait, () => { this.go(to, x, y, 8, true); this.go(from, from.x + 4, from.y, 5); });
-    const d = hyp(to.x - from.x, to.y - from.y), hand = d < 14; from.aim = Math.atan2(to.y - from.y, to.x - from.x); this.state(from, hand ? ST.PASS : ST.KICK); this.run(hand ? 0.1 : 0.2, () => this.go(to, x, y, 8, true));
+    this.gather(from, () => { this.go(to, x, y, 8, true); this.go(from, from.x + 4, from.y, 5); }); const d = hyp(to.x - from.x, to.y - from.y), hand = d < 14; from.aim = Math.atan2(to.y - from.y, to.x - from.x); this.state(from, hand ? ST.PASS : ST.KICK); this.run(hand ? 0.1 : 0.2, () => this.go(to, x, y, 8, true)); if (!hand) this.ball.z = 0.5;
     this.send(to, hand ? d / 13 : 0.4 + d / 21, hand ? 0.35 : 1 + d * 0.11, 1.1); this.busy.delete(from); this.until(() => this.ball.by === to, 4, () => this.go(to, x, y, 7.5, true)); this.busy.delete(to); from.aim = undefined;
   }
+  gather(q, each) { this.until(() => !q.tapping || this.ball.by !== q, 0.5, each); } // the ball is back in his hands before he does anything else with it
   // The strike. kind: goal | point | two, res: 'score' | 'wide' | 'save'. Where the ball crosses the line always agrees with the engine.
   shoot(q, kind, res, say, out) { // out: the save goes round the post for a 45
-    const r = this.r, b = this.ball, gk = this.def(0), d = hyp(LEN - q.x, MID - q.y), side = r.chance(0.5) ? 1 : -1; this.busy.add(q); q.aim = Math.atan2(MID - q.y, LEN - q.x); this.state(q, ST.KICK);
+    const r = this.r, b = this.ball, gk = this.def(0), side = r.chance(0.5) ? 1 : -1; this.busy.add(q); this.gather(q, () => this.go(q, q.x, q.y, 3)); const d = hyp(LEN - q.x, MID - q.y); q.aim = Math.atan2(MID - q.y, LEN - q.x); this.state(q, ST.KICK);
     const shot = this.out.shot = { t0: this.out.n / HZ, t1: 0, x: q.x, y: q.y }; const placed = !b.by && !b.fl; this.run(0.22); b.by = null; b.z = 0.5; if (!placed) { b.x = q.x + Math.cos(q.aim) * 0.7; b.y = q.y + Math.sin(q.aim) * 0.7; } this.mark('strike');
     if (kind === 'goal') {
       const y = MID + side * (res === 'wide' ? 4.2 + r.next() * 1.8 : res === 'save' ? 1.4 + r.next() * 1.1 : 1.9 + r.next() * 0.9), z = 0.35 + r.next() * 1.4, T = 0.16 + d / 25; this.busy.add(gk);
@@ -171,7 +173,7 @@ function dispossess(S, e) {
   const pack = [4, 5, 6, 7, 8, 9, 10, 11].map(i => S.att(i)).filter(o => o && o !== S.star).sort((a, o) => hyp(a.x - bx + 9, a.y - by) - hyp(o.x - bx + 9, o.y - by)).slice(0, 3); pack.forEach(q => S.busy.add(q));
   S.until(() => pack.filter(q => hyp(q.x - c.x, q.y - c.y) < 1.7).length >= 2, 4, () => { S.go(c, c.x - 6, c.y, 6.5, true); pack.forEach((q, i) => S.go(q, c.x - 1 + c.vx * 0.2, c.y + (i - 1) * 1.1, 8.5, true)); });
   S.run(0.6, () => { S.go(c, c.x - 0.4, c.y, 1.4); pack.forEach((q, i) => S.go(q, c.x - Math.cos(i * 1.4 - 1.4), c.y + Math.sin(i * 1.4 - 1.4), 4, true)); }); const w = pack[0]; if (!w) return null;
-  b.by = null; S.send(w, 0.25, 0.3, 1); S.until(() => b.by === w, 1); S.mark('turn'); c.slow = S.t + 1.8; [c, ...pack].forEach(q => S.busy.delete(q)); return w;
+  S.gather(c); b.by = null; S.send(w, 0.25, 0.3, 1); S.until(() => b.by === w, 1); S.mark('turn'); c.slow = S.t + 1.8; [c, ...pack].forEach(q => S.busy.delete(q)); return w;
 }
 function work(S, c, q, kind, x, y) { // from winning it to the shooter's hands, without a break
   S.press = true; S.carry(c, c.x + 6, c.y + (MID - c.y) * 0.15, 8, 1.3); S.mark('say', { txt: 'And they go straight at them.' });
@@ -239,13 +241,13 @@ function steal(S) { // a short kick-out read by a forward pushing up; the attack
 }
 function black(S, e, say) { // a runner through, hauled down. The man who did it walks. The attacking side here is the one fouled
   const r = S.r, d = S.p.find(q => q.side === 1 && q.on && q.w.p.id === e.pid); if (!d) return; const bx = 84 + r.next() * 16, by = 20 + r.next() * 46, c = near(S, bx, by, [], [9, 10, 11, 7, 8]); S.start(bx, by, c); S.put(d, bx + 7, by + 3); S.busy.add(c); S.busy.add(d); S.press = false; S.mark('say', { txt: `${c.w.p.n} is through a gap.` });
-  S.until(() => hyp(d.x - c.x, d.y - c.y) < 1.2, 4, () => { S.go(c, c.x + 8, c.y, 8.5, true); S.go(d, c.x + c.vx * 0.35, c.y + c.vy * 0.35, 9, true); }); S.state(d, ST.TACKLE); d.vx = c.vx * 0.6; d.vy = c.vy; S.state(c, ST.DOWN); S.ball.by = null; S.ball.roll = [c.vx * 0.7, 1.5]; const ref = S.p[REF]; S.busy.add(ref);
+  S.until(() => hyp(d.x - c.x, d.y - c.y) < 1.2, 4, () => { S.go(c, c.x + 8, c.y, 8.5, true); S.go(d, c.x + c.vx * 0.35, c.y + c.vy * 0.35, 9, true); }); S.gather(c); S.state(d, ST.TACKLE); d.vx = c.vx * 0.6; d.vy = c.vy; S.state(c, ST.DOWN); S.ball.by = null; S.ball.roll = [c.vx * 0.7, 1.5]; const ref = S.p[REF]; S.busy.add(ref);
   S.until(() => hyp(ref.x - d.x, ref.y - d.y) < 3, 3.2, () => { S.go(ref, d.x - 2, d.y - 1.6, 8); }); S.state(ref, ST.SIGNAL); S.mark('card', say); S.run(2.6, t => { S.go(ref, ref.x, ref.y, 0.5); if (t > 0.9) { S.state(d, ST.SAD); S.go(d, d.x, d.y > MID ? WIDE + 3 : -3, 3.4); } S.go(c, c.x, c.y, 0.5); });
 }
 
 export function buildClip(m, e, text = '') {
   if (!e?.on) return null;
-  const r = rng(hash(m.seed, 'clip', e.i)), out = { n: 0, men: [], ball: [], marks: [], flag: null }, foul = ['black', 'red'].includes(e.type) ? { ...e, side: 1 - e.side } : e, S = new Scene(foul, r, out), q = S.who(e.pid), say = { txt: text, sc: e.sc }; S.star = foul === e ? q : null;
+  const r = rng(hash(m.seed, 'clip', e.i)), out = { n: 0, men: [], ball: [], tap: [], marks: [], flag: null }, foul = ['black', 'red'].includes(e.type) ? { ...e, side: 1 - e.side } : e, S = new Scene(foul, r, out), q = S.who(e.pid), say = { txt: text, sc: e.sc }; S.star = foul === e ? q : null;
   const won = e.from === undefined ? null : m.ev[e.from];
   const good = !['wide', 'wide2', 'freewide', 'save'].includes(e.type), net = ['goal', 'save'].includes(e.type), res0 = net ? (good ? 'score' : 'save') : good ? 'score' : 'wide';
   if (e.src === 'pen' && q) penalty(S, e, q, e.v === 'goal' ? 'goal' : 'point', res0, say);
@@ -268,10 +270,10 @@ function finish(e, S, out, m, flip) {
   let sx = 0, sy = 0; const X = i => at(i, 0), Y = i => at(i, 1); for (let k = -win; k <= win; k++) { sx += X(k); sy += Y(k); } // the camera leads the ball a little and never jerks
   for (let i = 0; i < n; i++) { cam[i * 2] = sx / (2 * win + 1); cam[i * 2 + 1] = sy / (2 * win + 1); sx += X(i + win + 1) - X(i - win); sy += Y(i + win + 1) - Y(i - win); }
   const who = S.p.map(q => (q.side < 2 && q.on ? { side: q.side ? 1 - S.poss : S.poss, no: q.w.no, name: q.w.p.n, gk: q.slot === 0, big: q.a.strength > 72 } : null));
-  return { n, dur: (n - 1) / HZ, men, ball, cam, marks: out.marks, flag: out.flag, shot: out.shot || null, close: ['goal', 'save'].includes(e.type), who, e, wet: !!m.env?.wet, arcEnd: !!m.R?.arcEnd, dir: flip ? -1 : 1 };
+  return { n, dur: (n - 1) / HZ, men, ball, tap: Float32Array.from(out.tap), cam, marks: out.marks, flag: out.flag, shot: out.shot || null, close: ['goal', 'save'].includes(e.type), who, e, wet: !!m.env?.wet, arcEnd: !!m.R?.arcEnd, dir: flip ? -1 : 1 };
 }
 export function sampler(clip) {
-  const o = { men: new Float32Array(MEN * F), ball: [0, 0, 0, -1], cam: [0, 0] };
+  const o = { men: new Float32Array(MEN * F), ball: [0, 0, 0, -1], cam: [0, 0], tap: 0 }; // tap: how far through a solo (above 0) or a hop (below 0) he is
   return t => {
     const f = clamp(t * HZ, 0, clip.n - 1), i = Math.floor(f), j = Math.min(i + 1, clip.n - 1), u = f - i, A = i * MEN * F, B = j * MEN * F, M = clip.men;
     for (let q = 0; q < MEN * F; q += F) {
@@ -279,7 +281,7 @@ export function sampler(clip) {
       o.men[q + 3] = M[a + 3] + (M[b + 3] - M[a + 3]) * u; o.men[q + 4] = M[a + 4]; o.men[q + 5] = M[a + 5] + (M[a + 4] === M[b + 4] ? u / HZ : 0); o.men[q + 6] = M[a + 6] + (M[b + 6] - M[a + 6]) * u;
     }
     for (let q = 0; q < 3; q++) o.ball[q] = clip.ball[i * 4 + q] + (clip.ball[j * 4 + q] - clip.ball[i * 4 + q]) * u;
-    o.ball[3] = clip.ball[i * 4 + 3]; o.cam[0] = clip.cam[i * 2] + (clip.cam[j * 2] - clip.cam[i * 2]) * u; o.cam[1] = clip.cam[i * 2 + 1] + (clip.cam[j * 2 + 1] - clip.cam[i * 2 + 1]) * u; return o;
+    { const a = clip.tap?.[i] || 0, b = clip.tap?.[j] || 0; o.tap = a * b > 0 && Math.abs(b) > Math.abs(a) ? a + (b - a) * u : a; } o.ball[3] = clip.ball[i * 4 + 3]; o.cam[0] = clip.cam[i * 2] + (clip.cam[j * 2] - clip.cam[i * 2]) * u; o.cam[1] = clip.cam[i * 2 + 1] + (clip.cam[j * 2 + 1] - clip.cam[i * 2 + 1]) * u; return o;
   };
 }
 

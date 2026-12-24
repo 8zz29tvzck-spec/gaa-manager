@@ -1,24 +1,24 @@
 // Be a player: one amateur career. Creating a player, the week, life outside football, the season's end and the career's end.
 // Rules only, no DOM (proui.js draws it, proapp.js runs it). The world is the manager game's own, with nobody in the manager's chair (W.user is null).
-import { CONFIG } from './config.js?v=20261224132910';
-import { rng, hash } from './rng.js?v=20261224132910';
-import { ATTRS, WEIGHTS, ratingFor } from './gen.js?v=20261224132910';
-import { buildWorld, advanceYear, teamRating } from './world.js?v=20261224132910';
-import { week, applyMatch, isSeasonOver } from './loop.js?v=20261224132910';
-import { weekTick } from './club.js?v=20261224132910';
-import { total, summary, runTo, createMatch } from './engine.js?v=20261224132910';
-import { champWins, ord, table } from './season.js?v=20261224132910';
-import * as UNI from './universe.js?v=20261224132910';
-import { MOVES } from './data/proskills.js?v=20261224132910';
-import { EVENTS, WORK, JOBS } from './data/prolife.js?v=20261224132910';
-import { COLLEGES } from './data/clubs.js?v=20261224132910';
-import { AFTER } from './data/promatch.js?v=20261224132910';
-import * as K from './procore.js?v=20261224132910';
-import * as T from './proteams.js?v=20261224132910';
-import * as X from './promatch.js?v=20261224132910';
-import * as RV from './prorival.js?v=20261224132910';
+import { CONFIG } from './config.js?v=20261224134132';
+import { rng, hash } from './rng.js?v=20261224134132';
+import { ATTRS, WEIGHTS, ratingFor } from './gen.js?v=20261224134132';
+import { buildWorld, advanceYear, teamRating } from './world.js?v=20261224134132';
+import { week, applyMatch, isSeasonOver } from './loop.js?v=20261224134132';
+import { weekTick } from './club.js?v=20261224134132';
+import { total, summary, runTo, createMatch } from './engine.js?v=20261224134132';
+import { champWins, ord, table } from './season.js?v=20261224134132';
+import * as UNI from './universe.js?v=20261224134132';
+import { MOVES } from './data/proskills.js?v=20261224134132';
+import { EVENTS, WORK, JOBS } from './data/prolife.js?v=20261224134132';
+import { COLLEGES } from './data/clubs.js?v=20261224134132';
+import { AFTER } from './data/promatch.js?v=20261224134132';
+import * as K from './procore.js?v=20261224134132';
+import * as T from './proteams.js?v=20261224134132';
+import * as X from './promatch.js?v=20261224134132';
+import * as RV from './prorival.js?v=20261224134132';
 const { C, ME, RIV, clamp, r1, me, bump, say, log, sum, times, dice, rating, sync, attrName } = K;
-export * from './procore.js?v=20261224132910'; export { COMPS, STAGES, compName, myTeam, clubName, clubsOf, clubRating, mySchool, inYear } from './proteams.js?v=20261224132910'; export * from './promatch.js?v=20261224132910'; export { AFTER, JOBS, RV };
+export * from './procore.js?v=20261224134132'; export { COMPS, STAGES, compName, myTeam, clubName, clubsOf, clubRating, mySchool, inYear } from './proteams.js?v=20261224134132'; export * from './promatch.js?v=20261224134132'; export { AFTER, JOBS, RV };
 
 // Driving hours to Dublin, one way, and which counties are near each place to study. Rounded estimates.
 const HOURS = { DUB: 0, KIL: 0.7, MEA: 0.8, WIC: 0.8, LOU: 1, WMH: 1.2, CAR: 1.2, OFF: 1.5, LAO: 1.2, LFD: 1.7, CAV: 1.7, MON: 1.7, ARM: 1.7, DOW: 1.7, ANT: 2, WEX: 1.8, TYR: 2.2, FER: 2.2, LEI: 2.2, ROS: 2, TIP: 2, LIM: 2.3, DER: 2.8, SLI: 2.6, GAL: 2.4, CLA: 2.7, WAT: 2.2, COR: 2.8, MAY: 3, DON: 3.2, KER: 3.8, LDN: 2 };

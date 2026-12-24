@@ -1,8 +1,8 @@
 // The 3D highlight view. three.js loads only when this file does, the first time 3D is used.
 import * as T from './vendor/three-2.mjs';
-import { LEN, WIDE, MEN, REF, F, ST, sampler } from './highlights.js?v=20261224132910';
-import { createPlayers, createArms } from './body3d.js?v=20261224132910';
-import { paintField, APRON } from './pitch2d.js?v=20261224132910';
+import { HZ, LEN, WIDE, MEN, REF, F, ST, sampler } from './highlights.js?v=20261224134132';
+import { createPlayers, createArms } from './body3d.js?v=20261224134132';
+import { paintField, APRON } from './pitch2d.js?v=20261224134132';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), sat = v => clamp(v, 0, 1), HL = LEN / 2, HW = WIDE / 2, BR = 0.108; // half the pitch, and the ball
 function crowdTex(cols) { // rows of people: shoulders, heads, a few scarves and arms in the air, darker towards the feet of the row behind
@@ -77,10 +77,10 @@ export function create3D(canvas, { onLost } = {}) {
   const rainGeo = new T.BufferGeometry(), drops = new Float32Array(500 * 6); for (let i = 0; i < 500; i++) { const x = Math.random() * 50 - 25, y = Math.random() * 16, z = Math.random() * 50 - 25; drops.set([x, y, z, x + 0.05, y + 0.55, z], i * 6); }
   rainGeo.setAttribute('position', new T.BufferAttribute(drops, 3)); const rain = new T.LineSegments(rainGeo, new T.LineBasicMaterial({ color: '#cfdcea', transparent: true, opacity: 0.32 })); rain.frustumCulled = false; scene.add(rain);
 
-  let clip, at, clock = 0, feel = { t: null, cut: 0, has: false, hug: 0, low: 0, swing: 0, show: 0, near: 0, catch: 0 }, lens = { z: 0.9, t: null, cut: 0 }, W = 1, H = 1, view = 'tv', tryAt = Infinity, dir = 1; const pos = new T.Vector3(), look = new T.Vector3(), owned = [];
+  let clip, at, clock = 0, feel = { t: null, cut: 0, has: false, hug: 0, low: 0, swing: 0, show: 0, near: 0, catch: 0 }, W = 1, H = 1, view = 'tv', tryAt = Infinity, dir = 1; const pos = new T.Vector3(), look = new T.Vector3(), owned = [];
   // in someone's hands, or out on his toe when the clip says so. A catch slides into place rather than jumping there
   function inHands(m, o) {
-    squad.ballAt(m, V); const low = o.ball[2] < 0.98 && ![ST.DOWN, ST.UP, ST.DIVE, ST.JUMP].includes(m.st); if (low) V.set(o.ball[0] - HL, Math.max(BR, o.ball[2]), o.ball[1] - HW);
+    squad.ballAt(m, V); const low = (o.tap || o.ball[2] < 0.98) && ![ST.DOWN, ST.UP, ST.DIVE, ST.JUMP].includes(m.st); if (low) V.set(o.ball[0] - HL, Math.max(BR, o.ball[2]), o.ball[1] - HW);
     const dt = flight.t === null ? 1 : Math.max(0, clock - flight.t); if (flight.from !== m.i || flight.two !== low) { flight.off.copy(ball.position).sub(V); if (flight.off.length() > 1.6 || flight.t === null) flight.off.set(0, 0, 0); flight.two = low; }
     flight.off.multiplyScalar(Math.exp(-dt * 16)); V.add(flight.off); if (V.y < BR) V.y = BR; ball.position.copy(V); if (low) { QA.setFromAxisAngle(V2.set(Math.sin(m.h), 0, -Math.cos(m.h)), dt * 9); ball.quaternion.premultiply(QA); }
   }
@@ -90,6 +90,8 @@ export function create3D(canvas, { onLost } = {}) {
     flight.off.multiplyScalar(Math.exp(-Math.max(0, dt) * 12)); ball.position.set(x + flight.off.x, y + flight.off.y, z + flight.off.z); if (!(dt > 0) || dt > 0.3) return;
     const vx = (x - flight.x) / dt, vz = (z - flight.z) / dt, flat = Math.hypot(vx, vz); if (flat > 0.4 && flat < 60) { QA.setFromAxisAngle(V.set(vz / flat, 0, -vx / flat), dt * (y < 0.35 ? flat / BR : -11)); ball.quaternion.premultiply(QA); } // backspin off the boot, rolling on the ground
   }
+  // how much of the next moments the ball spends in the air: close in on a man running with it, back off for a pass
+  function air(t) { const c = clip, i = t * HZ, w = Math.round(HZ * 0.9); let n = 0; for (let j = Math.ceil(i - w); j <= i + w; j++) if (c.ball[clamp(j, 0, c.n - 1) * 4 + 3] < 0) n += 1 - Math.abs(j - i) / (w + 1); return ease(sat(n / (w * 0.45))); }
   const free = () => { for (const t of owned.splice(0)) t.dispose(); };
   // Through a player's eyes. clip.pov: { me, look: [x, y, height], hands, eye, roll, pins } (made by pov.js)
   function eyes(t, o) {
@@ -98,8 +100,8 @@ export function create3D(canvas, { onLost } = {}) {
     pos.set(x, (v.eye ?? 1.68) + bob, z); if (pos.y < 0.2) pos.y = 0.2;
     const wide = Math.min(74, Math.max(46, 2 * Math.atan(Math.tan((v.wide || 66) * Math.PI / 360) * H / W) * 180 / Math.PI)) * (1 - 0.42 * ease(Math.min(1, v.zoom || 0)) - 0.24 * ease(clamp((v.zoom || 0) - 1, 0, 1))); if (Math.abs(cam.fov - wide) > 0.01) { cam.fov = wide; cam.updateProjectionMatrix(); }
     cam.position.copy(pos); cam.lookAt(look); cam.rotateZ(Math.sin(step) * 0.008 * run + (v.roll || 0));
-    const has = v.hands === 'ball', up = v.hands === 'up', hug = v.arms === 'hug', low = v.arms === 'ground', dt = feel.t === null || (v.cut || 0) !== feel.cut ? 1 : clamp((v.t || 0) - feel.t, 0, 0.1), go = (k, to, rate) => { feel[k] += (to - feel[k]) * (1 - Math.exp(-dt * rate)); }; feel.t = v.t || 0; feel.cut = v.cut || 0;
-    if (has && !feel.has) feel.catch = 1; feel.has = has; feel.catch *= Math.exp(-dt * 9); go('hug', hug ? 1 : 0, 12); go('low', low ? 1 : 0, 9); go('swing', v.swing || 0, 26); go('show', has || ((v.hands || hug) && !(v.zoom > 0.12)) ? 1 : 0, 9); const c3 = o.ball[3] < 0 ? Math.hypot(o.ball[0] - HL - x, o.ball[1] - HW - z) : 9; go('near', !has && v.hands === 'open' && c3 < 5 ? 1 - c3 / 5 : 0, 12);
+    const tap = o.ball[3] === v.me && o.tap, has = v.hands === 'ball' && !tap, up = v.hands === 'up', hug = v.arms === 'hug', low = v.arms === 'ground', dt = feel.t === null || (v.cut || 0) !== feel.cut ? 1 : clamp((v.t || 0) - feel.t, 0, 0.1), go = (k, to, rate) => { feel[k] += (to - feel[k]) * (1 - Math.exp(-dt * rate)); }; feel.t = v.t || 0; feel.cut = v.cut || 0;
+    if (has && !feel.has) feel.catch = 1; feel.has = has; feel.catch *= Math.exp(-dt * 9); go('hug', hug ? 1 : 0, 12); go('low', low ? 1 : 0, 9); go('swing', v.swing || 0, 26); go('show', has || ((v.hands || hug) && !(v.zoom > 0.12)) ? 1 : 0, 9); const c3 = o.ball[3] < 0 ? Math.hypot(o.ball[0] - HL - x, o.ball[1] - HW - z) : 9; go('near', !has && !tap && v.hands === 'open' && c3 < 5 ? 1 - c3 / 5 : 0, 12);
     arms.visible = feel.show > 0.03; if (arms.visible) {
       const k = Math.tan(cam.fov * Math.PI / 360), stepX = Math.sin(step) * 0.014 * run, H1 = feel.hug, G = feel.low, sw = feel.swing; mine.visible = has;
       const y0 = (up ? (W > H ? -0.55 : -0.2) : W > H ? -0.72 : -0.43) * k * (has ? 1 : 0.95), y = y0 + bob * 0.5 + (v.lift || 0) - (1 - feel.show) * 0.35 + feel.near * 0.05 - feel.catch * 0.045;
@@ -111,7 +113,7 @@ export function create3D(canvas, { onLost } = {}) {
       else reachers.set([-w, stepX * 0.6, 0, 0.18 + H1 * 0.5, up ? 0.95 : 0.62, up ? -0.2 : -0.75, 0.55, up ? 0.1 : 0.35, up ? -0.9 : -0.5, 0.14 + H1 * 0.2, 0.3], [w, -stepX * 0.6, 0, -0.18 - H1 * 0.5, up ? 0.95 : 0.62, up ? -0.2 : -0.75, -0.55, up ? 0.1 : 0.35, up ? -0.9 : -0.5, 0.14 + H1 * 0.2, 0.3]);
     }
     sun.target.position.set(x + 8, 0, z); sun.position.set(x - 14, 46, z + 24); if (rain.visible) rain.position.set(x, -((t * 17) % 5), z);
-    ball.visible = o.ball[3] !== v.me; // yours is drawn in your hands
+    ball.visible = o.ball[3] !== v.me || !!tap; // yours is drawn in your hands
     if (o.ball[3] < 0) ball.scale.setScalar(Math.min(2.4, Math.max(1, ball.position.distanceTo(pos) / 11))); // a ball a long way off stays big enough to follow
     cam.updateMatrixWorld(true); R.render(scene, cam);
     return (v.pins || []).map(p => { V.set(p[0] - HL, p[2], p[1] - HW).project(cam); return { x: (V.x + 1) / 2 * W, y: (1 - V.y) / 2 * H, on: V.z < 1 }; });
@@ -127,7 +129,7 @@ export function create3D(canvas, { onLost } = {}) {
       boardMat.map = own(boardTex(k[0], names[0])); boardMat.needsUpdate = true;
       const sky = c.wet ? '#39424f' : '#16233f'; R.setClearColor(sky); scene.fog = new T.Fog(sky, 115, 285); hemi.intensity = c.wet ? 1.35 : 1.4; sun.intensity = c.wet ? 1.5 : 2.7; rim.intensity = c.wet ? 0.9 : 1.1; rain.visible = !!c.wet;
       const kitOf = i => { const w = c.who[i], q = w && k[w.side]; return !w || !q ? (i === REF ? { body: '#151515', trim: '#8a8a8a', shorts: '#151515', no: 0 } : { body: '#f4f4f4', trim: '#f4f4f4', shorts: '#e9e9e6', no: 0 }) : { body: w.gk ? q.gk : q.body, trim: w.gk ? q.gk : q.trim, shorts: '#f7f7f5', ink: w.gk ? q.gkInk : q.ink, no: w.no }; }; // umpires in their white coats
-      squad.colours(kitOf); if (c.pov) reachers.colour(kitOf(c.pov.me)); flight.t = null; lens.t = null; feel.t = null;
+      squad.colours(kitOf); if (c.pov) reachers.colour(kitOf(c.pov.me)); flight.t = null; feel.t = null;
     },
     resize(w, h, r) { W = w; H = h; R.setPixelRatio(r); R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 50 : 36; cam.updateProjectionMatrix(); },
     draw(t) {
@@ -140,7 +142,7 @@ export function create3D(canvas, { onLost } = {}) {
       ball.scale.setScalar(1); ball.visible = true; if (clip.pov) return eyes(t, o);
       // camera
       const cx = o.cam[0] - HL, cz = o.cam[1] - HW, tall = W < H, zoom = 1 - 0.34 * ease(sat((t - tryAt) / 1.6)), high = Math.max(0, ball.position.y - 5) * 0.22;
-      if (view === 'tv') { const k = (tall ? 0.98 : 1.02) * zoom; pos.set(cx * 0.95, 15.5 * k + high * 0.5, cz + 27 * k); look.set(cx, 0.8 + high, cz - 0.5); }
+      if (view === 'tv') { const up = air(t), k = (tall ? 0.46 + up * 0.28 : 0.56 + up * 0.28) * zoom; pos.set(cx * 0.97, 14 * k + 1 + high * 0.5, cz + 27 * k); look.set(cx, 0.8 + high, cz - 0.5); }
       else { const k = (tall ? 0.86 : 0.78) * zoom; pos.set(cx - dir * 21 * k, 9.5 * k, cz * 0.86); look.set(cx + dir * 5, 0.8 + high, cz * 0.95); }
       const s = clip.shot; // for the strike, get behind the kicker so that he, the ball and the posts are all in the picture, and stay there until it is in
       if (s && t > s.t0 - 0.5 && t < s.t1 + (clip.close ? 1.1 : 60)) {
