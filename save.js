@@ -1,8 +1,8 @@
 // Saving W: two copies in this browser, plus a backup file or code that opens anywhere.
-import { CONFIG, applySport } from './config.js?v=20261224165913';
-import { PANELS } from './data/panels.js?v=20261224165913';
-import { ensureUniverse } from './universe.js?v=20261224165913';
-import { resetIds } from './gen.js?v=20261224165913';
+import { CONFIG, applySport } from './config.js?v=20261224170536';
+import { PANELS } from './data/panels.js?v=20261224170536';
+import { ensureUniverse } from './universe.js?v=20261224170536';
+import { resetIds } from './gen.js?v=20261224170536';
 
 const KEY = 'gaam.save';
 

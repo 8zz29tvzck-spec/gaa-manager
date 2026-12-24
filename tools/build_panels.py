@@ -30,7 +30,8 @@ for cid, name in retired:
     r = rows[cid]
     if name in r['xv']:
         # A retired starter is replaced by the first named substitute.
-        i = r['xv'].index(name); r['xv'][i] = r['subs'].pop(1 if len(r['subs']) >= 8 else 0)  # skip the reserve keeper
+        i = r['xv'].index(name); r['xv'][i] = r['subs'].pop(1 if i and len(r['subs']) >= 8 else 0)  # the reserve keeper only replaces the keeper
+        if i == 0: r['nogk'] = 1
     elif name in r['subs']: r['subs'].remove(name)
     else: errs.append(f'retired not found: {cid} {name}')
 def key(name):
@@ -76,7 +77,7 @@ if errs: print('\n'.join(errs)); sys.exit(1)
 out = [f'// Real players from published 2026 {"hurling" if H else "football"} team lists (built by tools/build_panels.py from tools/{pre}panels_raw.txt).',
        '// xv is positions 1-15 as named; subs are the named or used substitutes. Names as printed by the source.',
        '// chk = how many independent team lists the panel was checked against; clubs come from tools/clubs_raw.txt where a source gave them.',
-       '// Ratings, ages and attributes for these players are game estimates. Panels are topped up with generated players.',
+       '// Ratings and attributes are game estimates, and so are ages except the birth years in data/ages.js. Panels are topped up with generated players.',
        f'export const {"H" if H else ""}PANELS = {{']
 for cid in ids:
     if cid not in rows: continue

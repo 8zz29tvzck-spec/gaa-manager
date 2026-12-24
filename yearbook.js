@@ -1,14 +1,14 @@
 // The season in review, picked out of your own results. Also what is worth looking forward to next. Rules only, no DOM.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261224165913';
-import { squadOf, teamRating } from './world.js?v=20261224165913';
-import { teamFixtures, table, ord, nextFixture, champWins } from './season.js?v=20261224165913';
-import { isDerby, managerOf } from './universe.js?v=20261224165913';
-import { ratingFor } from './gen.js?v=20261224165913';
-import { countyRank } from './voices.js?v=20261224165913';
-import * as TG from './targets.js?v=20261224165913';
-import * as BK from './records.js?v=20261224165913';
-import * as CO from './coach.js?v=20261224165913';
-import * as AW from './awards.js?v=20261224165913';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261224170536';
+import { squadOf, teamRating } from './world.js?v=20261224170536';
+import { teamFixtures, table, ord, nextFixture, champWins } from './season.js?v=20261224170536';
+import { isDerby, managerOf } from './universe.js?v=20261224170536';
+import { ratingFor } from './gen.js?v=20261224170536';
+import { countyRank } from './voices.js?v=20261224170536';
+import * as TG from './targets.js?v=20261224170536';
+import * as BK from './records.js?v=20261224170536';
+import * as CO from './coach.js?v=20261224170536';
+import * as AW from './awards.js?v=20261224170536';
 
 const M = CONFIG.targets.model, pts = x => x.g * 3 + x.p, sc = x => `${x.g}-${String(x.p).padStart(2, '0')}`;
 const low = s => s[0].toLowerCase() + s.slice(1);

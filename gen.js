@@ -1,7 +1,8 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { starLift } from './data/stars.js?v=20261224165913';
-import { CONFIG } from './config.js?v=20261224165913';
+import { BORN } from './data/ages.js?v=20261224170536';
+import { starLift } from './data/stars.js?v=20261224170536';
+import { CONFIG } from './config.js?v=20261224170536';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const HURLING_LABEL = {
@@ -87,7 +88,7 @@ export function makeSquad(r, cty, rep, panel = null) {
   const need = { ...CONFIG.lineMix };
   // pk records where a real player's position came from: n = named jersey, s = source description, e = game estimate.
   const add = (line, target, name, real, pk) => {
-    const p = makePlayer(r, cty, line, target, clampAge(r.normal(26, 3.8)));
+    const guess = clampAge(r.normal(26, 3.8)), born = real && CONFIG.sport !== 'hurling' && BORN[cty]?.[name], p = makePlayer(r, cty, line, target, born ? CONFIG.startYear - born : guess); // the age he turns this season
     if (name) p.n = name;
     if (name && panel && panel.clubs && panel.clubs[name]) p.club = panel.clubs[name];
     if (real) { p.real = true; p.pk = pk; delete p.gen; }
@@ -101,7 +102,7 @@ export function makeSquad(r, cty, rep, panel = null) {
     panel.subs.forEach((n, i) => {
       let line, pk = 'e';
       if (panel.pos && panel.pos[n]) { line = panel.pos[n]; pk = 's'; }
-      else if (i === 0 && panel.subs.length >= 8 && panel.xv.length) { line = 'GK'; pk = 'n'; }
+      else if (i === 0 && !panel.nogk && panel.subs.length >= 8 && panel.xv.length) { line = 'GK'; pk = 'n'; }
       else line = r.weighted(CONFIG.lines.filter(l => l !== 'GK').map(l => [l, Math.max(0.2, need[l])]));
       add(line, rep - (panel.xv.length ? 6 : 4) + r.normal(0, 2) + starLift(cty, n, CONFIG.sport) + pressLift(panel, n), n, true, pk);
     });

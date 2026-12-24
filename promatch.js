@@ -1,17 +1,17 @@
 // Be a player: a match, played through the decisions that come to you. The engine plays the game; at your moments it stops, and your choice goes in.
-import { CONFIG } from './config.js?v=20261224165913';
-import { rng, hash } from './rng.js?v=20261224165913';
-import { ratingFor, WEIGHTS } from './gen.js?v=20261224165913';
-import { createMatch, step, act, total, summary, doSub } from './engine.js?v=20261224165913';
-import { fit } from './club.js?v=20261224165913';
-import { teamRating } from './world.js?v=20261224165913';
-import { sideFor } from './loop.js?v=20261224165913';
-import { matchSeed, subsFor, rulesOf } from './season.js?v=20261224165913';
-import * as UNI from './universe.js?v=20261224165913';
-import { C, ME, RIV, clamp, r1, me, rating, surname, first, working, times, sum, signatures, bump, nameOf } from './procore.js?v=20261224165913';
-import { COMPS, panelOf, side, opponentSide, myTeam, rivalPlayer } from './proteams.js?v=20261224165913';
-import { MOMENTS, STEPS, LATE, PRE, HALFTIME } from './data/promatch.js?v=20261224165913';
-import { MOMENTS2, STEPS2 } from './data/promatch2.js?v=20261224165913';
+import { CONFIG } from './config.js?v=20261224170536';
+import { rng, hash } from './rng.js?v=20261224170536';
+import { ratingFor, WEIGHTS } from './gen.js?v=20261224170536';
+import { createMatch, step, act, total, summary, doSub } from './engine.js?v=20261224170536';
+import { fit } from './club.js?v=20261224170536';
+import { teamRating } from './world.js?v=20261224170536';
+import { sideFor } from './loop.js?v=20261224170536';
+import { matchSeed, subsFor, rulesOf } from './season.js?v=20261224170536';
+import * as UNI from './universe.js?v=20261224170536';
+import { C, ME, RIV, clamp, r1, me, rating, surname, first, working, times, sum, signatures, bump, nameOf } from './procore.js?v=20261224170536';
+import { COMPS, panelOf, side, opponentSide, myTeam, rivalPlayer } from './proteams.js?v=20261224170536';
+import { MOMENTS, STEPS, LATE, PRE, HALFTIME } from './data/promatch.js?v=20261224170536';
+import { MOMENTS2, STEPS2 } from './data/promatch2.js?v=20261224170536';
 
 export const OPEN = [...MOMENTS, ...MOMENTS2], STEP = Object.fromEntries([...STEPS, ...STEPS2, ...LATE.filter(x => x.step)].map(x => [x.id, x])), LAST = LATE.filter(x => !x.step);
 const BIG = { SFC: 1, TC: 1, PROV: 1 };
