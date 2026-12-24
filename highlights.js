@@ -5,7 +5,8 @@
 // football's 40 m arc centred on the goal line, posts 6.5 m apart, crossbar 2.5 m). Umpires wave green for a goal, white for a point and
 // orange for a two-pointer; at least three outfield players a side stay in each half (gaa.ie rule enhancements explainer).
 // In a scene the attack always goes towards x = LEN. Metres and seconds throughout.
-import { rng, hash } from './rng.js?v=20261224164239';
+import { START } from './design.js?v=20261224165913';
+import { rng, hash } from './rng.js?v=20261224165913';
 
 export const HZ = 30, LEN = 140, WIDE = 86, REF = 30, MEN = 35, F = 7, MID = WIDE / 2; // 30 players, a referee, four umpires; F numbers kept per man per frame
 export const ST = { RUN: 0, DOWN: 1, TACKLE: 2, DIVE: 3, KICK: 4, JUMP: 5, JOY: 6, UP: 7, SAD: 8, SIGNAL: 9, FLAG: 10, PASS: 11, HELD: 12, GRIP: 13 };
@@ -186,6 +187,12 @@ function build(S, e, q, kind, res, say, won) {
   else if (how === 'solo') { // a long run, most of the pitch if he has it in him
     const far = 34 + r.next() * 16 + q.a.stamina * 0.12, sx = clamp(x - far, 58, 100), sy = clamp(y + (r.next() * 2 - 1) * 24, 12, WIDE - 12); S.start(sx, sy, q); S.mark('say', { txt: `${q.w.p.n} takes it on himself.` });
     S.carry(q, (sx + x) / 2, (sy + y) / 2 + (r.chance(0.5) ? 5 : -5), 9.5); S.carry(q, x, y, 9.5);
+  } else if (how === 'design') { // one of your own plays: the men you picked, on the runs you drew, down either side
+    const { path, run } = e.dz, sg = r.chance(0.5) ? 1 : -1, at = ([d, w]) => [LEN - d, clamp(MID + sg * w, 6, WIDE - 6)], c = near({ att: i => S.att(i) }, 0, 0, [q], [8, 7, 5, 6, 4]), v = S.att(path[0]) === q || !S.att(path[0]) ? near({ att: i => S.att(i) }, 0, 0, [q, c], [10, 11, 9, 7]) : S.att(path[0]);
+    const [cx, cy] = at(START[8]), [vx, vy] = at(run[path[0]]), [ex, ey] = at(run[path[1]]), [qx, qy] = at(START[path[1]]), D = Object.keys(run).map(Number).filter(i => !path.includes(i)).map(i => [S.att(i), at(run[i]), at(START[i])]).filter(([o]) => o && o !== q && o !== v && o !== c);
+    S.start(cx - 5, cy, c); S.put(q, qx, qy); if (v) S.put(v, ...at(START[path[0]])); for (const [o, , p] of D) { S.put(o, ...p); S.busy.add(o); } const go = () => { for (const [o, p] of D) S.go(o, p[0], p[1], 7.5); };
+    S.mark('say', { txt: `They go to ${e.call}.` }); S.busy.add(q); S.go(q, qx, qy, 1.5); S.carry(c, cx + 2, cy, 6.5, 1.1); go(); if (v) { S.pass(c, v, vx, vy); go(); S.carry(v, v.x + 1.5, v.y, 4, 0.5); } S.busy.delete(q);
+    const n = hyp(qx - ex, qy - ey) || 1, lead = kind === 'goal' ? 5 : 3.5; S.pass(v || c, q, ex + (qx - ex) / n * lead, ey + (qy - ey) / n * lead); for (const [o] of D) S.busy.delete(o); S.carry(q, ex, ey, 8, 1.4);
   } else if (how === 'high') { // long and high to the edge of the square
     const k = near(S, x - 40, y, [q], [7, 8, 5, 10, 9, 11]), sx = LEN - 48 - r.next() * 8, sy = clamp(MID + (r.next() * 2 - 1) * 26, 14, WIDE - 14), tx = LEN - 9 - r.next() * 3, ty = MID + (r.next() * 2 - 1) * 4, mk = S.def(PAIR[q.slot]) || S.def(2);
     S.start(sx - 8, sy, k); arrive(S, q, tx, ty); S.mark('say', { txt: 'Long and high, to the edge of the square.' }); S.carry(k, sx, sy, 7); k.aim = Math.atan2(ty - k.y, tx - k.x); S.state(k, ST.KICK); S.busy.add(q); if (mk) S.busy.add(mk); S.run(0.22); const T = 2.1; S.ball.by = null; S.send(q, T, 11, 2.4); let up = false;
@@ -197,7 +204,7 @@ function build(S, e, q, kind, res, say, won) {
     for (let i = 1; i < n; i++) { const u = i / n, px = bx + (x - bx) * u + (loop ? 2 : 0), py = by + (y - by) * u + (r.next() * 2 - 1) * 5, o = near(S, px, py, [c, q]); if (!o) break; S.pass(c, o, px, py); c = o; S.carry(c, c.x + 3, c.y + (y - c.y) * 0.15, 6.5, 0.7); }
     const lead = kind === 'goal' ? 5 : 3.5; S.pass(c, q, x - lead, y + (y > MID ? 2 : -2)); S.carry(q, x, y, 8, 1.4);
   }
-  if (kind === 'two' && hyp(LEN - q.x, MID - q.y) < 41) { S.carry(q, x - 2, y, 6, 1.5); } // his standing foot has to be outside the arc
+  if (kind === 'two' && hyp(LEN - q.x, MID - q.y) < 41) { S.carry(q, Math.min(x, q.x) - 2, how === 'design' ? q.y : y, 6, 1.5); } // his standing foot has to be outside the arc
   S.shoot(q, kind, res, say, e.out);
 }
 // Where a set piece is taken from. A 45 is level with where the ball went out; a broken 4/3 is in front of the posts.

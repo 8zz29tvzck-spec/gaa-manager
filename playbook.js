@@ -1,6 +1,7 @@
 // The playbook: set plays, marking a danger man, plans for the last quarter. Pure rules and wording for the match engine,
 // plus how your panel learns a play and how rivals learn to read it. Every number is a game estimate.
-import { rng, hash } from './rng.js?v=20261224164239';
+import * as DZ from './design.js?v=20261224165913';
+import { rng, hash } from './rng.js?v=20261224165913';
 export const FAMILY = { kick: ['Kick-outs', 'What your keeper does when the short one is not on.'], set: ['Frees and sidelines', 'What you do with a free in range or a sideline ball.'], att: ['From play', 'The move you go to when an attack slows down.'] };
 // use: the line and attributes that make it work. beats / fails: their setting it hurts, or that reads it.
 export const PLAYS = {
@@ -16,11 +17,12 @@ export const PLAYS = {
 };
 export const LEARN = { start: 0.35, game: 0.11, week: 0.05, rust: 0.015, tape: 0.12, fresh: 0.06, rival: 0.6 };
 // How good a play is right now: around 0 for an average side that half knows it. foe is the tactics in front of it.
-export function edgeOf(key, { skill = 0, known = LEARN.rival, tape = 0, used = 0, foe = {} }) {
-  const p = PLAYS[key]; if (!p) return 0;
+export function edgeOf(p, { skill = 0, known = LEARN.rival, tape = 0, used = 0, foe = {} }) {
+  if (!p) return 0;
   let v = skill * 0.012 + (known - 0.6) * 0.7 - tape * 0.5 - Math.max(0, used - 2) * 0.07;
   if (foe[p.beats[0]] === p.beats[1]) v += 0.3;
   if (foe[p.fails[0]] === p.fails[1]) v -= 0.3;
+  v += DZ.drawn(p, foe);
   return Math.max(-0.7, Math.min(0.7, v));
 }
 export const MARK = {
@@ -78,15 +80,15 @@ const HABIT_TEXT = { 'kickout:short': 'gone short on kick-outs', 'kickout:long':
 export const habitText = W => habits(W).map(([t]) => HABIT_TEXT[t.join(':')]);
 export function answerHabits(W, r, ability, tac) { const out = { ...tac }; for (const [, [k, v]] of habits(W)) if (r.chance(ability / 24)) out[k] = v; return out; }
 export const advice = (mine, theirs) => COUNTER.filter(([t]) => theirs[t[0]] === t[1]).map(([, m, text]) => ({ text, done: mine[m[0]] === m[1], set: m }));
-export const reads = (plays, foe) => Object.values(plays || {}).filter(Boolean).map(k => { const p = PLAYS[k], g = foe[p.beats[0]] === p.beats[1], b = foe[p.fails[0]] === p.fails[1]; return g || b ? [g ? 1 : -1, `${p.n} ${g ? 'should hurt them' : 'plays into their hands'}.`] : null; }).filter(Boolean);
+export const reads = (plays, foe, all = PLAYS) => Object.values(plays || {}).filter(k => all[k]).map(k => { const p = all[k], g = foe[p.beats[0]] === p.beats[1], b = foe[p.fails[0]] === p.fails[1]; return g || b ? [g ? 1 : -1, `${p.n} ${g ? 'should hurt them' : 'plays into their hands'}.`] : null; }).filter(Boolean);
 // What worked. rv is one side's record from the engine.
-export function review(us, them, win) {
+export function review(us, them, win, all = PLAYS) {
   const out = [], pc = (a, b) => (b ? Math.round(100 * a / b) : 0);
   if (us.ko) { const v = pc(us.kw, us.ko); out.push([v >= 66 ? 1 : v < 50 ? -1 : 0, `Won ${us.kw} of ${us.ko} of your own kick-outs (${v}%).`]); }
   if (them.ko) { const v = pc(them.ko - them.kw, them.ko); out.push([v >= 48 ? 1 : v < 30 ? -1 : 0, `Took ${them.ko - them.kw} of their ${them.ko} kick-outs off them (${v}%).`]); }
   if (us.two[0]) out.push([us.two[1] / us.two[0] >= 0.45 ? 1 : us.two[1] / us.two[0] < 0.28 ? -1 : 0, `Two-pointers: ${us.two[1]} from ${us.two[0]} tries.`]);
   if (them.two[0] && them.two[1] >= 4) out.push([-1, `They landed ${them.two[1]} two-pointers. Bodies further out would help.`]);
-  for (const [k, [n, ok, pts]] of Object.entries(us.plays)) out.push([pc(ok, n) >= 60 ? 1 : pc(ok, n) < 35 ? -1 : 0, `${PLAYS[k].n}: called ${n} time${n > 1 ? 's' : ''}, came off ${ok}${pts ? `, worth ${pts} point${pts > 1 ? 's' : ''}` : ''}.`]);
+  for (const [k, [n, ok, pts]] of Object.entries(us.plays)) out.push([pc(ok, n) >= 60 ? 1 : pc(ok, n) < 35 ? -1 : 0, `${all[k]?.n || 'A play you have since dropped'}: called ${n} time${n > 1 ? 's' : ''}, came off ${ok}${pts ? `, worth ${pts} point${pts > 1 ? 's' : ''}` : ''}.`]);
   if (us.late) out.push([win ? 1 : 0, us.late === 'lead' ? 'Your plan for being in front kicked in.' : 'Your plan for chasing kicked in.']);
   return out;
 }
@@ -99,10 +101,26 @@ export const tape = (W, k) => book(W).tape[k] || 0;
 export function rehearse(W, game, boost = 1, seen = 1) { // game: your side played this week
   const B = book(W), on = Object.values(W.tactics[W.user]?.plays || {});
   if (game) { const { style, kickout, press, range } = W.tactics[W.user] || {}; B.last = [...(B.last || []), { style, kickout, press, range }].slice(-HABIT); }
-  for (const k in PLAYS) {
+  for (const k in allPlays(W)) {
     if (on.includes(k)) { B.k[k] = r2(Math.min(1, known(W, k) + (game ? LEARN.game : LEARN.week) * boost)); if (game) B.tape[k] = r2(Math.min(1, tape(W, k) + LEARN.tape * seen)); }
     else { if (B.k[k]) B.k[k] = r2(Math.max(LEARN.start, B.k[k] - LEARN.rust)); if (B.tape[k]) B.tape[k] = r2(Math.max(0, B.tape[k] - LEARN.fresh)); }
   }
 }
 export const savePlan = (W, i) => { book(W).plans[i] = JSON.parse(JSON.stringify(W.tactics[W.user])); };
-export const loadPlan = (W, i) => { const p = book(W).plans[i]; if (p) W.tactics[W.user] = JSON.parse(JSON.stringify(p)); return !!p; };
+export const loadPlan = (W, i) => { const p = book(W).plans[i]; if (p) { const t = W.tactics[W.user] = JSON.parse(JSON.stringify(p)), all = allPlays(W); for (const f in t.plays || {}) if (!all[t.plays[f]]) t.plays[f] = null; } return !!p; };
+
+// ---------- your own plays ----------
+export const mine = W => book(W).mine || [];
+export const allPlays = W => ({ ...PLAYS, ...DZ.compileAll(mine(W)) });
+// Saves a design and gives it an id. A changed play keeps its name and some of what the panel knew.
+export function saveDesign(W, d) {
+  const B = book(W), L = B.mine || (B.mine = []), c = DZ.copy(d), old = L.find(x => x.id === d.id); if (!DZ.valid(c) || (!old && L.length >= DZ.MAX)) return null;
+  c.n = DZ.cleanName(d.n) || DZ.freshName(L);
+  if (old) { if (!DZ.sameCall(old, c)) { if (B.k[c.id]) B.k[c.id] = r2(Math.max(LEARN.start, B.k[c.id] - 0.25)); B.tape[c.id] = 0; } L[L.indexOf(old)] = c; }
+  else { B.made = (B.made || 0) + 1; c.id = `my${B.made}`; L.push(c); }
+  return c.id;
+}
+export function dropDesign(W, id) {
+  const B = book(W); B.mine = (B.mine || []).filter(d => d.id !== id); delete B.k[id]; delete B.tape[id];
+  for (const t of [W.tactics[W.user], ...B.plans]) if (t?.plays?.att === id) t.plays.att = null;
+}

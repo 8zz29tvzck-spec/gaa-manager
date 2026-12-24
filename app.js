@@ -1,39 +1,40 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224164239';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224164239';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224164239';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224164239';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224164239';
-import { step, scoreStr, total, minute, runTo, answer, order, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224164239';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224164239';
-import * as L from './loop.js?v=20261224164239';
-import * as UNI from './universe.js?v=20261224164239';
-import * as VO from './voices.js?v=20261224164239';
-import * as ST from './stories.js?v=20261224164239';
-import * as PB from './playbook.js?v=20261224164239';
-import * as HL from './replay.js?v=20261224164239';
-import * as SC from './scandals.js?v=20261224164239';
-import * as RU from './rules.js?v=20261224164239';
-import * as BU from './boxui.js?v=20261224164239';
-import * as TG from './targets.js?v=20261224164239';
-import * as CO from './coach.js?v=20261224164239';
-import * as YB from './yearbook.js?v=20261224164239';
-import * as YU from './yearui.js?v=20261224164239';
-import * as LD from './leaders.js?v=20261224164239';
-import * as DG from './delegate.js?v=20261224164239';
-import * as STAFF from './staff.js?v=20261224164239';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224164239';
-import * as DESK from './desk.js?v=20261224164239';
-import * as MV from './moves.js?v=20261224164239';
-import * as TR from './training.js?v=20261224164239';
-import * as BD from './board.js?v=20261224164239';
-import * as MG from './mini.js?v=20261224164239';
-import { hexRgb, lum, contrast, mix, toHex, readable, theme } from './theme.js?v=20261224164239';
-import * as SV from './save.js?v=20261224164239';
-import * as F from './find.js?v=20261224164239';
-import * as GD from './guide.js?v=20261224164239';
-import * as SND from './sound.js?v=20261224164239';
-import { initBack, syncBack } from './nav.js?v=20261224164239';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224165913';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224165913';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224165913';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224165913';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224165913';
+import { step, scoreStr, total, minute, runTo, answer, order, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224165913';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224165913';
+import * as L from './loop.js?v=20261224165913';
+import * as UNI from './universe.js?v=20261224165913';
+import * as VO from './voices.js?v=20261224165913';
+import * as ST from './stories.js?v=20261224165913';
+import * as PB from './playbook.js?v=20261224165913';
+import * as HL from './replay.js?v=20261224165913';
+import * as SC from './scandals.js?v=20261224165913';
+import * as RU from './rules.js?v=20261224165913';
+import * as BU from './boxui.js?v=20261224165913';
+import * as TG from './targets.js?v=20261224165913';
+import * as CO from './coach.js?v=20261224165913';
+import * as YB from './yearbook.js?v=20261224165913';
+import * as YU from './yearui.js?v=20261224165913';
+import * as LD from './leaders.js?v=20261224165913';
+import * as DG from './delegate.js?v=20261224165913';
+import * as STAFF from './staff.js?v=20261224165913';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224165913';
+import * as DESK from './desk.js?v=20261224165913';
+import * as MV from './moves.js?v=20261224165913';
+import * as TR from './training.js?v=20261224165913';
+import * as BD from './board.js?v=20261224165913';
+import * as MG from './mini.js?v=20261224165913';
+import { hexRgb, lum, contrast, mix, toHex, readable, theme } from './theme.js?v=20261224165913';
+import * as SV from './save.js?v=20261224165913';
+import * as DU from './designui.js?v=20261224165913';
+import * as F from './find.js?v=20261224165913';
+import * as GD from './guide.js?v=20261224165913';
+import * as SND from './sound.js?v=20261224165913';
+import { initBack, syncBack } from './nav.js?v=20261224165913';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -359,7 +360,7 @@ function tacticsView() {
     + segRow('tac', 'range', 'Shooting', 'Shooting from distance means more shots at the posts, at a lower success rate. Working it in means fewer, better chances.', Object.entries(TACTICS.range), tac.range) + autoCard();
   const B = PB.book(W), seg = S.tv || 'base';
   const head = `<div class="seg wide" role="group" aria-label="Tactics">${[['base', 'Shape'], ['plays', 'Playbook'], ['late', 'Match plan'], ['saved', 'Saved']].map(([k, l]) => `<button data-tv="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>`;
-  if (seg === 'plays') return head + Object.entries(PB.FAMILY).map(([f, [t, d]]) => `<section class="card"><h3>${t}</h3><p class="sub">${d}</p><div class="opts">${Object.entries(PB.PLAYS).filter(([, p]) => p.f === f).map(([k, p]) => { const kn = Math.round(PB.known(W, k) * 100), tp = PB.tape(W, k); return `<button data-play="${k}" aria-pressed="${tac.plays?.[f] === k}"><b>${p.n}</b><small>${p.d}</small><small>Best against ${TACWORD(p.beats)}. Read by ${TACWORD(p.fails)}.</small><span class="know"><span class="bar"><i style="width:${kn}%"></i></span><small>${kn}% learned${tp >= 0.5 ? ' · <span class="bad">rivals can read it</span>' : tp >= 0.24 ? ' · <span class="warn">rivals are noticing</span>' : ''}</small></span></button>`; }).join('')}</div></section>`).join('') + '<p class="sub wide">Carry up to one from each group. Playing it teaches it, and shows it to everybody else. Rest a play and it goes fresh again.</p>';
+  if (seg === 'plays') return head + DU.mineCard(W, foeSeen()) + Object.entries(PB.FAMILY).map(([f, [t, d]]) => `<section class="card"><h3>${t}</h3><p class="sub">${d}</p><div class="opts">${Object.entries(PB.PLAYS).filter(([, p]) => p.f === f).map(([k, p]) => { const kn = Math.round(PB.known(W, k) * 100), tp = PB.tape(W, k); return `<button data-play="${k}" aria-pressed="${tac.plays?.[f] === k}"><b>${p.n}</b><small>${p.d}</small><small>Best against ${TACWORD(p.beats)}. Read by ${TACWORD(p.fails)}.</small><span class="know"><span class="bar"><i style="width:${kn}%"></i></span><small>${kn}% learned${tp >= 0.5 ? ' · <span class="bad">rivals can read it</span>' : tp >= 0.24 ? ' · <span class="warn">rivals are noticing</span>' : ''}</small></span></button>`; }).join('')}</div></section>`).join('') + '<p class="sub wide">Carry up to one from each group. Playing it teaches it, and shows it to everybody else. Rest a play and it goes fresh again.</p>';
   if (seg === 'late') return head + [['mark', 'Mark a danger man', PB.MARK], ['lead', 'In front after 55 minutes', PB.LEAD], ['chase', 'Behind after 55 minutes', PB.CHASE]].map(([k, t, O]) => `<section class="card"><h3>${t}</h3><div class="opts two">${Object.entries(O).map(([v, x]) => `<button data-tac="${k}:${v}" aria-pressed="${tac[k] === v}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div></section>`).join('') + autoCard();
   if (seg === 'saved') return head + `<section class="card wide"><h3>Saved game plans</h3><p class="sub">Keep three complete set-ups, plays and match plan included.</p><ul class="list">${[0, 1, 2].map(i => { const p = B.plans[i]; return `<li><span class="grow"><b>Plan ${'ABC'[i]}</b><br><span class="sub">${p ? `${TACTICS.style[p.style]}, ${TACTICS.kickout[p.kickout].toLowerCase()} kick-outs, ${TACTICS.press[p.press].toLowerCase()}, ${TACTICS.range[p.range].toLowerCase()}` : 'Empty'}</span></span>${p ? `<button class="btn sm" data-loadplan="${i}">Use</button>` : ''}<button class="btn alt sm" data-saveplan="${i}">Save</button></li>`; }).join('')}</ul></section>`;
   return head + Object.entries(TAC_HELP).map(([k, [t, h]]) => segRow('tac', k, t, h, Object.entries(TACTICS[k]), tac[k])).join('');
@@ -367,6 +368,11 @@ function tacticsView() {
 const TACWORD = ([g, v]) => ({ 'press:push': 'teams that push up', 'press:drop': 'teams that drop off', 'press:mixed': 'teams that mix their press', 'style:def': 'a packed defence', 'style:att': 'an attacking side', 'kickout:long': 'long kick-out teams', 'kickout:short': 'short kick-out teams', 'range:high': 'long-range shooters', 'range:low': 'teams that work it in' })[`${g}:${v}`];
 const autoCard = () => `<section class="card"><h3>Substitutions</h3><label class="row"><input type="checkbox" data-act="auto" ${W.auto ? 'checked' : ''}> <span>Let my assistant make changes in the second half</span></label></section>`;
 // What you think you know about the next opponent. The free tip is a hunch; an evening's work gives you more, and it is right more often.
+// How your scouts see the next side you play: right most of the time, and more often once you have sent someone to watch them.
+function foeSeen() {
+  const f = nextFixture(W, W.user); if (!f || !W.uni) return null; const opp = f.h === W.user ? f.a : f.h, full = PB.book(W).scout === f.id;
+  return { id: opp, tac: PB.scoutRead(`${W.seed}|${W.year}|${f.id}`, { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, full, STAFF.head(W, 'anal')?.a) };
+}
 function scoutCard(f, opp) {
   if (HURL() || !W.uni) return '';
   const real = { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, mine = { ...defaultTactics(), ...W.tactics[W.user] }, full = PB.book(W).scout === f.id, a = STAFF.head(W, 'anal')?.a;
@@ -375,12 +381,12 @@ function scoutCard(f, opp) {
   return `<section class="card"><div class="row"><h3 class="grow">Scouting</h3>${full ? '' : `<button class="btn alt sm" data-act="scout" ${W.mv?.ev ? '' : 'disabled'}>Full report: 1 evening</button>`}</div>
     <p class="sub">${full ? 'Your analyst has watched them.' : 'Only a hunch so far.'} Each of these is right about ${pct}% of the time.</p>
     <ul class="list news">${shown.map(t => `<li><span class="grow">${t.text}</span>${t.done ? '<b class="good">Set</b>' : `<button class="btn alt sm" data-tac="${t.set.join(':')}">Do it</button>`}</li>`).join('') || '<li>Nothing stands out in how they set up.</li>'}
-    ${full ? PB.reads(mine.plays, their).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul>
+    ${full ? PB.reads(mine.plays, their, PB.allPlays(W)).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul>
     ${habit.length ? `<p class="warn" style="margin:8px 0 0">You have ${habit.join(' and ')} three games running. They will have noticed.</p>` : ''}</section>`;
 }
 function reviewCard(f) {
   if (!f.res?.rv || HURL()) return ''; const us = f.h === W.user ? 0 : 1; if (![f.h, f.a].includes(W.user)) return '';
-  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>${BU.report(f.res.box?.[us])}`;
+  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user, PB.allPlays(W)).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>${BU.report(f.res.box?.[us])}`;
 }
 
 // ---------- talks: keeping men, and winning them ----------
@@ -534,10 +540,10 @@ function renderSheet() {
   if (!O) { el.innerHTML = ''; document.body.style.overflow = ''; $('#main').inert = false; GD.after(); return; }
   document.body.style.overflow = 'hidden';
   const k = O.kind;
-  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, find: () => F.sheet(W, O, seen, badge), counties: () => F.counties(W, badge), county: () => F.countySheet(W, O.id, badge, fxLine), backup: backupSheet, career: careerSheet, staff: staffSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet, skill: () => YU.skillSheet(W), you: () => YU.youSheet(W), race: () => YU.raceSheet(W), book: () => YU.bookSheet(W), night: () => YU.nightSheet(W, O.st), cup: () => YU.cupSheet(W, O.f, compLabel(O.f).replace(/ · .*/, '')) })[k]();
+  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, design: () => DU.sheet(W, O, foeSeen()), find: () => F.sheet(W, O, seen, badge), counties: () => F.counties(W, badge), county: () => F.countySheet(W, O.id, badge, fxLine), backup: backupSheet, career: careerSheet, staff: staffSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet, skill: () => YU.skillSheet(W), you: () => YU.youSheet(W), race: () => YU.raceSheet(W), book: () => YU.bookSheet(W), night: () => YU.nightSheet(W, O.st), cup: () => YU.cupSheet(W, O.f, compLabel(O.f).replace(/ · .*/, '')) })[k]();
   const fresh = !O.shown; O.shown = true; // animate only when the sheet first opens, not on every live update
   const keepScroll = el.firstElementChild?.scrollTop || 0;
-  el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" data-kind="${k}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>${SND.button()}` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>${k === 'live' ? SND.button() : ''}`}</div><div class="sbody">${body}</div></div>`;
+  el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" data-kind="${k}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>${SND.button()}` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>${k === 'live' ? SND.button() : k === 'design' ? DU.nameBox(O) : ''}`}</div><div class="sbody">${body}</div></div>`;
   if (!fresh) el.firstElementChild.scrollTop = keepScroll;
   if (k === 'mini') { stopMini?.(); stopMini = MG.mount(el, O.game); }
   $('#main').inert = true; if (fresh && k === 'find') $('#findq').focus({ preventScroll: true }); GD.after();
@@ -545,7 +551,7 @@ function renderSheet() {
 // How loud the ground is right now.
 const crowd = () => SND.level(O?.kind !== 'live' || !LM || LM.m.done || document.hidden ? 0 : HL.active() ? 0.6 : LM.paused || LM.m.ask || LM.box ? 0.14 : 0.3);
 // Sheets you only look at open on top of whatever was there. The rest take its place.
-const LOOKS = new Set(['player', 'fx', 'county', 'counties', 'race', 'book', 'you', 'career', 'staff', 'find', 'backup', 'skill']);
+const LOOKS = new Set(['player', 'fx', 'county', 'counties', 'race', 'book', 'you', 'career', 'staff', 'find', 'backup', 'skill', 'design']);
 function open(kind, extra = {}) { $('#toast').hidden = true; if (!O || LOOKS.has(kind)) leave(); O = { kind, ...extra }; renderSheet(); }
 const close = goBack;
 
@@ -565,7 +571,7 @@ const trialList = () => `<p class="sub">The ${CONFIG.startYear} league is trying
 const trialCard = f => (HURL() || f.comp !== 'NFL' ? '' : `<details class="card"><summary>League trial rules are on tonight</summary>${trialList()}</details>`);
 // ---------- live match ----------
 const { surname } = UNI;
-const PLAYED = e => ({ quick: ' from a quick tap', square: ' under the high ball', runner: ', bursting off the shoulder', loop: ' off the loop' })[e.play] || '';
+const PLAYED = e => ({ quick: ' from a quick tap', square: ' under the high ball', runner: ', bursting off the shoulder', loop: ' off the loop' })[e.play] || (e.call ? `, straight from ${e.call}` : '');
 const EV = {
   goal: e => ({ pen: `GOAL! ${e.name} buries the penalty.`, markon: `GOAL! ${e.name} played on from the catch and found the net.`, breach: `GOAL! ${e.name} drives the free through the lot of them.`, short: `GOAL! They worked it short and ${e.name} finishes.` })[e.src] || `GOAL! ${e.name} finds the net${PLAYED(e)}.`,
   point: e => ({ pen: `${e.name} takes the point from the penalty.`, mark: `${e.name} points the mark.`, markon: `${e.name} plays on, the goal is not on, and he takes his point.`, breach: `${e.name} goes for goal. It flies over the bar for one.`, short: `Point, ${e.name}, after they kept the ball.` })[e.src] || `Point, ${e.name}${PLAYED(e)}.`,
@@ -581,7 +587,7 @@ const EV = {
   yellow: e => `Yellow card: ${e.name}.`, red: e => (e.why === 'two' ? `Red card: a second caution for ${e.name}, and he is gone.` : `Red card! ${e.name} is sent off for a dangerous challenge.`),
   black: e => HURL() ? `Sin bin: ${e.name} goes off for ten minutes for a cynical foul.` : `Black card: ${e.name} goes to the sin bin for ten minutes.`, back: e => `${e.name} is back from the sin bin.`,
   sub: e => `Substitution: ${e.name} on for ${e.outName}.`, ht: () => 'Half-time.', et: () => 'Level at full-time. Extra time.', eth: () => 'Half-time in extra time.',
-  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
+  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: e => (e.lost ? `They try ${e.lost}, one pass too many, and it is gone.` : 'Turnover in the middle.'), shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
   shout: e => e.txt, called: e => e.txt, worn: e => e.txt, order: e => e.txt,
   steal: () => 'Kick-out intercepted! They are in here.',
 };
@@ -796,6 +802,11 @@ document.addEventListener('click', async e => {
   if (d.guide) return GD.act(d.guide, d.v);
   GD.tapped(d);
   if (d.page) return goPage(d.page);
+  if (d.design) { open('design', { title: '', ...DU.start(W, d.design, foeSeen()) }); return DU.watch(O); }
+  if (d.dz) {
+    if (d.dz === 'watch') return DU.watch(O, true); const r = DU.act(W, O, d.dz, d.v, foeSeen()); if (r.msg) toast(r.msg);
+    if (r.done) { save(); return goBack(); } renderSheet(); if (r.watch) DU.watch(O); return;
+  }
   if (d.county) return open('county', { id: d.county, title: tn(d.county) });
   if (d.snd) { SND.setSound(d.snd === '1'); return render(); }
   if (d.asks) { setAsks(d.asks === '1'); return render(); }
@@ -848,7 +859,7 @@ document.addEventListener('click', async e => {
   }
   if (d.tac) { const [k, v] = d.tac.split(':'); W.tactics[W.user][k] = v; save(); return O ? renderSheet() : render(); }
   if (d.tv) { S.tv = d.tv; return render(); }
-  if (d.play) { const T = W.tactics[W.user], f = PB.PLAYS[d.play].f; T.plays = { ...T.plays, [f]: T.plays?.[f] === d.play ? null : d.play }; save(); return render(); }
+  if (d.play) { const T = W.tactics[W.user], f = PB.allPlays(W)[d.play].f; T.plays = { ...T.plays, [f]: T.plays?.[f] === d.play ? null : d.play }; save(); return render(); }
   if (d.saveplan) { PB.savePlan(W, +d.saveplan); save(); toast('Plan saved'); return render(); }
   if (d.loadplan) { PB.loadPlan(W, +d.loadplan); save(); toast('Plan set'); return render(); }
   if (d.simto) { const v = d.simto; const q = $('#qk')?.checked; return simTo(v === 'end' ? 999 : v === 'draw' ? 'draw' : +v, q); }
@@ -953,6 +964,7 @@ try { const t = localStorage.getItem('gaam.theme'); if (t) document.documentElem
 try { W = await SV.loadLocal(); } catch (e) { note = `${e.message} It has been left as it is until you start a new one.`; }
 if (W) aims();
 initSwipe();
+DU.init(() => O, renderSheet);
 GD.init(() => ({ W, S, O, busy: HL.active() || !!stopMini, todo: W ? items().length : 0, swipe: swipeOn(), render, close: () => { trail = []; O = null; }, toast }));
 render();
 SV.lastCareer().then(t => { old = t; if (t && !W && !P) render(); });

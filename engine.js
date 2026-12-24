@@ -1,12 +1,12 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261224164239';
-import { rng, hash } from './rng.js?v=20261224164239';
-import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224164239';
-import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224164239';
-import * as BX from './bench.js?v=20261224164239';
-import { ratingFor, legs } from './gen.js?v=20261224164239';
+import { CONFIG } from './config.js?v=20261224165913';
+import { rng, hash } from './rng.js?v=20261224165913';
+import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224165913';
+import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224165913';
+import * as BX from './bench.js?v=20261224165913';
+import { ratingFor, legs } from './gen.js?v=20261224165913';
 
 const M = CONFIG.match;
 export const SETP = CONFIG.setp; // the same object the engine reads, for tests that need rare things to happen often
@@ -29,7 +29,7 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
     tac: { ...defaultTactics(), ...(s.tactics || {}) },
     on: s.xi.map((p, i) => ({ p, line: s.lines[i], from: 0 })),
     bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0, sp: {} },
-    cond: s.cond ?? 1, talk: 1, box: BX.newBox(), coach: s.coach || 0, voice: s.voice || 0, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
+    cond: s.cond ?? 1, talk: 1, box: BX.newBox(), coach: s.coach || 0, voice: s.voice || 0, pb: s.pb || null, used: {}, book: s.mine ? { ...PLAYS, ...s.mine } : PLAYS, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
   });
   const m = {
     seed, ko, subsMax, neutral, half, inputs: inputs.map(x => ({ ...x })), rb: rng(`box|${seed}`), r: rng(`match|${seed}`),
@@ -70,12 +70,18 @@ function units(m, i) {
 
 // The man your marker would follow: their most dangerous forward on the field.
 export function danger(sd) { return sd.on.filter(o => o.line === 'FF' || o.line === 'HF').sort((a, b) => ratingFor(b.p, b.line) + b.p.a.kick * 0.3 - ratingFor(a.p, a.line) - a.p.a.kick * 0.3)[0] || null; }
+// The chance of a shot from play, before the play, the marker and the sideline change it. The play designer reads the same numbers.
+export function shotChance(kind, a, keep, TA, TD, hurl = false) {
+  if (kind === 'goal') return M.conv.goal * (0.7 + 0.3 * a.kick / 70) * (1.25 - 0.25 * keep / 70);
+  if (kind === 'two') return M.conv.two * (0.55 + 0.45 * a.range / 72) * (TA.range === 'high' ? 0.92 : 1) * ({ def: 1.07, att: 0.92 }[TD.style] || 1);
+  return M.conv.point * (0.65 + 0.35 * a.kick / 72) * (hurl ? { low: 1.04, high: 0.94 }[TA.range] || 1 : { def: 0.95, att: 1.03 }[TD.style] || 1);
+}
 // A set play called now: its edge over what the other side is doing, or null if it is not called.
 function callPlay(m, i, fam, foe, p) {
-  const sd = m.s[i], nx = sd.box.nx && PLAYS[sd.box.nx]?.f === fam ? sd.box.nx : null, k = nx || sd.tac.plays?.[fam]; if (!k || M.twoTry === 0 || !nx && !m.r.chance(p)) return null; if (nx) { sd.box.nx = null; log(m, i, 'called', { txt: `${PLAYS[k].n}, just as it was called from the line.` }); }
-  const [lines, at] = PLAYS[k].use, mine = avg(onLine(sd, ...lines).map(o => avg(at.map(a => o.p.a[a])))), theirs = avg(m.s[1 - i].on.filter(o => o.line !== 'GK').map(o => ratingFor(o.p, o.line)));
-  const used = sd.used[k] = (sd.used[k] || 0) + 1, e = edgeOf(k, { skill: mine - theirs + 4, known: sd.pb?.k?.[k] ?? (sd.pb ? LEARN.start : LEARN.rival), tape: sd.pb?.tape?.[k] || 0, used, foe });
-  const R = sd.rv.plays[k] || (sd.rv.plays[k] = [0, 0, 0]); R[0]++; return { k, e, R };
+  const sd = m.s[i], nx = sd.box.nx && sd.book[sd.box.nx]?.f === fam ? sd.box.nx : null, k = nx || sd.tac.plays?.[fam], P = sd.book[k]; if (!P || M.twoTry === 0 || !nx && !m.r.chance(p)) return null; if (nx) { sd.box.nx = null; log(m, i, 'called', { txt: `${P.n}, just as it was called from the line.` }); }
+  const [lines, at] = P.use, man = P.mine ? sd.on[P.slot] : null, own = o => avg(at.map(a => o.p.a[a])), mine = man ? own(man) * 0.75 + sd.on[P.feed].p.a.pass * 0.25 : avg(onLine(sd, ...lines).map(own)), theirs = avg(m.s[1 - i].on.filter(o => o.line !== 'GK').map(o => ratingFor(o.p, o.line)));
+  const used = sd.used[k] = (sd.used[k] || 0) + 1, e = edgeOf(P, { skill: mine - theirs + 4, known: sd.pb?.k?.[k] ?? (sd.pb ? LEARN.start : LEARN.rival), tape: sd.pb?.tape?.[k] || 0, used, foe });
+  const R = sd.rv.plays[k] || (sd.rv.plays[k] = [0, 0, 0]); R[0]++; return { k, e, R, P, man: man && !sd.bin.some(b => b.id === man.p.id) ? man : null };
 }
 function pickShooter(m, sd, kind, marked = null) {
   const pool = sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id));
@@ -96,6 +102,7 @@ function log(m, side, type, extra = {}) {
 }
 function howOf(m, e) {
   if (e.src) return e.src === 'markon' ? 'high' : null;
+  if (e.dz) return 'design';
   if (e.play) return { square: 'high', runner: 'solo', loop: 'pass', quick: 'quick' }[e.play] || 'pass';
   const o = m.s[e.side].on.find(x => x.p.id === e.pid); if (!o || !['goal', 'save', 'point', 'two', 'wide', 'wide2'].includes(e.type)) return null;
   if (m.ev.slice(-4).some(x => x.type === 'steal' && x.side === e.side && m.t - x.t < 60)) return 'steal';
@@ -281,7 +288,7 @@ export function step(m) {
     } else {
       const pl = callPlay(m, a, 'att', TD, 0.24);
       const goalP = M.goalTry * (X.goal || 1) * (1 + q * 0.4) * (TA.style === 'att' ? 1.25 : TA.style === 'def' ? 0.85 : 1) * (hurl ? 1 : { def: 0.72, bal: 1, att: 1.22 }[TD.style] * (TA.goals ? 1.9 : 1) * (adv?.goal || 1)) * BX.sx(D, 'goalE');
-      const kind = pl ? { square: 'goal', loop: 'two', runner: 'point' }[pl.k] : r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul * (X.two || 1)) ? 'two' : 'point';
+      const kind = pl ? pl.P.kind || { square: 'goal', loop: 'two', runner: 'point' }[pl.k] : r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul * (X.two || 1)) ? 'two' : 'point';
       if (!hurl && !pl && kind === 'goal' && r.chance(K.penalty * m.R.denial)) { // hauled down with the goal in front of him
         const f = pickShooter(m, A, 'goal', star); log(m, a, 'penalty', { pid: f.p.id, name: f.p.n }); if (r.chance(Math.min(1, K.denyBlack * m.R.denial))) { const g = guilty(m, D); if (g) caution(m, d, g, 'black'); }
         A.sc.sh--; return propose(m, 'pen', a, {}, end);
@@ -289,12 +296,10 @@ export function step(m) {
       if (!hurl && !pl && kind === 'point' && r.chance(K.markRate)) { // kicked in from the 45 or further, caught clean inside the 20
         const f = r.weighted(fielders(A, ['FF', 'HF', 'MF']).map(x => [x, Math.pow(x.p.a.catch / 60, 3) * (x.line === 'FF' ? 3 : 1)])); A.sc.sh--; log(m, a, 'mark', { pid: f.p.id, name: f.p.n, inside: 1 }); return propose(m, 'mark', a, { who: f }, end);
       }
-      const o = pickShooter(m, A, kind, star);
-      let conv;
-      if (kind === 'goal') conv = M.conv.goal * (0.7 + 0.3 * o.p.a.kick / 70) * (1.25 - 0.25 * ud.keep / 70);
-      else if (kind === 'two') conv = M.conv.two * (0.55 + 0.45 * o.p.a.range / 72) * (TA.range === 'high' ? 0.92 : 1) * { def: 1.07, bal: 1, att: 0.92 }[TD.style];
-      else conv = M.conv.point * (0.65 + 0.35 * o.p.a.kick / 72) * (hurl ? { low: 1.04, normal: 1, high: 0.94 }[TA.range] : { def: 0.95, bal: 1, att: 1.03 }[TD.style]);
-      if (pl) conv *= pl.k === 'square' ? 0.74 + pl.e * 0.6 : pl.k === 'loop' ? 0.95 + pl.e * 0.5 : 1.05 + pl.e * 0.4;
+      if (pl?.P.lose && r.chance(pl.P.lose)) { A.sc.sh--; log(m, a, 'turnover', { lost: pl.P.n }); return end(); } // too many moving parts, and somebody dropped it
+      const dz = pl?.man && pl.P.mine ? { dz: { path: pl.P.path, run: pl.P.run }, call: pl.P.n } : {}, o = pl?.man || pickShooter(m, A, kind, star);
+      let conv = shotChance(kind, o.p.a, ud.keep, TA, TD, hurl);
+      if (pl) conv *= pl.P.mine ? pl.P.base + pl.e * pl.P.per : pl.k === 'square' ? 0.74 + pl.e * 0.6 : pl.k === 'loop' ? 0.95 + pl.e * 0.5 : 1.05 + pl.e * 0.4;
       if (star && o.p.id === star.p.id) conv *= 0.84;
       const fed = A.box.sh?.k === 'feed' && A.box.sh.id === o.p.id ? A.box.sh : null; if (fed) { fed.n++; conv *= fed.n <= CONFIG.bench.feed.edge[1] ? 1 + (CONFIG.bench.feed.edge[0] - 1) * fed.s : CONFIG.bench.feed.read; }
       if (kind === 'two') A.rv.two[0]++;
@@ -303,14 +308,14 @@ export function step(m) {
         if (kind === 'goal') { A.sc.g++; m.ps[o.p.id].g++; }
         else { const pts = kind === 'two' ? 2 : 1; A.sc.p += pts; m.ps[o.p.id].p += pts; if (kind === 'two') { A.sc.two++; m.ps[o.p.id].two++; } }
         if (kind === 'two') A.rv.two[1]++; if (pl) { pl.R[1]++; pl.R[2] += kind === 'goal' ? 3 : kind === 'two' ? 2 : 1; }
-        log(m, a, kind, { pid: o.p.id, name: o.p.n, play: pl?.k });
+        log(m, a, kind, { pid: o.p.id, name: o.p.n, play: pl?.k, ...dz });
         kickout = true;
       } else {
         if (!hurl && kind !== 'goal' && r.chance(kind === 'two' ? K.tip2 : K.tip)) { m.ps[o.p.id].w++; A.sc.w++; log(m, a, 'tip', { pid: o.p.id, name: o.p.n }); return propose(m, '45', a, {}, end); }
-        if (!hurl && kind === 'goal' && r.chance(0.55)) return saved(m, a, o, { play: pl?.k }, end);
+        if (!hurl && kind === 'goal' && r.chance(0.55)) return saved(m, a, o, { play: pl?.k, ...dz }, end);
         A.sc.w++; m.ps[o.p.id].w++;
         if (hurl && kind === 'goal' && r.chance(0.55)) { log(m, a, 'save', { pid: o.p.id, name: o.p.n, play: pl?.k }); next = r.chance(0.3) ? a : d; }
-        else { log(m, a, kind === 'two' ? 'wide2' : 'wide', { pid: o.p.id, name: o.p.n }); kickout = true; }
+        else { log(m, a, kind === 'two' ? 'wide2' : 'wide', { pid: o.p.id, name: o.p.n, ...dz }); kickout = true; }
       }
     }
   } else if (!hurlOnly && r.chance(K.sideline)) { const c = { d: r.int(8, 46), s: r.chance(0.5) ? 1 : -1 }; log(m, a, 'sideline', { d: c.d }); return propose(m, 'side', a, c, end); }

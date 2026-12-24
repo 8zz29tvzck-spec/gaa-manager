@@ -1,8 +1,8 @@
 // Find: one box for any player, county or page. PAGES also builds the More page, so a new page only needs adding here.
-import { squadOf, teamRating } from './world.js?v=20261224164239';
-import { ratingFor } from './gen.js?v=20261224164239';
-import { CONFIG } from './config.js?v=20261224164239';
-import { table, teamFixtures, ord } from './season.js?v=20261224164239';
+import { squadOf, teamRating } from './world.js?v=20261224165913';
+import { ratingFor } from './gen.js?v=20261224165913';
+import { CONFIG } from './config.js?v=20261224165913';
+import { table, teamFixtures, ord } from './season.js?v=20261224165913';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const more = m => ({ tab: 'more', more: m }), sq = (squad, tv) => ({ tab: 'squad', squad, sel: null, ...(tv ? { tv } : {}) });
@@ -24,7 +24,7 @@ export const PAGES = {
   talks: ['Talks', '', 'player leaving joining declare transfer call up morale', sq('talks')],
   lead: ['Captain and leaders', '', 'leadership group captain meeting dressing room', sq('lead')],
   tactics: ['Tactics', '', 'shape approach kick-outs press shooting style', sq('tactics', 'base')],
-  plays: ['Playbook', '', 'set plays practise moves', sq('tactics', 'plays')],
+  plays: ['Playbook', '', 'set plays practise moves design draw create your own play designer', sq('tactics', 'plays')],
   plan: ['Match plan', '', 'mark danger man leading chasing late substitutions', sq('tactics', 'late')],
   plans: ['Saved game plans', '', 'saved plan a b c', sq('tactics', 'saved')],
   train: ['Training this week', '', 'fitness condition legs rest', { tab: 'home', to: '.traincard' }],

@@ -1,12 +1,14 @@
 // Highlights only show what the engine decided: they never touch the match, the ball always goes where the score says, and the pitch rules hold.
 import { buildWorld } from '../world.js'; import { newMatch } from '../loop.js'; import { runTo, summary, SETP } from '../engine.js';
-import * as UNI from '../universe.js'; import * as VO from '../voices.js'; import * as H from '../highlights.js';
+import * as UNI from '../universe.js'; import * as VO from '../voices.js'; import * as H from '../highlights.js'; import * as DZ from '../design.js'; import * as PB from '../playbook.js';
 const ok = (c, t) => { if (!c) throw new Error(t); }, seen = {}, dur = {}; let won = 0, solos = 0, hops = 0, n = 0, key = 0, sc = 0, games = 0, fast = 0, jump = 0, shape = 0, ms = 0, nul = {}, where = '';
 const W = buildWorld('film', 'DUB'); UNI.initUniverse(W, 'open'); VO.begin(W, { n: 'T', past: 'club' }); const COUNT = +(process.argv[2] || 5);
 const rare = SETP, usual = { ...rare }, fx = W.fx.filter(x => x.h === 'DUB' || x.a === 'DUB').slice(0, COUNT);
+const MADE = DZ.RUNNERS.flatMap((s, i) => Object.keys(DZ.WAYS).map((k, j) => DZ.build(s, k, (i + j) % 3))); let design = 0;
 const NEW = ['free 45', 'freewide 45', 'free2 side', 'freewide side', 'free2 breach', 'free breach', 'goal breach', 'save breach', 'goal pen', 'save pen', 'wide pen', 'point pen', 'point mark', 'wide mark', 'goal markon', 'point markon', 'save markon', 'red '];
 // The last games are full of set pieces, league and championship, so every new kick is filmed.
-for (const f of [...fx, ...['NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC'].map((comp, i) => ({ ...fx[i % fx.length], comp, id: 9000 + i, wild: [1, 2, 3, 4, 3, 4, 1, 1][i] }))]) {
+for (const [g, f] of [...fx, ...['NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC'].map((comp, i) => ({ ...fx[i % fx.length], comp, id: 9000 + i, wild: [1, 2, 3, 4, 3, 4, 1, 1][i] }))].entries()) {
+  { for (const d of PB.mine(W).slice()) PB.dropDesign(W, d.id); const id = PB.saveDesign(W, MADE[g * 5 % 18]); W.tactics.DUB.plays = { ...W.tactics.DUB.plays, att: id }; PB.book(W).k[id] = 0.8; } // a different play of your own in every game
   Object.assign(rare, usual); if (f.wild) Object.assign(rare, { sideline: 0.4, breachRate: 0.2, penalty: 1, markRate: 0.3, straight: 0.004, ...(f.wild > 2 ? { pen: 0.35, arc: 0.05, blast: 1.5, mark: 0.3 } : {}) });
   const say = [[], ['over', 'blast', 'on'], ['goal', 'tap', 'kick'], ['goal', 'blast', 'on'], ['goal', 'arc', 'kick']][f.wild || 0], over = m => { for (let k = 1; f.wild && k < 200; k++) for (const v of say) for (const side of [0, 1]) m.inputs.push({ tick: 0, side, kind: 'ans', n: k, v }); };
   const plain = newMatch(W, f), m = newMatch(W, f); over(plain); over(m); runTo(plain); m.film = true; runTo(m); games++; ok(JSON.stringify(summary(plain)) === JSON.stringify(summary(m)), 'filming changes nothing');
@@ -14,7 +16,7 @@ for (const f of [...fx, ...['NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SF
   for (const e of m.ev) {
     if (e.sc) { const t = e.sc.map(s => s.g * 3 + s.p); ok(t[0] >= last[0] && t[1] >= last[1], 'score only goes up'); last = t; }
     if (H.wanted(e, false)) key++; if (H.wanted(e, true)) sc++; const t0 = performance.now(), c = H.buildClip(m, e, 'x'); ms += performance.now() - t0; if (!c) { if (e.on && !['back', 'sub', 'pens', 'steal', 'turnover', 'yellow', 'breach', 'tip', 'mark', 'penalty', 'sideline', 'lost', 'reshape', 'shift'].includes(e.type)) nul[e.type] = (nul[e.type] || 0) + 1; continue; }
-    n++; const id = `${e.type} ${e.src || e.how || ''}`; seen[id] = (seen[id] || 0) + 1; (dur[e.type] ||= []).push(c.dur);
+    n++; if (e.dz) { design++; ok(e.call && c.who.some(w => w && w.name === e.name), 'your play, by your man'); } const id = `${e.type} ${e.src || e.how || ''}`; seen[id] = (seen[id] || 0) + 1; (dur[e.type] ||= []).push(c.dur);
     if (n % 9 === 0) { const d = H.buildClip(m, e, 'x'); ok(d.n === c.n && d.ball.every((v, i) => v === c.ball[i]), 'same clip twice'); }
     ok(c.men.every(Number.isFinite) && c.ball.every(Number.isFinite), 'numbers ' + id);
     const on = e.on.flat().filter(Boolean).length; ok(c.who.filter(Boolean).length === on && c.who.filter(w => w?.gk).length === 2, 'right number of players');
@@ -35,5 +37,5 @@ for (const f of [...fx, ...['NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SFC', 'NFL', 'SF
   ok(before === JSON.stringify(m.ev.map(e => [e.type, e.t, e.pid, e.sc])), 'clips leave the match alone');
 }
 Object.assign(rare, usual); ok(NEW.every(k => seen[k]), `never filmed: ${NEW.filter(k => !seen[k])}`); ok(!Object.keys(nul).length, 'no clip for ' + JSON.stringify(nul)); ok(fast < 11.5, 'nobody runs faster than a sprinter ' + fast); ok(jump < 1.6, `the ball never jumps ${jump} ${where}`); ok(shape / n < 0.03, `three in each half, broken in ${shape} of ${n}`);
-ok(won > 3, 'moves from a ball won'); ok(hops > 20 && solos > 20, `the ball is carried by hop and solo: ${hops} and ${solos}`); console.log(`highlights OK, ${won} from a ball won, ${n} clips in ${games} games, ${(key / games).toFixed(0)} key moments and ${(sc / games).toFixed(0)} scores a game, ${(ms / n).toFixed(0)} ms each, top speed ${fast.toFixed(1)} m/s, shape broken ${shape}`);
+ok(design > 20, `your own plays filmed: ${design}`); ok(won > 3, 'moves from a ball won'); ok(hops > 20 && solos > 20, `the ball is carried by hop and solo: ${hops} and ${solos}`); console.log(`highlights OK, ${won} from a ball won, ${n} clips in ${games} games, ${(key / games).toFixed(0)} key moments and ${(sc / games).toFixed(0)} scores a game, ${(ms / n).toFixed(0)} ms each, top speed ${fast.toFixed(1)} m/s, shape broken ${shape}`);
 console.log(Object.entries(dur).map(([k, v]) => `${k} ${(v.reduce((a, b) => a + b) / v.length).toFixed(1)}s (max ${Math.max(...v).toFixed(0)})`).join(', ')); console.log(Object.entries(seen).map(([k, v]) => `${k} ${v}`).join(', '));

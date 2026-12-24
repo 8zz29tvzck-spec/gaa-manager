@@ -1,10 +1,10 @@
 // Screens for targets, your growth as a manager, the All-Stars, the season in review and the record book. Markup only; app.js owns the taps.
-import * as TG from './targets.js?v=20261224164239';
-import * as CO from './coach.js?v=20261224164239';
-import * as YB from './yearbook.js?v=20261224164239';
-import * as AW from './awards.js?v=20261224164239';
-import * as BK from './records.js?v=20261224164239';
-import { ord } from './season.js?v=20261224164239';
+import * as TG from './targets.js?v=20261224165913';
+import * as CO from './coach.js?v=20261224165913';
+import * as YB from './yearbook.js?v=20261224165913';
+import * as AW from './awards.js?v=20261224165913';
+import * as BK from './records.js?v=20261224165913';
+import { ord } from './season.js?v=20261224165913';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const bar = (v, l) => `<span class="bar" role="img" aria-label="${esc(l)}"><i style="width:${Math.round(v * 100)}%"></i></span>`;

@@ -1,7 +1,7 @@
 // Help that stays out of the way: an optional tour, and one-line hints that point at things you have not used yet.
 // What you have used or seen is remembered on this device (localStorage gaam.guide), not in the career.
-import * as DG from './delegate.js?v=20261224164239';
-import { CONFIG } from './config.js?v=20261224164239';
+import * as DG from './delegate.js?v=20261224165913';
+import { CONFIG } from './config.js?v=20261224165913';
 
 const KEY = 'gaam.guide', $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -24,6 +24,7 @@ const FEATURES = [
   { k: 'aim', t: 'Season targets', d: 'Choose a safe, solid or bold target. Bolder ones please the board more, and miss more often.', sel: '[data-aim],[data-aimbig]', used: d => d.aim || d.aimbig, go: go({ tab: 'home' }), to: '.tgts' },
   { k: 'tac', t: 'Tactics', d: 'Set how you attack, defend and treat kick-outs. Each setting has a team it suits.', sel: '[data-sq="tactics"]', used: d => d.tac, go: go({ tab: 'squad', squad: 'tactics', tv: 'base' }), to: '#main .seg' },
   { k: 'plays', t: 'Playbook', d: 'Carry a few set plays. They get better with use, and easier for others to read.', sel: '[data-tv="plays"]', used: d => d.play, has: w => Object.values(tac(w).plays || {}).some(Boolean), go: go({ tab: 'squad', squad: 'tactics', tv: 'plays' }), to: '[data-play]' },
+  { k: 'design', t: 'Design a play', d: 'Pick who finishes it, what he goes for and who runs the dummies. Your side will use it.', sel: '[data-design="new"]', used: d => d.design, has: w => w.pb?.mine?.length, go: go({ tab: 'squad', squad: 'tactics', tv: 'plays' }) },
   { k: 'late', t: 'Match plan', d: 'Decide now what your side does when ahead or behind late on, and who follows their best forward.', sel: '[data-tv="late"]', used: d => d.tac && /^(mark|lead|chase):/.test(d.tac), go: go({ tab: 'squad', squad: 'tactics', tv: 'late' }), to: '[data-tac^="mark"]' },
   { k: 'shout', t: 'Shouts and called plays', d: 'Shout from the sideline, or call the next play, while you watch a match.', sel: '[data-box="shout"]', used: d => d.shout || d.callplay, where: 'In a live match, under the score.' },
   { k: 'talks', t: 'Talks', d: 'Players from other counties with a link to yours can declare for you. You have a few evenings a week to ring them.', sel: '[data-sq="talks"]', used: d => d.ring || d.talk, when: w => w.mv?.free?.length && w.wk < 10, go: go({ tab: 'squad', squad: 'talks' }) },

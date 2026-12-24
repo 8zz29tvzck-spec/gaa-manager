@@ -1,8 +1,8 @@
 // The record book: marks set in this career, the people who set them, and the players who reached a milestone for you. No DOM here.
 // State: W.bk = { c: { county: { p: { id: [name, games, goals, points, year] }, best, day, high, win } }, l: { sum, day }, hit }. Kept apart from the players, so a record outlives the career that set it.
-import { CONFIG } from './config.js?v=20261224164239';
-import { squadOf } from './world.js?v=20261224164239';
-import { own } from './universe.js?v=20261224164239';
+import { CONFIG } from './config.js?v=20261224165913';
+import { squadOf } from './world.js?v=20261224165913';
+import { own } from './universe.js?v=20261224165913';
 
 const R = CONFIG.records;
 // Real championship marks to chase from day one: [total, score, who, county, year]. Wikipedia, 24 December 2026: the 2025 and 2026 championship pages and the championship records page.
