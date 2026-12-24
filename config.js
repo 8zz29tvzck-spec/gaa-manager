@@ -109,6 +109,8 @@ export const CONFIG = {
     dist: { point: [20, 0.95], two: [41, 1.7], goal: [8, 0.9] }, angle: 9, // metres where a shot starts to get harder, and how much a metre costs; the same for a tight angle
     follow: 4, moments: { start: 3, extra: 0.5, bench: 2 }, // longest run of decisions, and how many come up in a game
     // read: how much better and worse the look of a moment makes two of its choices
+    // call: how far past the last man on the county panel you must be to be called up, and more when you are very young; how far below him you can slip; how close earns a trial; the week you are warned
+    call: { up: 0.5, young: { 18: 6, 19: 4, 20: 2 }, keep: 1.5, trial: 3, warn: 34 },
     hot: { up: 0.02, down: 0.015, max: 3 }, read: { up: 0.15, down: 0.13 }, lift: 0.24, sig: { add: 0.2, max: 2 }, combo: 2, slots: [25, 70, 140],
     marked: 0.03, trust: 0.07, wear: 3.4, mend: [0.45, 0.2], event: 0.36, // marked: each score you have had; trust: selection points per point of the manager's trust; event: chance of a life choice each week; kind: extra difficulty of results that are worth a lot; mend: what the body gets back in a week, and more for the young
     xp: { game: 11, rate: 5, best: 9, big: 7, title: 40, star: 60, goal: [20, 45, 80] }, rival: { game: 20, season: 50, least: 6 },

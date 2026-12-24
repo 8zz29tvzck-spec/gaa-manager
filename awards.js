@@ -1,9 +1,9 @@
 // The All-Stars and the Footballer of the Year race. Every game gives every player a mark; the summer counts for most.
 // As in real life, the papers' All-Stars are named by line and the players vote for the Footballer of the Year from a shortlist of three. The marks are game estimates.
 // State: p.sc.mk (sum of marks), p.sc.mn (games marked), p.sc.rp (race points), p.sc.cp (championship points); W.aw = { y, xv, short, foty, young, hist }; p.as, p.fy.
-import { CONFIG } from './config.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
-import { clamp } from './universe.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
+import { clamp } from './universe.js?v=20261224172930';
 
 const A = CONFIG.awards;
 export const LINES = { GK: 1, FB: 3, HB: 3, MF: 2, HF: 3, FF: 3 };

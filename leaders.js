@@ -1,14 +1,14 @@
 // The leadership group: a captain, a vice-captain and three more. They carry the dressing room, tell you what they think
 // of a man coming or going, bring you what the panel wants sorted, and will ring a player for you if they trust you.
 // Personality is invented and mild; anything that shows a man in a poor light only ever uses a generated player. State: W.lg.
-import * as CO from './coach.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
-import { ratingFor } from './gen.js?v=20261224170757';
-import { squadOf } from './world.js?v=20261224170757';
-import { clamp } from './universe.js?v=20261224170757';
-import { mood } from './voices.js?v=20261224170757';
-import { PLAYS, book, known } from './playbook.js?v=20261224170757';
-import * as DESK from './desk.js?v=20261224170757';
+import * as CO from './coach.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
+import { ratingFor } from './gen.js?v=20261224172930';
+import { squadOf } from './world.js?v=20261224172930';
+import { clamp } from './universe.js?v=20261224172930';
+import { mood } from './voices.js?v=20261224172930';
+import { PLAYS, book, known } from './playbook.js?v=20261224172930';
+import * as DESK from './desk.js?v=20261224172930';
 
 export const MEET_GAP = 4, CALL_TRUST = 58;
 const first = p => p.n.split(' ')[0];

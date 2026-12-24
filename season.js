@@ -2,8 +2,8 @@
 // League: four divisions of eight, seven rounds, top two meet in each divisional final (Div 1 final decides the title).
 // Provincial championships: knockout, drawn at the start of the season.
 // All-Ireland SFC and Tailteann Cup: the 2026 format (GAA, "Format for 2026 All-Ireland SFC and Tailteann Cup").
-import { CONFIG, PROVINCES, STAGE } from './config.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
+import { CONFIG, PROVINCES, STAGE } from './config.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
 
 const C = CONFIG.calendar;
 let fxId = 1;
@@ -202,7 +202,7 @@ export const seasonOver = W => !!W.comps.SFC.champ && !!W.comps.TC.champ;
 export function teamFixtures(W, id) { return W.fx.filter(f => f.h === id || f.a === id).sort((a, b) => a.wk - b.wk || a.id - b.id); }
 export function nextFixture(W, id) { return teamFixtures(W, id).find(f => !f.res); }
 export const matchSeed = (W, f) => hash(W.seed, W.year, 'fx', f.id, f.h, f.a);
-export { rulesOf } from './rules.js?v=20261224170757';
+export { rulesOf } from './rules.js?v=20261224172930';
 export const subsFor = f => f.comp === 'NFL' ? CONFIG.subs.league : CONFIG.subs.champ;
 
 // The stage a team went out of the All-Ireland series at, or null while they are still in it. Losing Round 1 or 2A leaves a second chance.

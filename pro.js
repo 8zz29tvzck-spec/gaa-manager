@@ -1,24 +1,24 @@
 // Be a player: one amateur career. Creating a player, the week, life outside football, the season's end and the career's end.
 // Rules only, no DOM (proui.js draws it, proapp.js runs it). The world is the manager game's own, with nobody in the manager's chair (W.user is null).
-import { CONFIG } from './config.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
-import { ATTRS, WEIGHTS, ratingFor } from './gen.js?v=20261224170757';
-import { buildWorld, advanceYear, teamRating } from './world.js?v=20261224170757';
-import { week, applyMatch, isSeasonOver } from './loop.js?v=20261224170757';
-import { weekTick } from './club.js?v=20261224170757';
-import { total, summary, runTo, createMatch } from './engine.js?v=20261224170757';
-import { champWins, ord, table } from './season.js?v=20261224170757';
-import * as UNI from './universe.js?v=20261224170757';
-import { MOVES } from './data/proskills.js?v=20261224170757';
-import { EVENTS, WORK, JOBS } from './data/prolife.js?v=20261224170757';
-import { COLLEGES } from './data/clubs.js?v=20261224170757';
-import { AFTER } from './data/promatch.js?v=20261224170757';
-import * as K from './procore.js?v=20261224170757';
-import * as T from './proteams.js?v=20261224170757';
-import * as X from './promatch.js?v=20261224170757';
-import * as RV from './prorival.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
+import { ATTRS, WEIGHTS, ratingFor } from './gen.js?v=20261224172930';
+import { buildWorld, advanceYear, teamRating } from './world.js?v=20261224172930';
+import { week, applyMatch, isSeasonOver } from './loop.js?v=20261224172930';
+import { weekTick } from './club.js?v=20261224172930';
+import { total, summary, runTo, createMatch } from './engine.js?v=20261224172930';
+import { champWins, ord, table } from './season.js?v=20261224172930';
+import * as UNI from './universe.js?v=20261224172930';
+import { MOVES } from './data/proskills.js?v=20261224172930';
+import { EVENTS, WORK, JOBS } from './data/prolife.js?v=20261224172930';
+import { COLLEGES } from './data/clubs.js?v=20261224172930';
+import { AFTER } from './data/promatch.js?v=20261224172930';
+import * as K from './procore.js?v=20261224172930';
+import * as T from './proteams.js?v=20261224172930';
+import * as X from './promatch.js?v=20261224172930';
+import * as RV from './prorival.js?v=20261224172930';
 const { C, ME, RIV, clamp, r1, me, bump, say, log, sum, times, dice, rating, sync, attrName } = K;
-export * from './procore.js?v=20261224170757'; export { COMPS, STAGES, compName, myTeam, clubName, clubsOf, clubRating, mySchool, inYear } from './proteams.js?v=20261224170757'; export * from './promatch.js?v=20261224170757'; export { AFTER, JOBS, RV };
+export * from './procore.js?v=20261224172930'; export { COMPS, STAGES, compName, myTeam, clubName, clubsOf, clubRating, mySchool, inYear } from './proteams.js?v=20261224172930'; export * from './promatch.js?v=20261224172930'; export { AFTER, JOBS, RV };
 
 // Driving hours to Dublin, one way, and which counties are near each place to study. Rounded estimates.
 const HOURS = { DUB: 0, KIL: 0.7, MEA: 0.8, WIC: 0.8, LOU: 1, WMH: 1.2, CAR: 1.2, OFF: 1.5, LAO: 1.2, LFD: 1.7, CAV: 1.7, MON: 1.7, ARM: 1.7, DOW: 1.7, ANT: 2, WEX: 1.8, TYR: 2.2, FER: 2.2, LEI: 2.2, ROS: 2, TIP: 2, LIM: 2.3, DER: 2.8, SLI: 2.6, GAL: 2.4, CLA: 2.7, WAT: 2.2, COR: 2.8, MAY: 3, DON: 3.2, KER: 3.8, LDN: 2 };
@@ -140,6 +140,10 @@ const BUILD = {
     const col = x => [`${x.c[0]}`, { do: ['college', x.i], h: `${x.far ? `${x.c[3]}, away from home all week` : `${x.c[3]}, close to home`}. ${x.c[2] >= 3 ? 'Strong in the Sigerson Cup' : x.c[2] >= 1 ? 'A decent Sigerson team' : 'A small college, where you would play every game'}` }, x.far ? 'Your whole life fits in the back of the car, with room for the football.' : 'You can still be home for your dinner.'];
     return { x: `The results are out. ${word}`, ch: [near, big].filter(Boolean).map(col).concat([['An apprenticeship', { do: ['trade'], h: `Strong arms and tired legs. ${weekly(WORK.trade.st)}` }, 'You are given a hard hat, and the worst job on the site.'], ['Stay and work at home', { do: ['farm'], h: `Close to the club, and close to the house. ${weekly(WORK.farm.st)}` }, '{dad} says nothing. He just hands you the keys.']]) };
   },
+  trial(w) { const g = standing(w).gap, at = d => r1(clamp(0.55 + g * 0.1 + d, 0.08, 0.8) * 100) / 100, call = { do: ['callup'] }; return { ch: [
+    ['Play the way you always play', { ...call, p: at(0.05), bad: { mgr: 3 } }, 'Nothing fancy, and nothing wrong. He finds you at the van afterwards.', 'You did nothing wrong. So did eleven others. "Keep at it," he says, and he means it.'],
+    ['Take on every man you meet', { ...call, p: at(-0.08), name: 5, bad: { name: 2, form: -0.6 } }, 'Three of them will not forget you. Neither will he.', 'You lose it four times in the first ten minutes. The fifth time, nobody passes to you.'],
+    ['Do the running that nobody else wants', { mgr: 9, body: -5 }, 'No call this time. But he asks somebody your name, and writes it down.']] }; },
   warned(w) { const k = w.pro.life.k; return k === 'school' || k === 'college' ? { t: k === 'school' ? 'A letter home' : 'A letter from the college', x: k === 'school' ? 'The principal has written home. There are two pages, and the word "football" is on both of them.' : 'You have missed most of the term. The letter says "at risk", and it is not talking about your hamstring.', ch: [['A month of nothing but books', { work: 24, miss: 1, mgr: -3 }, 'You find out where the library is.'], ['Get {pal} to explain it all in one night', { p: 0.5, work: 14, bad: { work: 4, fam: -5 } }, 'He is a very good teacher. Nobody is more surprised than he is.', '{pal} does not understand it either.'], ['Put the letter in the fire', { fam: -9, work: 6, form: 0.4 }, 'It burns well. There is a second one on Friday.']] }
     : { t: 'A word from {boss}', x: '"This cannot go on," says {boss}. You have used all of your holidays, and it is only May.', ch: [['Give work your full attention for a while', { work: 24, mgr: -5, body: -3 }, 'You are first in and last out. People ask if you are all right.'], ['Look for something that suits football better', { next: 'graduate', fam: -2 }, 'You hand in your notice, and feel two stone lighter.'], ['Promise to do better', { p: 0.5, work: 14, bad: { work: 4, do: ['job', 'bank'] } }, '{boss} believes you, and you mean it.', '{boss} has heard it before. You have a new job by the end of the month, and a longer CV.']] }; },
 };
@@ -150,7 +154,7 @@ const DOES = {
   learn(w, [l]) { w.pro.learn = { l, n: 10 }; return ''; },
   main(w, [l]) { me(w).line = l; const P = w.pro; P.lines = [l, ...P.lines.filter(x => x !== l)]; log(w, `Moved to the ${K.LINES[l].toLowerCase()}.`); sync(w); return ''; },
   advice(w) { const P = w.pro, p = me(w), [a] = Object.entries(WEIGHTS[p.line]).map(([k, v]) => [k, v * (99 - P.at[k])]).sort((x, y) => y[1] - x[1])[0]; P.at[a] = Math.min(P.cap[a], P.at[a] + 0.6); return `"Your ${attrName(a).toLowerCase()}. Get that right and we are talking."`; },
-  chance(w) { w.pro.f.chance = w.year; return ''; },
+  chance(w) { w.pro.f.chance = w.year; return ''; }, callup(w) { joinPanel(w); return ''; },
   leaving(w, [d]) { const r = dice(w, 'lc'); w.pro.lc = clamp(w.pro.st.work / 100 + d + r.normal(0, 0.1), 0, 1); return 'The results come in August.'; },
   exam(w, [d]) { const P = w.pro, p = clamp(0.3 + P.st.work * 0.009 + d, 0.05, 0.98); if (dice(w, 'exam').chance(p)) { bump(w, { work: 6 }); return 'You pass.'; } P.later.push({ id: 'repeats', n: 5 }); return 'You fail two of them. There are repeats in August.'; },
   college(w, [i]) { w.pro.life = { k: 'college', coll: i, year: 1 }; bump(w, { work: 50 - w.pro.st.work }); log(w, `Started in ${COLLEGES[i][0]}.`); return ''; },
@@ -173,10 +177,15 @@ export function answerAfter(w, i) { const x = w.pro.q.shift(), a = AFTER[x.id][1
 
 // ---------- the county panel ----------
 const depthOf = w => { const p = me(w), L = w.teams[w.pro.cty].players.map(id => w.players[id]).filter(q => q && q.id !== ME && w.pro.lines.includes(q.line)).map(q => ratingFor(q)).sort((a, b) => b - a), at = Math.min(L.length - 1, { GK: 1, FB: 5, HB: 5, MF: 3, HF: 6, FF: 6 }[p.line] - 1 + (w.pro.lines.length > 1 ? 3 : 0)); return L[at] ?? 40; };
-export const invited = w => { const p = me(w), P = w.pro; return p.age >= 18 && !P.away && !P.gone && !(p.inj > 12) && rating(w) + (P.st.mgr - 50) * 0.06 + (P.st.name - 15) * 0.05 + sum(w, 'sel') + (p.age <= 21 && K.potential(w) >= depthOf(w) + 6 ? 3 : 0) >= depthOf(w) - 0.5; };
+// How near you are to the county panel, or to losing your place on it. The call, the trial, the warning and the card on your week all read this.
+export function standing(w) {
+  const p = me(w), P = w.pro, r = rating(w), mgr = (P.st.mgr - 50) * 0.06, name = (P.st.name - 15) * 0.05, more = sum(w, 'sel') + (P.panel && P.f.captain ? 3 : 0), need = depthOf(w) + (P.panel ? -C.call.keep : C.call.up + (C.call.young[Math.max(18, p.age)] || 0));
+  return { rating: r, mgr, name, more, score: r + mgr + name + more, need, gap: r + mgr + name + more - need, old: p.age >= 18 };
+}
+export const invited = w => { const p = me(w), P = w.pro; return p.age >= 18 && !P.away && !P.gone && !(p.inj > 12) && standing(w).gap >= 0; };
 function joinPanel(w) { const P = w.pro; P.panel = true; me(w).cty = P.cty; P.kn = mgrName(w); say(w, `${P.kn} rings. You are on the ${w.teams[P.cty].name} senior panel.`, 'big'); if (!P.f.first) { P.f.first = w.year; log(w, `Called up to the ${w.teams[P.cty].name} senior panel.`); } bump(w, { fam: 5, name: 4 }); }
 function offPanel(w) { w.pro.panel = false; delete w.pro.f.captain; }
-function panelTalk(w, final) { const P = w.pro; if (P.gone || P.away) return; if (!P.panel) { if (invited(w)) joinPanel(w); return; } if (final && rating(w) + (P.st.mgr - 50) * 0.08 + (P.f.captain ? 3 : 0) < depthOf(w) - 3.5) { offPanel(w); say(w, `${P.kn} rings. You are not on the panel for next year.`, 'big'); log(w, 'Dropped from the county panel.'); bump(w, { name: -3 }); } }
+function panelTalk(w, final) { const P = w.pro; if (P.gone || P.away) return; if (!P.panel) { if (invited(w)) joinPanel(w); else if (me(w).age >= 18 && !me(w).inj && standing(w).gap >= -C.call.trial && P.f.trial !== w.year) { P.f.trial = w.year; ask(w, 'trial'); } return; } if (final && standing(w).gap < 0) { offPanel(w); say(w, `${P.kn} rings. You are not on the panel for next year.`, 'big'); log(w, 'Dropped from the county panel.'); bump(w, { name: -3 }); } }
 
 // ---------- the week moves on ----------
 export function endWeek(w) {
@@ -199,7 +208,7 @@ function dates(w) {
   if (k === 'school' && a === 17 && w.wk === 20) ask(w, 'leaving'); if (k === 'school' && a === 17 && w.wk === 31) ask(w, 'results');
   if (k === 'college') { if (w.wk === 17) ask(w, 'collexam'); if (w.wk === 32) { if (P.life.year >= 4) { ask(w, 'graduate'); log(w, `Finished in ${COLLEGES[P.life.coll][0]}.`); } else P.life.year++; } }
   if (k === 'trade' && w.wk === 32 && --P.life.n <= 0) { P.life = { k: 'work', job: 'trade' }; log(w, 'Finished the apprenticeship, and bought a van.'); say(w, 'You are a qualified tradesman, with your own van.'); }
-  if (w.wk === 11) panelTalk(w); if (w.wk === 46) panelTalk(w, true);
+  if (w.wk === 11) panelTalk(w); if (w.wk === C.call.warn && P.panel && !P.gone && standing(w).gap < 0) ask(w, 'onedge'); if (w.wk === 46) panelTalk(w, true);
   if (w.wk === 44) allStars(w); if (a >= 32 && w.wk === 41 && P.f.playon !== w.year) ask(w, 'hangup');
 }
 

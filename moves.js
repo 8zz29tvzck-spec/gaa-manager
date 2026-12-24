@@ -4,16 +4,16 @@
 // Real rules behind it: a player owes allegiance to his first club and county (Official Guide 6.1); he may declare for another county
 // only through a connection such as residence or a parent (6.3, 6.9); declarations close on the last day of March (6.9, as summarised
 // from the 2023 guide by Geaney Solicitors). The season off a panel, panel limit and evenings are game rules. State lives in W.mv.
-import * as CO from './coach.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
-import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261224170757';
-import { squadOf } from './world.js?v=20261224170757';
-import { repairSheet, autoPick } from './club.js?v=20261224170757';
-import * as UNI from './universe.js?v=20261224170757';
-import * as STAFF from './staff.js?v=20261224170757';
-import * as TR from './training.js?v=20261224170757';
-import * as LD from './leaders.js?v=20261224170757';
-import { mood, countyRank } from './voices.js?v=20261224170757';
+import * as CO from './coach.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
+import { ratingFor, makePlayer, resetIds, getNextId, youth } from './gen.js?v=20261224172930';
+import { squadOf } from './world.js?v=20261224172930';
+import { repairSheet, autoPick } from './club.js?v=20261224172930';
+import * as UNI from './universe.js?v=20261224172930';
+import * as STAFF from './staff.js?v=20261224172930';
+import * as TR from './training.js?v=20261224172930';
+import * as LD from './leaders.js?v=20261224172930';
+import { mood, countyRank } from './voices.js?v=20261224172930';
 
 const { clamp, surname, shuffled, chron } = UNI;
 export const EVENINGS = 2, CAP = 38, FLOOR = 28, CLOSE = 10, CALLUPS = 4; // week 10 is the last weekend of March; four under-20s a season, unless you are short of bodies

@@ -1,15 +1,15 @@
 // Be a player: runs the screens in proui.js on the rules in pro.js. Its own save, separate from the manager's game.
-import { CONFIG } from './config.js?v=20261224170757';
-import { COUNTIES } from './data/counties.js?v=20261224170757';
-import { CLUBS } from './data/clubs.js?v=20261224170757';
-import { rng } from './rng.js?v=20261224170757';
-import { theme as colours } from './theme.js?v=20261224170757';
-import * as SV from './save.js?v=20261224170757';
-import * as P from './pro.js?v=20261224170757';
-import * as PV from './povui.js?v=20261224170757';
-import * as SND from './sound.js?v=20261224170757';
-import { initBack, syncBack } from './nav.js?v=20261224170757';
-import * as U from './proui.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224172930';
+import { COUNTIES } from './data/counties.js?v=20261224172930';
+import { CLUBS } from './data/clubs.js?v=20261224172930';
+import { rng } from './rng.js?v=20261224172930';
+import { theme as colours } from './theme.js?v=20261224172930';
+import * as SV from './save.js?v=20261224172930';
+import * as P from './pro.js?v=20261224172930';
+import * as PV from './povui.js?v=20261224172930';
+import * as SND from './sound.js?v=20261224172930';
+import { initBack, syncBack } from './nav.js?v=20261224172930';
+import * as U from './proui.js?v=20261224172930';
 
 const $ = s => document.querySelector(s), later = ms => new Promise(r => setTimeout(r, ms));
 let W = null, D = null, O = null, tab = 'home', span = 'season', kept = null, busy = false, stop = false, bad = false, note = '', asked = false, code = '', old = null;

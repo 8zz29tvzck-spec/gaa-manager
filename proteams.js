@@ -1,10 +1,10 @@
 // Be a player: the teams you play for besides the county seniors, and the year they share. School, county minors, under-20s, club and college.
 // Every team here is built from the seed when it is needed, so nothing is saved but results. The same names come up through the grades with you.
-import { rng, hash } from './rng.js?v=20261224170757';
-import { CONFIG } from './config.js?v=20261224170757';
-import { makePlayer, ratingFor, getNextId, resetIds } from './gen.js?v=20261224170757';
-import { C, ME, RIV, clamp, me, rating } from './procore.js?v=20261224170757';
-import { CLUBS, COLLEGES } from './data/clubs.js?v=20261224170757';
+import { rng, hash } from './rng.js?v=20261224172930';
+import { CONFIG } from './config.js?v=20261224172930';
+import { makePlayer, ratingFor, getNextId, resetIds } from './gen.js?v=20261224172930';
+import { C, ME, RIV, clamp, me, rating } from './procore.js?v=20261224172930';
+import { CLUBS, COLLEGES } from './data/clubs.js?v=20261224172930';
 
 // Stages by week (week 1 is the last weekend of January). 2027 dates: Munster GAA for the provincial under-20 (final 29 April) and minor (10 May)
 // championships; the GAA master fixtures booklet for the All-Ireland under-20 (8-9 and 15-16 May) and club dates (January finals); Cork's 2027 draw for a

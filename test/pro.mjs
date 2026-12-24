@@ -50,4 +50,13 @@ for (const [seed, line, cty] of [['one', 'GK', 'LEI'], ['two', 'FF', 'KER'], ['t
   });
   const e = P.finish(w, 'Enough.'); assert(e.tier && Object.keys(e.up).length >= 3); clean(U.ending(w), 'ending'); const kid = P.rollParents('next', 'dad', 'Test', [e]); assert.equal(kid[0].name, 'Test Player'); clean(U.parent({ step: 5, line: 'HF', dads: kid, dad: kid[0] }, 'dad'), 'your own father');
 }
+// ---------- the county panel is earned, and can be lost ----------
+{
+  const w = live(make('call', 'HF', 'MAY'), 53, 'call'); while (w.players[ME].age < 19 || w.pro.stage === 'post') { if (w.pro.stage === 'post') P.newSeason(w); else live(w, 1, 'w' + w.wk); } const X = w.pro; X.panel = false; delete X.gone; delete X.away; w.players[ME].inj = 0; X.q = [];
+  const set = d => { const s = P.standing(w); for (const a in X.at) X.at[a] = Math.max(1, Math.min(99, X.at[a] + d - s.gap)); return P.standing(w).gap; };
+  for (let i = 0; i < 4; i++) set(1); assert(P.standing(w).gap > 0 && P.invited(w), 'good enough is good enough'); for (let i = 0; i < 4; i++) set(-1.5); assert(P.standing(w).gap < 0 && !P.invited(w)); clean(U.home(w), 'how far off you are'); assert(/The county panel/.test(U.home(w)));
+  let yes = 0, n = 0; const pct = P.preview(w, P.eventOf('trial', w).ch[0][1]).pct; for (let i = 0; i < 400; i++) { const c = copy(w); c.pro.n = i * 7; P.ask(c, 'trial', true); const was = c.pro.st.mgr; P.choose(c, 0); n++; if (c.pro.panel) yes++; else assert(c.pro.st.mgr > was, 'he remembers you'); } assert(Math.abs(yes / n * 100 - pct) < 8, `trial shows ${pct}%, gives ${yes / n * 100}`);
+  const y = copy(w); y.players[ME].age = 17; assert(!P.invited(y)); const t = P.standing(w).need; w.players[ME].age = 24; assert(P.standing(w).need < t, 'the bar is higher when you are young');
+  X.panel = true; assert(P.standing(w).need < t - 2, 'keeping a place is easier than winning one'); for (let i = 0; i < 4; i++) set(-3); assert(/Your county place/.test(U.home(w)) && /short/.test(U.home(w)));
+}
 console.log('pro ok');

@@ -1,10 +1,10 @@
 // Be a player: who you are. Parents, childhood, skills and their ceilings, archetypes, abilities, feelings, and how a choice is shown and applied.
 // Rules only, no DOM. Your state is W.pro, and you are also an ordinary player in W.players, so matches treat you like anyone else.
-import { CONFIG } from './config.js?v=20261224170757';
-import { rng } from './rng.js?v=20261224170757';
-import { ATTRS, ATTR_LABEL, WEIGHTS, ratingFor, personName } from './gen.js?v=20261224170757';
-import { ARCH, ABIL, COMBOS } from './data/proskills.js?v=20261224170757';
-import { PARENTS, HOMES, YOUTH } from './data/prolife.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224172930';
+import { rng } from './rng.js?v=20261224172930';
+import { ATTRS, ATTR_LABEL, WEIGHTS, ratingFor, personName } from './gen.js?v=20261224172930';
+import { ARCH, ABIL, COMBOS } from './data/proskills.js?v=20261224172930';
+import { PARENTS, HOMES, YOUTH } from './data/prolife.js?v=20261224172930';
 
 export const C = CONFIG.pro, ME = 900001, RIV = 900002; // fixed ids, far above any the world hands out
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), r1 = v => Math.round(v * 10) / 10;
@@ -104,7 +104,7 @@ export function chipsOf(e, w = null) {
   for (const [a, d] of Object.entries(e.att || {})) put(attrName(a), d); for (const [a, d] of Object.entries(e.cap || {})) put(`${attrName(a)} ceiling`, d);
   if (e.miss) out.push([`Miss ${e.miss} week${e.miss > 1 ? 's' : ''} of football`, -1]); if (e.inj) out.push([`Out for ${e.inj[1]} weeks`, -1]);
   if (e.flag === 'captain') out.push(['You are county captain', 1]); if (e.flag === 'clubcap') out.push(['You are club captain', 1]);
-  const d = e.do; if (d) { const t = { leaving: d[1] > 0 ? ['Better results', 1] : d[1] < 0 ? ['Worse results', -1] : null, exam: d[1] > 0 ? ['Better chance of passing', 1] : d[1] < 0 ? ['Worse chance of passing', -1] : null, summer: ['Away until August', 0], abroad: ['Away for a year', 0], aussie: ['Away for two years', 0], quit: ['Club football only', 0], retire: ['Career over', 0], chance: ['You start the next game', 1], leave: ['You leave college', 0] }[d[0]]; if (t) out.push(t); }
+  const d = e.do; if (d) { const t = { callup: ['You make the county panel', 1], leaving: d[1] > 0 ? ['Better results', 1] : d[1] < 0 ? ['Worse results', -1] : null, exam: d[1] > 0 ? ['Better chance of passing', 1] : d[1] < 0 ? ['Worse chance of passing', -1] : null, summer: ['Away until August', 0], abroad: ['Away for a year', 0], aussie: ['Away for two years', 0], quit: ['Club football only', 0], retire: ['Career over', 0], chance: ['You start the next game', 1], leave: ['You leave college', 0] }[d[0]]; if (t) out.push(t); }
   if (e.next || e.later) out.push([e.next ? 'Leads to another choice' : 'Comes back later', 0]); return out;
 }
 export const lost = e => ({ ...(e.later && { later: e.later }), ...(e.inj && { inj: e.inj }), ...e.bad }); // what still happens when a gamble fails

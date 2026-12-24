@@ -1,8 +1,8 @@
 // Be a player: a match decision seen from the pitch. This file puts the players in place for a moment, says where each choice sits
 // on the pitch, and acts out what happened. No DOM here, and nothing here can change a result: promatch.js decides, this only shows it.
 // pitch3d.js draws it and povui.js runs the screen. Metres: x runs from your own goal line (0) to theirs (LEN), y from your left sideline.
-import { LEN, WIDE, MID, MEN, REF, F, ST, FLAGS } from './highlights.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
+import { LEN, WIDE, MID, MEN, REF, F, ST, FLAGS } from './highlights.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
 
 const PI = Math.PI, OPP = 15, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, sat = v => clamp(v, 0, 1), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // A spot is [metres from the middle of a goal, side from -1 to 1]. The metres are the real distance, so the arc on the grass agrees with

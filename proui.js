@@ -1,13 +1,13 @@
 // Be a player: every screen, as plain markup. Taps carry data-p="action:value" and are handled in proapp.js. Nothing here changes the game.
-import { COMP, STAGE } from './config.js?v=20261224170757';
-import { COUNTIES } from './data/counties.js?v=20261224170757';
-import { CLUBS } from './data/clubs.js?v=20261224170757';
-import { ATTRS, WEIGHTS } from './gen.js?v=20261224170757';
-import { table, weekLabel, weekDate, status } from './season.js?v=20261224170757';
-import { total, minute } from './engine.js?v=20261224170757';
-import { ground } from './pov.js?v=20261224170757';
-import * as P from './pro.js?v=20261224170757';
-import { hexRgb, contrast } from './theme.js?v=20261224170757';
+import { COMP, STAGE } from './config.js?v=20261224172930';
+import { COUNTIES } from './data/counties.js?v=20261224172930';
+import { CLUBS } from './data/clubs.js?v=20261224172930';
+import { ATTRS, WEIGHTS } from './gen.js?v=20261224172930';
+import { table, weekLabel, weekDate, status } from './season.js?v=20261224172930';
+import { total, minute } from './engine.js?v=20261224172930';
+import { ground } from './pov.js?v=20261224172930';
+import * as P from './pro.js?v=20261224172930';
+import { hexRgb, contrast } from './theme.js?v=20261224172930';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const btn = (p, l, cls = '', off = false) => `<button class="btn ${cls}" data-p="${p}"${off ? ' disabled' : ''}>${l}</button>`;
@@ -77,13 +77,19 @@ export function home(w) {
   const later = P.ahead(w, 4).filter(a => a.wk > w.wk).slice(0, 3);
   return `<section class="hero slim"><div class="row"><div class="grow"><h1>${esc(p.n)}</h1><p class="meta">${P.LINE1[p.line].replace(/^./, c => c.toUpperCase())}, ${p.age} · ${esc(P.clubName(w))} · ${P.stageOf(w)}${X.f.captain && X.panel ? ' · Captain' : ''}</p></div><div class="big"><b>${Math.round(P.rating(w))}</b><span>rating</span></div></div></section>
   <section class="card next">${g ? `<div class="row">${badge(o)}<span class="grow"><b>${g.f ? (g.f.neutral ? 'v' : g.f.h === X.cty ? 'Home to' : 'Away to') : g.x.neutral ? 'v' : g.x.home ? 'Home to' : 'Away to'} ${esc(o.name)}</b><br><span class="sub">${esc(gameName(w, g))}${stageName(g) ? ` · ${stageName(g)}` : ''}</span></span><b class="${ROLE[sel.role][1]}">${ROLE[sel.role][0]}</b></div><p class="sub">${why}</p>` : `<b>${X.gone ? esc(L.n) : 'No game this week'}</b><p class="sub">${X.gone ? esc(L.x) : p.inj ? `${esc(X.hurt || 'Injury')}. Back in ${p.inj} week${p.inj === 1 ? '' : 's'}.` : 'Training, and whatever else comes up.'}</p>`}${later.length ? `<p class="sub">Then: ${later.map(a => `${esc(P.oppOf(w, a).name)} (${a.f ? 'county' : { club: 'club', clubminor: 'club minor', sig: 'Sigerson', school: 'school', minor: 'minor', aiminor: 'minor', u20: 'under-20', aiu20: 'under-20', pclub: 'club', aiclub: 'club' }[a.x.c]}, ${dates(w, a.wk)})`).join(', ')}</p>` : ''}</section>
-  <section class="card">${feel(w)}<p class="sub">${esc(L.n)}. ${esc(L.x)}</p><p class="sub">Fitness ${Math.round(p.cond)}%. Form ${p.form > 1.5 ? 'good' : p.form < -1.5 ? 'poor' : 'steady'}. County manager: ${esc(X.kn)}.</p></section>
+  ${placeCard(w)}<section class="card">${feel(w)}<p class="sub">${esc(L.n)}. ${esc(L.x)}</p><p class="sub">Fitness ${Math.round(p.cond)}%. Form ${p.form > 1.5 ? 'good' : p.form < -1.5 ? 'poor' : 'steady'}. County manager: ${esc(X.kn)}.</p></section>
   <section class="card"><h2>Your week</h2><p class="lab">Train</p>${pick('focus', P.focusList(w).map(([k, [l]]) => [k, l]), X.plan.focus, 'Training')}<p class="sub">${P.FOCUS[X.plan.focus][1].map(a => `${P.attrName(a)} ${Math.floor(X.at[a])} of a possible ${Math.floor(X.cap[a])}`).join(', ')}</p><p class="lab">Free evenings</p>${pick('spare', Object.entries(P.SPARE).map(([k, [l]]) => [k, l]), X.plan.spare, 'Free evenings')}${chips([...spareFx(w, X.plan.spare), ['each week', 0]])}
   <div class="row two">${btn('moves', 'Make a move', 'alt')}${btn('abilities', `Abilities${pt > 0 ? ` (${pt} to spend)` : ''}`, pt > 1 ? '' : 'alt')}</div></section>
   ${S ? `<section class="card"><h2>This year's goal</h2><div class="row"><span class="grow">${esc(S.t)}</span><b class="${S.done ? 'good' : ''}">${S.done ? 'Done' : `${S.got} of ${S.n}`}</b></div></section>` : ''}
   ${rivalCard(w)}
   <section class="card"><h2>Lately</h2><ul class="list news">${X.news.slice(0, 7).map(n => `<li><span class="sub when">${dates(w, n.wk)}</span><span class="grow">${esc(n.t)}</span></li>`).join('')}</ul></section>
   ${cta(btn('simmenu', 'Jump ahead', 'alt'), g && sel.role !== 'out' ? btn('play', `Play ${esc(o.name)}`, 'grow') : btn('week', 'Next week', 'grow'))}`;
+}
+// Where you stand with the county: the same sum the manager uses.
+function placeCard(w) {
+  const X = w.pro, p = P.me(w), s = P.standing(w), sg = v => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}`; if (p.age < 17 || X.gone || X.away || (X.panel && s.gap > 5)) return '';
+  const by = Math.abs(s.gap).toFixed(1), head = X.panel ? (s.gap < 0 ? [`${by} short`, 'bad'] : [`Safe by ${by}`, 'good']) : s.gap >= 0 ? ['Good enough', 'good'] : [`${by} short`, s.gap > -3 ? '' : 'bad'];
+  return `<section class="card"><div class="row"><h2 class="grow">${X.panel ? 'Your county place' : 'The county panel'}</h2><b class="${head[1]}">${head[0]}</b></div><div class="bar" style="margin:4px 0 6px"><i style="width:${Math.max(4, Math.min(100, 100 + s.gap * 5)).toFixed(0)}%"></i></div><p class="sub">You count as ${s.score.toFixed(1)}: rating ${s.rating.toFixed(1)}, manager's trust ${sg(s.mgr)}, name ${sg(s.name)}${s.more ? `, other ${sg(s.more)}` : ''}. You need ${s.need.toFixed(1)}${s.old ? '' : ', and to be 18'}. He picks ${X.panel ? 'again in November' : 'in March and November'}.</p></section>`;
 }
 function rivalCard(w) {
   const c = P.RV.compare(w); if (!c) return ''; const V = c.V;

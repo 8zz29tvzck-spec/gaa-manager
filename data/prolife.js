@@ -209,6 +209,11 @@ export const EVENTS = [
   { id: 'captaincounty', w: 5, once: 1, when: c => c.panel && c.sg >= 25 && c.st.mgr > 68 && c.starts, t: 'The armband', x: '{k} asks you to stay back. "I want you to captain the county. Take a night to think about it."', ch: [
     ['Say yes before the end of the sentence', { flag: 'captain', name: 8, fam: 5, mgr: 4, body: -4, log: 'Named captain of the county.' }, '{k} laughs. "Take the night anyway."'],
     ['Ask that {mate} gets it', { mgr: 3, club: 2 }, '{mate} never finds out that you were asked first.']] },
+  { id: 'trial', w: 0, t: 'The trial game', x: 'Forty lads on a wet pitch in the dark, in two colours of bib. {k} is on the bank with a clipboard. There are places for three or four of you.', build: 'trial', ch: [] },
+  { id: 'onedge', w: 0, t: 'The last name on the list', x: '{k} asks you to sit in the car for a minute. "I pick the panel again in November," he says. "Right now you would not be on it."', ch: [
+    ['Ask what he needs to see', { mgr: 10, form: -0.3 }, 'He tells you. It takes twenty minutes. The windows fog up.'],
+    ['Train twice a day until November', { att: { stamina: 1.5, strength: 1, pass: 1 }, body: -10, fam: -4 }, 'You see more of the gym than of your own kitchen.'],
+    ['Win him over with the club', { club: 8, mgr: 4, form: 0.6, work: -3 }, 'You play every Sunday like he is on the bank. Some Sundays he is.']] },
   { id: 'newmanager', w: 0, t: 'A new manager', x: '{k} is the new county manager. There is a clean sheet, he says. You have heard about clean sheets.', ch: [
     ['Ring him first', { mgr: 6 }, 'He is surprised. He says that nobody else has rung.'],
     ['Turn up fit', { mgr: 4, body: -4, att: { stamina: 0.8 } }, 'You are top of the first run. He writes something down.'],

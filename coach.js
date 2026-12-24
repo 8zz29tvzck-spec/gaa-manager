@@ -1,7 +1,7 @@
 // You as a manager: experience from every game, and a skill to choose at each level. It goes with you from county to county.
 // State: W.uni.co = { xp, lv, own, last }. No game imports beyond config and rng, so any module can ask has(). Every size is a game estimate.
-import { CONFIG } from './config.js?v=20261224170757';
-import { rng, hash } from './rng.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224172930';
+import { rng, hash } from './rng.js?v=20261224172930';
 
 const C = CONFIG.coach;
 export const GROUPS = { field: 'On the field', people: 'People', county: 'The county' };

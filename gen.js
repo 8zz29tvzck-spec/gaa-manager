@@ -1,8 +1,8 @@
 // Player generation. Stage a uses generated (fictional) players for every county.
 // Real panels will replace them county by county once each squad is verified online.
-import { BORN } from './data/ages.js?v=20261224170757';
-import { starLift } from './data/stars.js?v=20261224170757';
-import { CONFIG } from './config.js?v=20261224170757';
+import { BORN } from './data/ages.js?v=20261224172930';
+import { starLift } from './data/stars.js?v=20261224172930';
+import { CONFIG } from './config.js?v=20261224172930';
 
 export const ATTRS = ['kick', 'free', 'range', 'pass', 'catch', 'tackle', 'mark', 'pace', 'stamina', 'strength', 'vision', 'keep'];
 export const HURLING_LABEL = {
