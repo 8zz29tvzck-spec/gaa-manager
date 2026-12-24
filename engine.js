@@ -1,11 +1,11 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261224115036';
-import { rng, hash } from './rng.js?v=20261224115036';
-import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224115036';
-import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224115036';
-import { ratingFor, legs } from './gen.js?v=20261224115036';
+import { CONFIG } from './config.js?v=20261224124012';
+import { rng, hash } from './rng.js?v=20261224124012';
+import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224124012';
+import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224124012';
+import { ratingFor, legs } from './gen.js?v=20261224124012';
 
 const M = CONFIG.match;
 export const SETP = CONFIG.setp; // the same object the engine reads, for tests that need rare things to happen often
@@ -21,7 +21,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
 // side: { id, name, short, xi: [player], lines: [line per slot], bench: [player], tactics, home }
-export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [], env = {}, rules = null }) {
+export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [], env = {}, rules = null, half = M.half }) {
   // env: multipliers for this match from the weather and the season's theme (two, goal, conv, black, free).
   const mk = (s, isHome) => ({
     id: s.id, name: s.name, short: s.short, home: isHome && !neutral, auto: s.auto !== false,
@@ -31,11 +31,11 @@ export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral
     cond: s.cond ?? 1, talk: 1, coach: s.coach || 0, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
   });
   const m = {
-    seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
-    t: 0, tick: 0, period: 1, periodEnd: M.half * 60 + 60 * 2, ball: 0, done: false,
+    seed, ko, subsMax, neutral, half, inputs: inputs.slice(), r: rng(`match|${seed}`),
+    t: 0, tick: 0, period: 1, periodEnd: half * 60 + 60 * 2, ball: 0, done: false,
     no: {}, film: false, s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null, env, R: rules || rulesOf('SFC'), cau: {}, asks: 0, stops: 0, ask: null, coach: null,
   };
-  m.periodEnd = M.half * 60 + 60 * m.r.int(1, 4);
+  m.periodEnd = half * 60 + 60 * m.r.int(1, 4);
   m.ball = m.r.chance(0.5) ? 0 : 1; // throw-in
   for (const sd of m.s) { sd.on.forEach((o, i) => { m.no[o.p.id] = i + 1; }); sd.bench.forEach((p, i) => { m.no[p.id] = 16 + i; }); }
   for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id] = { g: 0, p: 0, two: 0, w: 0, min: 0, from: 0 };
@@ -332,7 +332,7 @@ function adjust(m, i) {
 
 function endPeriod(m) {
   const [h, a] = m.s.map(s => total(s.sc));
-  const fullLen = M.half * 60;
+  const fullLen = m.half * 60;
   if (m.period === 1) { log(m, -1, 'ht'); m.period = 2; m.t = fullLen; m.periodEnd = fullLen * 2 + 60 * m.r.int(2, 6); m.ball = m.r.chance(0.5) ? 0 : 1; adjust(m, 0); adjust(m, 1); return; }
   if (m.period === 2 && m.ko && h === a) { log(m, -1, 'et'); m.et = true; m.period = 3; m.t = fullLen * 2; m.periodEnd = m.t + M.extra * 60 + 60; return; }
   if (m.period === 3) { m.period = 4; m.t = m.periodEnd; m.periodEnd = m.t + M.extra * 60 + 60; log(m, -1, 'eth'); return; }
@@ -347,6 +347,20 @@ function endPeriod(m) {
   }
   for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id].min += Math.max(0, m.t - o.from) / 60;
   m.done = true; log(m, -1, 'ft');
+}
+
+// For a player's own career (promatch.js): puts the result of a decision into the match. The clock moves on, a score is followed by the kick-out,
+// and everything goes through the same log as the rest of the game. type: goal, two, point, free, wide, saved, turn (side i has the ball), black, yellow, hurt.
+export function act(m, i, type, pid = null, extra = {}) {
+  if (m.done || m.ask) return; const A = m.s[i], o = A.on.find(x => x.p.id === pid) || pickShooter(m, A, type === 'goal' ? 'goal' : type === 'two' ? 'two' : 'point'); m.tick++; m.t += m.r.int(20, 45);
+  const over = (next, kickout) => { const mg = total(A.sc) - total(m.s[1 - i].sc), mn = m.t / 60; after(m, { a: i, d: 1 - i, TA: tacNow(A.tac, mn, mg), TD: tacNow(m.s[1 - i].tac, mn, -mg), next, kickout, hurl: false }); };
+  if (type === 'black' || type === 'yellow') { caution(m, i, o, type); return over(m.ball, false); }
+  if (type === 'turn') { m.ball = i; return over(i, false); }
+  if (type === 'hurt') { const b = m.s[i].bench.filter(p => p.line !== 'GK' || o.line === 'GK')[0]; if (b) { const in_ = { tick: m.tick, side: i, kind: 'sub', out: o.p.id, in: b.id, ai: true }; m.inputs.push(in_); doSub(m, i, in_.out, in_.in); } return; }
+  A.sc.sh++; if (type === 'free' || extra.put) A.sc.fr++;
+  const pts = { goal: 3, two: 2, point: 1, free: 1 }[type]; if (pts === 2) { A.rv.two[0]++; A.rv.two[1]++; }
+  if (pts) score(m, i, o, pts, extra.put && pts === 2 ? 'free2' : extra.put && pts === 1 ? 'free' : type, extra); else miss(m, i, o, type === 'saved' ? 'save' : extra.put ? 'freewide' : 'wide', extra);
+  over(1 - i, type !== 'saved');
 }
 
 export function runTo(m, tSec = Infinity) { while (!m.done && m.t < tSec) { if (m.ask) answer(m, m.ask.def); step(m); } return m; }

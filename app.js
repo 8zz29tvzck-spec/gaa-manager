@@ -1,29 +1,30 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224115036';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224115036';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224115036';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224115036';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224115036';
-import { step, scoreStr, total, minute, runTo, answer, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224115036';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224115036';
-import * as L from './loop.js?v=20261224115036';
-import * as UNI from './universe.js?v=20261224115036';
-import * as VO from './voices.js?v=20261224115036';
-import * as ST from './stories.js?v=20261224115036';
-import * as PB from './playbook.js?v=20261224115036';
-import * as HL from './replay.js?v=20261224115036';
-import * as SC from './scandals.js?v=20261224115036';
-import * as RU from './rules.js?v=20261224115036';
-import * as LD from './leaders.js?v=20261224115036';
-import * as DG from './delegate.js?v=20261224115036';
-import * as STAFF from './staff.js?v=20261224115036';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224115036';
-import * as DESK from './desk.js?v=20261224115036';
-import * as MV from './moves.js?v=20261224115036';
-import * as TR from './training.js?v=20261224115036';
-import * as BD from './board.js?v=20261224115036';
-import * as MG from './mini.js?v=20261224115036';
-import * as SV from './save.js?v=20261224115036';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224124012';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224124012';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224124012';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224124012';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224124012';
+import { step, scoreStr, total, minute, runTo, answer, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224124012';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224124012';
+import * as L from './loop.js?v=20261224124012';
+import * as UNI from './universe.js?v=20261224124012';
+import * as VO from './voices.js?v=20261224124012';
+import * as ST from './stories.js?v=20261224124012';
+import * as PB from './playbook.js?v=20261224124012';
+import * as HL from './replay.js?v=20261224124012';
+import * as SC from './scandals.js?v=20261224124012';
+import * as RU from './rules.js?v=20261224124012';
+import * as LD from './leaders.js?v=20261224124012';
+import * as DG from './delegate.js?v=20261224124012';
+import * as STAFF from './staff.js?v=20261224124012';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224124012';
+import * as DESK from './desk.js?v=20261224124012';
+import * as MV from './moves.js?v=20261224124012';
+import * as TR from './training.js?v=20261224124012';
+import * as BD from './board.js?v=20261224124012';
+import * as MG from './mini.js?v=20261224124012';
+import { hexRgb, lum, contrast, mix, toHex, readable, theme } from './theme.js?v=20261224124012';
+import * as SV from './save.js?v=20261224124012';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,20 +38,6 @@ let O = null;           // overlay sheet: { kind, ... }
 let LM = null;          // live match: { m, f, speed, timer, paused, tab }
 
 // ---------- colours ----------
-const hexRgb = h => { h = String(h).replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
-const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const toHex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-const readable = (col, bg) => { const to = lum(bg) > 0.4 ? [0, 0, 0] : [255, 255, 255]; let c = col; for (let t = 0.05; t <= 1 && contrast(c, bg) < 4.5; t += 0.05) c = mix(col, to, t); return toHex(c); };
-function theme(t) {
-  const st = document.documentElement.style;
-  let a = hexRgb(t.colours[0]), b = hexRgb(t.colours[1]);
-  if (lum(a) > 0.7 || lum(a) < 0.01) [a, b] = [b, a];
-  st.setProperty('--club', toHex(a)); st.setProperty('--club2', toHex(b));
-  st.setProperty('--club-on', contrast(a, [255, 255, 255]) >= contrast(a, [21, 24, 20]) ? '#ffffff' : '#151814');
-  st.setProperty('--accent-l', readable(a, [241, 239, 234])); st.setProperty('--accent-d', readable(a, [17, 20, 18]));
-}
 function badge(id, sm = '') {
   const t = W ? W.teams[id] : sportData(S.sport).teams.find(c => c.id === id);
   if (!t) return '';
@@ -83,6 +70,7 @@ function renderStart() {
   $('#main').innerHTML = `<div class="wide start" style="padding:0">
     <section class="card"><h1>Pick your county</h1><p class="sub">Take a county football team through the ${CONFIG.startYear} league, your province and the race for Sam Maguire. Every career is a different world.</p>${modeSeg()}
     <details><summary>Seed or saved game</summary><p class="sub">The same seed gives the same world.</p><input type="text" id="seed" value="${esc(S.seed || (S.seed = Math.random().toString(36).slice(2, 8)))}" aria-label="Seed"><textarea id="imp" aria-label="Save code" placeholder="Paste a save code" style="margin-top:8px"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load save code</button></details></section>
+    <section class="card"><div class="row"><span class="grow"><b>Be a player</b><br><span class="sub">One career instead of a whole county: school, club, college, and a county jersey if you are good enough. It has its own save.</span></span><button class="btn alt sm" data-act="pro">Open</button></div></section>
     ${groups}
     <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
     <p class="sub">Panels come from each county's 2026 championship team lists. Every rating is a game estimate. Managers, chairs, reporters and supporters are invented.</p></div>`;
@@ -453,6 +441,7 @@ function koCard(rounds, title, champ) {
 // ---------- more ----------
 function more() {
   return `${W.uni ? `<section class="card"><h2>Your story</h2><p class="sub">Everything that has happened to you so far, written as it happened.</p><button class="btn sm" data-act="story">Read it</button></section>` : ''}
+  <section class="card"><div class="row"><span class="grow"><b>Be a player</b><br><span class="sub">One career instead of a whole county: school, club, college, and a county jersey if you are good enough. It has its own save.</span></span><button class="btn alt sm" data-act="pro">Open</button></div></section>
   <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
   <section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
     <details style="margin-top:8px"><summary>Load a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
@@ -823,6 +812,7 @@ document.addEventListener('click', async e => {
     case 'staff': return open('staff', { title: 'Backroom team' });
     case 'handall': { const r = items().filter(x => x.d && !x.vital).map(x => DG.decide(W, x.d.id)).filter(Boolean); r.forEach(x => L.note(W, x.text, 'staff')); save(); toast(`Your team handled ${r.length}`); return render(); }
     case 'letthem': { const x = DESK.waiting(W).find(p => p.id === O.sid), r = x && DG.decide(W, O.sid); if (r) { O.head = x.t; O.done = `${r.by.n} decides. ${r.text.slice(x.t.length + 2).replace(/^./, c => c.toUpperCase())}`; L.note(W, r.text, 'staff'); save(); } return renderSheet(); }
+    case 'pro': save(); try { localStorage.setItem('gaam.mode', 'pro'); } catch {} return location.reload();
     case 'story': return open('career', { title: 'Your story' });
     case 'save': save(); return toast('Saved');
     case 'export': { const code = await SV.exportCode(W); $('#exp').innerHTML = `<textarea readonly aria-label="Save code">${esc(code)}</textarea><p class="sub">Copy this code and keep it somewhere safe.</p>`; try { await navigator.clipboard.writeText(code); toast('Copied'); } catch {} return; }

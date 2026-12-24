@@ -1,21 +1,21 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261224115036';
-import { rng, hash } from './rng.js?v=20261224115036';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261224115036';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224115036';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261224115036';
-import * as UNI from './universe.js?v=20261224115036';
-import { afterGame, mood } from './voices.js?v=20261224115036';
-import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224115036';
-import * as STAFF from './staff.js?v=20261224115036';
-import * as DG from './delegate.js?v=20261224115036';
-import * as LD from './leaders.js?v=20261224115036';
-import * as TR from './training.js?v=20261224115036';
-import { boardWeek } from './board.js?v=20261224115036';
-import { deskWeek } from './desk.js?v=20261224115036';
-import { movesWeek } from './moves.js?v=20261224115036';
-import { storyWeek } from './stories.js?v=20261224115036';
-import { teamRating, squadOf } from './world.js?v=20261224115036';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261224124012';
+import { rng, hash } from './rng.js?v=20261224124012';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261224124012';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224124012';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261224124012';
+import * as UNI from './universe.js?v=20261224124012';
+import { afterGame, mood } from './voices.js?v=20261224124012';
+import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224124012';
+import * as STAFF from './staff.js?v=20261224124012';
+import * as DG from './delegate.js?v=20261224124012';
+import * as LD from './leaders.js?v=20261224124012';
+import * as TR from './training.js?v=20261224124012';
+import { boardWeek } from './board.js?v=20261224124012';
+import { deskWeek } from './desk.js?v=20261224124012';
+import { movesWeek } from './moves.js?v=20261224124012';
+import { storyWeek } from './stories.js?v=20261224124012';
+import { teamRating, squadOf } from './world.js?v=20261224124012';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];

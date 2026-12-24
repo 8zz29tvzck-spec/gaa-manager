@@ -1,8 +1,8 @@
 // Saving W: local storage, plus an export code that can be pasted into another browser.
-import { CONFIG, applySport } from './config.js?v=20261224115036';
-import { PANELS } from './data/panels.js?v=20261224115036';
-import { ensureUniverse } from './universe.js?v=20261224115036';
-import { resetIds } from './gen.js?v=20261224115036';
+import { CONFIG, applySport } from './config.js?v=20261224124012';
+import { PANELS } from './data/panels.js?v=20261224124012';
+import { ensureUniverse } from './universe.js?v=20261224124012';
+import { resetIds } from './gen.js?v=20261224124012';
 
 const KEY = 'gaam.save';
 
@@ -12,7 +12,7 @@ export function unpack(s) {
   if (!W || !W.teams || !W.players) throw new Error('Not a GAA Manager save');
   migrate(W);
   // The id counter must sit above every player in the save, or the next youngsters would overwrite real players.
-  W.pid = Math.max(W.pid || 1, ...Object.keys(W.players).map(k => +k + 1));
+  W.pid = Math.max(W.pid || 1, ...Object.keys(W.players).map(k => +k + 1).filter(n => n < 900000)); // the ids above belong to a player career (procore.js)
   resetIds(W.pid);
   return W;
 }
@@ -33,8 +33,9 @@ function migrate(W) {
   W.e = CONFIG.version;
 }
 
-export function saveLocal(W) { try { localStorage.setItem(KEY, pack(W)); return true; } catch { return false; } }
-export function loadLocal() { try { const s = localStorage.getItem(KEY); return s ? unpack(s) : null; } catch { return null; } }
+export const PRO_KEY = 'gaam.pro'; // the player career has its own save
+export function saveLocal(W, key = KEY) { try { localStorage.setItem(key, pack(W)); return true; } catch { return false; } }
+export function loadLocal(key = KEY) { try { const s = localStorage.getItem(key); return s ? unpack(s) : null; } catch { return null; } }
 export function clearLocal() { try { localStorage.removeItem(KEY); } catch {} }
 
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s); };

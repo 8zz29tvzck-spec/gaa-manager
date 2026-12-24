@@ -72,6 +72,22 @@ export const CONFIG = {
   // place above or below expectations is worth. worry: below this you have to answer them. broke: extra cost for each promise broken in a row.
   board: { start: 55, sack: 30, review: { place: 3, max: 12, worry: 52, patience: 6 }, broke: 5 },
 
+  // A player's own career (pro*.js). Attributes run 1 to 99. All game estimates.
+  pro: {
+    ceil: { key: 77, near: 68, far: 56 }, gene: 0.62, luck: 2.2, home: 0.13, // natural ceilings before parents: skills your line lives on, uses, and hardly needs; home: how much a strong football county lifts them
+    gap: { key: 25, near: 21, far: 15 }, homeAt: 0.3, // how far below them a 16-year-old starts, and how much of that a strong county makes up
+    grow: [[16, 0.17], [20, 0.18], [23, 0.15], [26, 0.09], [30, 0.03]], focus: 1.9, rest: 0.72, // share of the gap closed in a year, for what you work on and for the rest
+    fade: { from: 30, pace: 1.5, stamina: 1.2, rest: 0.55 }, // points a year lost from the ceiling, growing each year
+    base: { a: 0.6, d: 0.6, k: 0.55, x: 0.62 }, slope: 0.0115, shot: { point: 0, two: 14, goal: 17, put: -9 }, kind: { gassist: 16, break: 6, pen: 5, passist: 4 }, // chance of a decision for a player level with the opposition, what each point is worth, and how hard each kind of shot is
+    dist: { point: [20, 0.95], two: [41, 1.7], goal: [8, 0.9] }, angle: 9, // metres where a shot starts to get harder, and how much a metre costs; the same for a tight angle
+    follow: 4, moments: { start: 3, extra: 0.5, bench: 2 }, // longest run of decisions, and how many come up in a game
+    hot: { up: 0.02, down: 0.015, max: 3 }, lift: 0.24, sig: { add: 0.2, max: 2 }, combo: 2, slots: [25, 70, 140],
+    marked: 0.03, trust: 0.07, wear: 3.4, mend: [0.45, 0.2], event: 0.36, // marked: each score you have had; trust: selection points per point of the manager's trust; event: chance of a life choice each week; kind: extra difficulty of results that are worth a lot; mend: what the body gets back in a week, and more for the young
+    xp: { game: 11, rate: 5, best: 9, big: 7, title: 40, star: 60, goal: [20, 45, 80] }, rival: { game: 20, season: 50, least: 6 },
+    legacy: { sfc: 70, prov: 18, tc: 20, nfl: 12, aicl: 45, pclub: 18, club: 14, u20: 12, minor: 9, sig: 12, school: 4, pu20: 5, pminor: 4, star: 32, foty: 60, cap: 1.2, league: 0.5, clubg: 0.25, pts: 0.05, captain: 15 },
+    tiers: [[0, 'Junior B legend'], [35, 'Club stalwart'], [90, 'County footballer'], [170, 'County regular'], [280, 'County great'], [420, 'Star of your generation'], [600, 'Hall of fame'], [820, 'Team of the century']],
+  },
+
   dev: { peak: [25, 30], youthAge: [18, 20], retire: 34 },
   injury: { perMatch: 0.035, weeks: [1, 6] },
 };
