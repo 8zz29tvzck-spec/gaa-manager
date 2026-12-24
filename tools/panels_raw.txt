@@ -39,6 +39,11 @@ RETIRED|LOU|Tommy Durnin|The42 Dec 2026, Tommy Durnin retires
 RETIRED|ARM|Aidan Forker|Irish Times 5 Oct 2026, Aidan Forker retires
 RETIRED|ARM|Rory Grugan|Irish Examiner 2026, Rory Grugan retires
 RETIRED|KER|Tadhg Morley|Irish Times 13 Oct 2026, Tadhg Morley retires
+RETIRED|MAY|Aidan O'Shea|Irish Examiner 22 Dec 2026, Aidan O'Shea retires
+RETIRED|MAY|Cillian O'Connor|Balls.ie list of 2026 retirements, 24 Dec 2026
+RETIRED|GAL|Paul Conroy|Balls.ie list of 2026 retirements, 24 Dec 2026
+RETIRED|ARM|Ethan Rafferty|Balls.ie list of 2026 retirements, 24 Dec 2026
+RETIRED|LOU|Anthony Williams|Balls.ie list of 2026 retirements, 24 Dec 2026
 # How many independent team lists each panel was checked against (stage c check, Dec 2026). Format: CHECK|ID|lists|what was compared
 CHECK|KER|3|Hogan Stand + Irish Examiner final teams; Irish News squad guide (clubs); Irish Times named team
 CHECK|MAY|3|Hogan Stand final team; Mayo GAA team news v Kerry and v Cork (clubs); Irish News squad guide (clubs)
@@ -59,17 +64,14 @@ POS|MAY|Fenton Kelly|HB|Irish News squad guide (4 to 12)
 POS|MAY|Paddy Durcan|HB|Irish News squad guide
 POS|MAY|Rory Brickenden|FB|Irish News squad guide
 POS|MAY|Conal Dawson|HF|Irish News squad guide
-POS|MAY|Aidan O'Shea|MF|Irish News squad guide
 POS|MAY|Matthew Ruane|MF|Irish News squad guide
 POS|MAY|Tommy Conroy|FF|Irish News squad guide
 POS|MAY|Cian McHale|FF|Irish News squad guide
-POS|MAY|Cillian O'Connor|FF|Irish News squad guide
 POS|MAY|Darren McHale|FF|Irish News squad guide
 POS|MAY|James Carr|FF|Irish News squad guide
 POS|MAY|Sean Morahan|FB|Irish News squad guide
 POS|MAY|John MacMonagle|FB|Irish News squad guide
 POS|MAY|Conor Loftus|HF|Irish News squad guide
-POS|ARM|Blaine Hughes|GK|Gaelic Life named team (No. 1)
 POS|ARM|Andrew Murnin|MF|Gaelic Life named team (No. 8)
 POS|LOU|Ciaran Keenan|MF|Western People report (started at 9 v Mayo)
 POS|DUB|Nathan Doran|FB|Dublin GAA team v Cavan (No. 3)

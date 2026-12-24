@@ -1,28 +1,40 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222071146';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222071146';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222071146';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222071146';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222071146';
-import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222071146';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222071146';
-import * as L from './loop.js?v=20261222071146';
-import * as UNI from './universe.js?v=20261222071146';
-import * as VO from './voices.js?v=20261222071146';
-import * as ST from './stories.js?v=20261222071146';
-import * as PB from './playbook.js?v=20261222071146';
-import * as HL from './replay.js?v=20261222071146';
-import * as SC from './scandals.js?v=20261222071146';
-import * as LD from './leaders.js?v=20261222071146';
-import * as DG from './delegate.js?v=20261222071146';
-import * as STAFF from './staff.js?v=20261222071146';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222071146';
-import * as DESK from './desk.js?v=20261222071146';
-import * as MV from './moves.js?v=20261222071146';
-import * as TR from './training.js?v=20261222071146';
-import * as BD from './board.js?v=20261222071146';
-import * as MG from './mini.js?v=20261222071146';
-import * as SV from './save.js?v=20261222071146';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224173726';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224173726';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224173726';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224173726';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224173726';
+import { step, scoreStr, total, minute, runTo, answer, order, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224173726';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224173726';
+import * as L from './loop.js?v=20261224173726';
+import * as UNI from './universe.js?v=20261224173726';
+import * as VO from './voices.js?v=20261224173726';
+import * as ST from './stories.js?v=20261224173726';
+import * as PB from './playbook.js?v=20261224173726';
+import * as HL from './replay.js?v=20261224173726';
+import * as SC from './scandals.js?v=20261224173726';
+import * as RU from './rules.js?v=20261224173726';
+import * as BU from './boxui.js?v=20261224173726';
+import * as TG from './targets.js?v=20261224173726';
+import * as CO from './coach.js?v=20261224173726';
+import * as YB from './yearbook.js?v=20261224173726';
+import * as YU from './yearui.js?v=20261224173726';
+import * as LD from './leaders.js?v=20261224173726';
+import * as DG from './delegate.js?v=20261224173726';
+import * as STAFF from './staff.js?v=20261224173726';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224173726';
+import * as DESK from './desk.js?v=20261224173726';
+import * as MV from './moves.js?v=20261224173726';
+import * as TR from './training.js?v=20261224173726';
+import * as BD from './board.js?v=20261224173726';
+import * as MG from './mini.js?v=20261224173726';
+import { hexRgb, lum, contrast, mix, toHex, readable, theme } from './theme.js?v=20261224173726';
+import * as SV from './save.js?v=20261224173726';
+import * as DU from './designui.js?v=20261224173726';
+import * as F from './find.js?v=20261224173726';
+import * as GD from './guide.js?v=20261224173726';
+import * as SND from './sound.js?v=20261224173726';
+import { initBack, syncBack } from './nav.js?v=20261224173726';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,20 +48,6 @@ let O = null;           // overlay sheet: { kind, ... }
 let LM = null;          // live match: { m, f, speed, timer, paused, tab }
 
 // ---------- colours ----------
-const hexRgb = h => { h = String(h).replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
-const lum = c => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
-const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const toHex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
-const readable = (col, bg) => { const to = lum(bg) > 0.4 ? [0, 0, 0] : [255, 255, 255]; let c = col; for (let t = 0.05; t <= 1 && contrast(c, bg) < 4.5; t += 0.05) c = mix(col, to, t); return toHex(c); };
-function theme(t) {
-  const st = document.documentElement.style;
-  let a = hexRgb(t.colours[0]), b = hexRgb(t.colours[1]);
-  if (lum(a) > 0.7 || lum(a) < 0.01) [a, b] = [b, a];
-  st.setProperty('--club', toHex(a)); st.setProperty('--club2', toHex(b));
-  st.setProperty('--club-on', contrast(a, [255, 255, 255]) >= contrast(a, [21, 24, 20]) ? '#ffffff' : '#151814');
-  st.setProperty('--accent-l', readable(a, [241, 239, 234])); st.setProperty('--accent-d', readable(a, [17, 20, 18]));
-}
 function badge(id, sm = '') {
   const t = W ? W.teams[id] : sportData(S.sport).teams.find(c => c.id === id);
   if (!t) return '';
@@ -65,11 +63,43 @@ const champWord = () => HURL() ? 'SHC' : 'SFC';
 const downRow = (d, i) => d < W.comps.NFL.divs.length && i >= W.comps.NFL.divs[d - 1].length - 2;
 
 function toast(msg) { const el = $('#toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { el.hidden = true; }, 1800); }
-function save() { if (W) SV.saveLocal(W); }
+let asked = false, old = null, note = ''; // old: the career put aside when you last started again. note: a save that would not open.
+function save() {
+  if (!W) return; const was = SV.state.bad;
+  SV.saveLocal(W).then(ok => {
+    if (!ok && !was) toast('Your career could not be saved. Back it up now.');
+    if (was !== SV.state.bad && !O) render();
+    if (ok && !asked) { asked = true; SV.keepSafe(); }
+  });
+}
+// A backup is worth asking for after each season, and once in the first one. W.saved says when the last one was made.
+const backupMark = () => `${W.year}${L.isSeasonOver(W) ? 'e' : ''}`;
+function backupDue() { const over = L.isSeasonOver(W), due = over ? `${W.year}e` : W.year > CONFIG.startYear ? `${W.year - 1}e` : W.wk >= 10 ? `${W.year}` : ''; return due > (W.saved || '') ? due : ''; }
+
+// ---------- finding your way, and back ----------
+// Each step away from a page leaves a note of exactly where you were, so Back can put it all back: page, tab, filters, scroll, open sections, and the sheet you were in.
+let trail = [], seen = [];
+const folds = () => [...document.querySelectorAll('#main details')].map(d => d.open);
+function leave(link) { trail.push({ S: { ...S }, O, y: scrollY, sy: $('#sheet .sheet')?.scrollTop || 0, open: folds(), link }); if (trail.length > 30) trail.shift(); }
+function goBack() {
+  let t = trail.pop(); while (t?.O && ((t.O.kind === 'player' && !W.players[t.O.pid]) || (t.O.kind === 'live' && !LM))) t = trail.pop();
+  O = t ? t.O : null; if (t) Object.assign(S, { more: null, tv: null }, t.S); else S.tab = 'home'; render();
+  document.querySelectorAll('#main details').forEach((d, i) => { if (t?.open[i] !== undefined) d.open = t.open[i]; });
+  scrollTo(0, t?.y || 0); if (O && t.sy) $('#sheet .sheet').scrollTop = t.sy;
+}
+const reset = () => { trail = []; O = null; }; // the week has moved on: there is nothing behind you worth going back to
+const TITLES = { you: 'You as a manager', race: 'All-Stars race', book: 'Record book', story: 'Your story', staff: 'Backroom team', counties: 'Every county', ahead: 'Sim ahead' };
+function goPage(k) {
+  const to = F.PAGES[k][3]; if (typeof to === 'string') return open(to === 'story' ? 'career' : to, { title: TITLES[to] });
+  leave(true); O = null; Object.assign(S, { more: null, sel: null }, to); render(); const el = to.to && $(to.to); if (el) el.scrollIntoView({ block: 'center' }); else scrollTo(0, 0);
+}
+const badSave = () => (SV.state.bad ? '<button class="alert wide" data-act="backup"><b>Your career is not being saved.</b> Tap to back it up before you close the game.</button>' : '');
 
 // ---------- start ----------
 const miniCards = () => Object.entries(MG.GAMES).map(([k, g]) => `<button class="mgcard" data-mg="${k}"><b>${g.n}</b><small>${g.d}</small><small>Best ${MG.best(k)} of ${g.max}</small></button>`).join('') + (/claude/.test(location.hostname) ? '' : '<a class="mgcard" href="legends/" style="grid-column:1/-1;color:inherit;text-decoration:none"><b>Legends XV</b><small>Draft an all-time fifteen in football, hurling or camogie and see how far it goes.</small></a>');
 const modeSeg = () => `<div class="seg" role="group" aria-label="How different is this world?">${Object.entries(UNI.MODES).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${S.mode === k}">${m.label}</button>`).join('')}</div><p class="sub" style="margin:6px 0 0">${UNI.MODES[S.mode].text}</p>`;
+const loadBox = () => `<label class="btn alt sm">Open a backup file<input type="file" id="impf" class="sr" accept=".txt,text/plain"></label><details style="margin-top:6px"><summary>Or paste a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load it</button></details>`;
+const oldCard = () => { const p = old && SV.peek(old); return p?.name ? `<section class="card"><div class="row"><span class="grow"><b>Your last career</b><br><span class="sub">${esc(p.name)}, ${p.year}. Kept until you replace the next one.</span></span><button class="btn alt sm" data-act="bringback">Bring it back</button></div></section>` : ''; };
 function renderStart() {
   document.body.classList.add('onboard');
   $('#tabs').innerHTML = '';
@@ -81,7 +111,9 @@ function renderStart() {
   }).join('');
   $('#main').innerHTML = `<div class="wide start" style="padding:0">
     <section class="card"><h1>Pick your county</h1><p class="sub">Take a county football team through the ${CONFIG.startYear} league, your province and the race for Sam Maguire. Every career is a different world.</p>${modeSeg()}
-    <details><summary>Seed or saved game</summary><p class="sub">The same seed gives the same world.</p><input type="text" id="seed" value="${esc(S.seed || (S.seed = Math.random().toString(36).slice(2, 8)))}" aria-label="Seed"><textarea id="imp" aria-label="Save code" placeholder="Paste a save code" style="margin-top:8px"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load save code</button></details></section>
+    ${note ? `<p class="alert">${esc(note)}</p>` : ''}
+    <details><summary>Seed or saved game</summary>${loadBox()}<p class="sub" style="margin-top:10px">The same seed gives the same world.</p><input type="text" id="seed" value="${esc(S.seed || (S.seed = Math.random().toString(36).slice(2, 8)))}" aria-label="Seed"></details></section>${oldCard()}
+    <section class="card"><div class="row"><span class="grow"><b>Be a player</b><br><span class="sub">One career instead of a whole county: school, club, college, and a county jersey if you are good enough. It has its own save.</span></span><button class="btn alt sm" data-act="pro">Open</button></div></section>
     ${groups}
     <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
     <p class="sub">Panels come from each county's 2026 championship team lists. Every rating is a game estimate. Managers, chairs, reporters and supporters are invented.</p></div>`;
@@ -107,9 +139,10 @@ const DIV = {};
 DIVISIONS_2027.forEach((d, i) => d.forEach(id => { DIV[id] = i + 1; }));
 
 function startGame() {
-  W = P.W; VO.begin(W, { n: ($('#mname')?.value || '').trim(), past: P.past }); VO.takeDeal(W, P.deals[P.deal]); P = null;
+  if (note) SV.clearLocal(); note = ''; W = P.W; reset(); S.tab = 'home'; GD.freshCareer(); VO.begin(W, { n: ($('#mname')?.value || '').trim(), past: P.past }); VO.takeDeal(W, P.deals[P.deal]); P = null;
   L.note(W, `Welcome to ${W.teams[W.user].name}. The league starts on the weekend of ${weekLabel(W, 1)}.`, 'info');
   MV.winterMoves(W);
+  aims();
   UNI.preseason(W).reverse().forEach(t => L.note(W, t, 'world'));
   document.body.classList.remove('onboard');
   save(); render();
@@ -129,16 +162,23 @@ const TABS = [['home', 'Home'], ['inbox', 'Inbox'], ['squad', 'Squad'], ['fixtur
 function render() {
   if (!W) { renderStart(); return renderSheet(); }
   const t = W.teams[W.user]; theme(t);
-  const uf = L.userFixture(W);
-  const over = L.isSeasonOver(W);
-  const cta = over ? 'Season review' : uf && !uf.res ? 'Match day' : 'Continue';
-  $('#top').innerHTML = `${badge(W.user)}<div class="who"><b>${esc(t.name)}</b><span class="sub">${HURL() ? 'Hurling · ' : ''}${W.year} · ${W.wk < 1 ? 'Pre-season' : `Wk ${W.wk} · ${weekLabel(W, W.wk)}`}</span></div>
-    <button class="btn alt sm" data-act="ahead" aria-label="Sim ahead" title="Sim ahead"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg><span class="wideonly">&nbsp;Sim ahead</span></button><button class="btn sm" data-act="go">${cta}</button>`;
+  $('#top').innerHTML = `${trail.at(-1)?.link ? '<button class="btn alt sm back" data-act="back">‹ Back</button>' : badge(W.user)}<div class="who"><b>${esc(S.tab === 'more' && S.more ? F.PAGES[S.more][0] : t.name)}</b><span class="sub">${HURL() ? 'Hurling · ' : ''}${W.year} · ${W.wk < 1 ? 'Pre-season' : `Wk ${W.wk} · ${weekLabel(W, W.wk)}`}</span></div>
+    <button class="btn alt sm icon" data-act="find" aria-label="Find a player, county or page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>`;
   if (S.tab === 'inbox' && W.uni) { S.fresh ??= unread(); W.seen = W.nn || 0; const g = DG.get(W); S.staffNew = (S.staffNew || 0) + (g.fresh || 0); g.fresh = 0; } else { S.fresh = null; S.staffNew = 0; if (S.tab === 'inbox') S.tab = 'home'; }
   const tabs = TABS.filter(x => W.uni || x[0] !== 'inbox'); $('#tabs').style.setProperty('--n', tabs.length);
   $('#tabs').innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" ${S.tab === k ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${l}${k === 'inbox' ? inboxBadge() : ''}</button>`).join('');
-  $('#main').innerHTML = ({ home, inbox, squad, fixtures, tables, more })[S.tab]();
+  $('#main').innerHTML = badSave() + ({ home, inbox, squad, fixtures, tables, more })[S.tab]() + stepBar();
   renderSheet();
+}
+// What to do next, on every page, within reach of a thumb.
+function stepBar() {
+  const over = L.isSeasonOver(W), uf = L.userFixture(W), due = uf && !uf.res, nf = nextFixture(W, W.user), must = !over && items().find(x => x.vital && /last week|this week/.test(x.when)), them = f => `${f.h === W.user ? 'v' : 'at'} ${tn(f.h === W.user ? f.a : f.h)}`;
+  const bar = (a, t, x, more = '') => `<div class="cta">${more || '<button class="btn alt icon" data-act="ahead" aria-label="Sim ahead"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg></button>'}<button class="btn grow" ${a}><span><b>${esc(t)}</b><small>${esc(x)}</small></span></button></div>`;
+  if (over) return bar('data-act="go"', nightDue() ? 'All-Stars night' : 'Season review', `The ${W.year} season is over`, ' ');
+  if (must) return bar(must.a, must.t, 'Needs your answer this week', '<button class="btn alt" data-act="go">Skip</button>');
+  if (due && sheetIssues(W, W.user).length) return bar('data-act="repair"', 'Fix the team sheet', `${them(uf)} this weekend`);
+  if (due) return bar('data-act="go"', 'Go to the match', them(uf));
+  return bar('data-act="go"', 'On to next week', nf ? `Next game: ${them(nf)}, ${weekLabel(W, nf.wk)}` : TR.seasonDone(W) ? 'Your season is over' : 'Waiting for the draw');
 }
 
 // ---------- home ----------
@@ -158,21 +198,21 @@ function home() {
   const nf = nextFixture(W, W.user);
   const over = L.isSeasonOver(W);
   let hero;
-  if (over) hero = `<p class="eyebrow">${W.year} season</p><h1>Season over</h1><p class="meta">${W.comps.SFC.champ ? esc(tn(W.comps.SFC.champ)) + ' are All-Ireland champions.' : ''}</p><button class="btn" data-act="go">Season review</button>`;
+  if (over) hero = `<p class="eyebrow">${W.year} season</p><h1>Season over</h1><p class="meta">${W.comps.SFC.champ ? esc(tn(W.comps.SFC.champ)) + ' are All-Ireland champions.' : ''}</p>`;
   else if (nf) {
     const opp = nf.h === W.user ? nf.a : nf.h;
     const thisWeek = nf.wk === W.wk;
     hero = `<p class="eyebrow">${thisWeek ? 'This weekend' : 'Next match'} · ${weekLabel(W, nf.wk)}</p><h1>${nf.h === W.user ? 'v' : 'at'} ${esc(tn(opp))}</h1>
-      <p class="meta">${esc(compLabel(nf))} · ${esc(venue(nf))}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}</p>
-      <div class="row wrap">${thisWeek ? `<button class="btn" data-act="go">Go to match</button>` : `<button class="btn" data-act="tonext">Play on to it</button>`}<button class="btn alt" data-tab="squad">Team sheet</button></div>`;
-  } else if (W.uni && TR.seasonDone(W)) hero = `<p class="eyebrow">Week ${W.wk}</p><h1>Your season is over</h1><p class="meta">The championship goes on without you. There are club games to see and young players to bring on.</p><div class="row wrap"><button class="btn" data-act="go">Continue</button><button class="btn alt" data-simto="end">Skip to the season review</button></div>`;
-  else hero = `<p class="eyebrow">Week ${W.wk}</p><h1>No game fixed</h1><p class="meta">Your next game depends on a draw still to be made.</p><button class="btn" data-act="go">Continue</button>`;
+      <p class="meta">${esc(compLabel(nf))} · ${esc(venue(nf))}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}${W.uni ? YU.tag(W, nf) : ''}</p>
+      <div class="row wrap"><button class="btn ${thisWeek ? '' : 'alt'}" data-page="team">Team sheet</button>${thisWeek ? '' : '<button class="btn alt" data-act="tonext">Play on to it</button>'}</div>`;
+  } else if (W.uni && TR.seasonDone(W)) hero = `<p class="eyebrow">Week ${W.wk}</p><h1>Your season is over</h1><p class="meta">The championship goes on without you. There are club games to see and young players to bring on.</p><div class="row wrap"><button class="btn alt" data-simto="end">Skip to the season review</button></div>`;
+  else hero = `<p class="eyebrow">Week ${W.wk}</p><h1>No game fixed</h1><p class="meta">Your next game depends on a draw still to be made.</p>`;
   const issues = sheetIssues(W, W.user);
   const st = status(W, W.user).map(s => `<span class="chip on">${esc(s.text)}</span>`).join('');
   const recent = teamFixtures(W, W.user).filter(f => f.res).slice(-5).reverse();
-  return `<section class="hero wide">${hero}</section>${inboxCard()}
+  return `<section class="hero wide">${hero}</section>${GD.offer(W)}${inboxCard()}
   ${issues.length ? `<section class="card wide"><h3 class="warn">Team sheet needs a look</h3><p class="sub">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
-  ${W.uni && !over ? clubCard() + trainCard() : ''}${countyMood()}
+  ${W.uni ? YU.skillNote(W) + YU.targetCard(W, over || TR.seasonDone(W)) : ''}${W.uni && !over ? YU.ahead(W) + clubCard() + trainCard() : ''}${countyMood()}
   <section class="card"><h2>Where you stand</h2><div class="chips">${st}</div>${W.teams[W.user].div ? miniTable() : ''}</section>
   <section class="card"><h2>Recent results</h2>${recent.length ? `<ul class="list">${recent.map(f => `<li><button class="rowbtn" data-fx="${f.id}">${resultMark(f)}<span class="grow">${fxLine(f)}</span></button></li>`).join('')}</ul>` : '<p class="empty">No games played yet.</p>'}</section>
   <section class="card wide"><h2>News</h2><ul class="list news">${W.news.slice(0, W.uni ? 4 : 8).map(n => `<li><span class="sub" style="min-width:52px">${n.wk < 1 ? 'Pre' : 'Wk ' + n.wk}</span><span>${esc(n.text)}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>'}</ul></section>`;
@@ -181,7 +221,7 @@ function home() {
 function trainCard() {
   const T = TR.ensure(W), by = DG.isOn(W, 'train') && DG.holder(W, 'train');
   const now = TR.legsOf(W, W.user), state = `Your fifteen are at ${now}% condition. Fitness built up: ${TR.fitWord(T.base)}.`;
-  return `<section class="card"><h2>This week's training</h2><p class="sub">${state}${by ? ` ${esc(by.n)} is choosing.` : ''}</p>
+  return `<section class="card traincard"><h2>This week's training</h2><p class="sub">${state}${by ? ` ${esc(by.n)} is choosing.` : ''}</p>
     ${by ? `<p style="margin:0"><b>${TR.PLAN[T.k][0]}</b> <span class="sub">${TR.PLAN[T.k][1]}</span></p><button class="btn alt sm" style="margin-top:8px" data-act="staff">Who decides</button>` : `<div class="opts">${Object.entries(TR.PLAN).map(([k, x]) => `<button data-train="${k}" aria-pressed="${T.k === k}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div>`}
     ${T.say ? `<p class="good" style="margin:8px 0 0">${esc(T.say)}</p>` : ''}</section>`;
 }
@@ -199,6 +239,7 @@ function allItems() {
   const ds = DESK.waiting(W).map(d => ({ key: d.id, cat: d.type === 'lead' ? 'Leaders' : d.type === 'board' ? 'Board' : 'Decision', t: d.t, sub: d.x, when: wk(d.left), a: `data-story="${d.id}"`, vital: DG.big(d), d }));
   const ts = (W.mv?.talks || []).map(t => ({ key: `t${t.id}`, cat: 'Talks', t: `${W.players[t.pid]?.n || 'A player'} ${t.ask ? 'has asked you for something' : t.n <= 1 ? 'is about to decide' : t.kind === 'stay' ? 'may be leaving' : 'might join you'}`, sub: t.h[0] || '', when: t.n <= 1 ? 'decides this week' : `decides in ${t.n} weeks`, a: `data-talk="${t.id}"`, vital: t.n <= 1 || !!t.ask }));
   if (!ts.length && W.wk < 3 && W.mv?.free.length) ts.push({ key: `f${W.year}`, cat: 'Talks', t: 'Players could declare for you', sub: 'See who has a link to your county.', when: 'until 31 March', a: 'data-gotalks="1"' });
+  const bk = backupDue(); if (bk) ts.push({ key: `bk${bk}`, cat: 'Backup', t: 'Save a backup of your career', sub: '', when: 'takes a few seconds', a: 'data-act="backup"', vital: false });
   return [...ds, ...ts].sort((x, y) => !!y.vital - !!x.vital);
 }
 const items = () => allItems().filter(x => x.vital || !DESK.isHidden(W, x.key));
@@ -207,7 +248,7 @@ function inboxBadge() { const n = items().length; return n ? `<span class="nb" a
 const itemRow = (x, drop) => `<li ${!x.vital && drop ? 'data-drop' : ''}><button class="rowbtn" ${x.a}><span class="grow"><b>${esc(x.t)}</b><small>${esc(x.cat)}, ${esc(x.when)}</small></span>${x.vital || !drop ? '<span aria-hidden="true">›</span>' : ''}</button>${!x.vital && drop ? `<button class="drop" data-drop="${x.key}" aria-label="Dismiss: ${esc(x.t)}">✕</button>` : ''}</li>`;
 function inboxCard() {
   if (!W.uni) return ''; const its = items(), f = DG.get(W).fresh; if (!its.length && !f) return '';
-  return `<section class="card wide attn"><div class="row"><h2 class="grow" style="margin:0">Waiting for you</h2><button class="btn alt sm" data-tab="inbox">Inbox</button></div>${its.length ? `<ul class="list items">${its.slice(0, 3).map(x => itemRow(x)).join('')}</ul>` : ''}${its.length > 3 || f ? `<p class="sub" style="margin:6px 0 0">${[its.length > 3 && `${its.length - 3} more in the inbox`, f && `your team handled ${f} thing${f > 1 ? 's' : ''}`].filter(Boolean).join('. ')}.</p>` : ''}</section>`;
+  return `<section class="card wide attn"><div class="row"><h2 class="grow" style="margin:0">Waiting for you</h2><button class="btn alt sm" data-page="inbox">Inbox</button></div>${its.length ? `<ul class="list items">${its.slice(0, 3).map(x => itemRow(x)).join('')}</ul>` : ''}${its.length > 3 || f ? `<p class="sub" style="margin:6px 0 0">${[its.length > 3 && `${its.length - 3} more in the inbox`, f && `your team handled ${f} thing${f > 1 ? 's' : ''}`].filter(Boolean).join('. ')}.</p>` : ''}</section>`;
 }
 function inbox() {
   const its = items(), must = its.filter(x => x.vital), can = its.filter(x => !x.vital), gone = allItems().length - its.length, g = DG.get(W), hand = its.filter(x => x.d && !x.vital && helper(x.d)), nNew = S.fresh || 0;
@@ -274,7 +315,7 @@ function squad() {
 function slotCell(i) {
   const t = W.teams[W.user]; const pid = t.sheet.xi[i]; const p = W.players[pid]; const line = CONFIG.slots[i];
   const f = p ? fit(p, line) : 0;
-  return `<button class="slot ${S.sel === 'x' + i ? 'sel' : ''} ${!p || p.inj ? 'off' : ''}" data-slot="x${i}" aria-label="${esc(CONFIG.slotNames[i])}: ${esc(p?.n || 'empty')}"><b>${esc(p ? p.n.split(' ').slice(-1)[0] : '—')}</b><i>${i + 1} · ${line}${p ? ' · ' + f : ''}${p && p.cond < 66 ? ' <span style="color:#ffc857">tired</span>' : ''}</i></button>`;
+  return `<button class="slot ${S.sel === 'x' + i ? 'sel' : ''} ${!p || p.inj || p.ban ? 'off' : ''}" data-slot="x${i}" aria-label="${esc(CONFIG.slotNames[i])}: ${esc(p?.n || 'empty')}"><b>${esc(p ? p.n.split(' ').slice(-1)[0] : '—')}</b><i>${i + 1} · ${line}${p ? ' · ' + f : ''}${p && p.cond < 66 ? ' <span style="color:#ffc857">tired</span>' : ''}</i></button>`;
 }
 function teamSheet() {
   const t = W.teams[W.user]; if (!t.sheet) autoPick(W, W.user);
@@ -288,7 +329,7 @@ function teamSheet() {
     const cur = isX ? t.sheet.xi[idx] : t.sheet.bench[idx];
     const cands = squadOf(W, W.user).filter(p => p.id !== cur).map(p => ({ p, v: line ? fit(p, line) : ratingFor(p) })).sort((a, b) => b.v - a.v);
     const where = pid => t.sheet.xi.includes(pid) ? 'In team' : t.sheet.bench.includes(pid) ? 'Bench' : '';
-    picker = `<section class="card"><h3>${isX ? esc(CONFIG.slotNames[idx]) : 'Bench place ' + (idx + 1)}: pick a player</h3><ul class="list">${cands.map(({ p, v }) => `<li><button class="prow" data-put="${p.id}" ${p.inj ? 'disabled' : ''}><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.inj ? `<span class="bad">Injured ${p.inj} wk</span>` : `${where(p.id) || 'Not selected'} · cond ${Math.round(p.cond)}%`}</span></span><span class="r">${v}</span><span class="sub">${line && p.line !== line ? 'out of line' : ''}</span></button></li>`).join('')}</ul></section>`;
+    picker = `<section class="card"><h3>${isX ? esc(CONFIG.slotNames[idx]) : 'Bench place ' + (idx + 1)}: pick a player</h3><ul class="list">${cands.map(({ p, v }) => `<li><button class="prow" data-put="${p.id}" ${p.inj || p.ban ? 'disabled' : ''}><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.inj ? `<span class="bad">Injured ${p.inj} wk</span>` : p.ban ? '<span class="bad">Suspended</span>' : `${where(p.id) || 'Not selected'} · cond ${Math.round(p.cond)}%`}</span></span><span class="r">${v}</span><span class="sub">${line && p.line !== line ? 'out of line' : ''}</span></button></li>`).join('')}</ul></section>`;
   }
   return `<section class="card wide"><div class="row"><h2 class="grow">Starting fifteen</h2><span class="sub">Rating ${teamRating(W, W.user)}</span><button class="btn alt sm" data-act="autopick">Auto-pick</button></div>
     <p class="sub">Tap a position, then pick who plays there. The number under each name is his rating in that position. Anyone under 66% condition is marked tired and will play below it.</p>${pitch}</section>
@@ -303,7 +344,7 @@ function panel() {
   const role = id => t.sheet.xi.includes(id) ? 'Starter' : t.sheet.bench.includes(id) ? 'Bench' : '';
   return `<section class="card wide"><div class="row"><h2 class="grow">Panel (${ps.length})</h2></div>
   <div class="seg" role="group" aria-label="Sort">${[['r', 'Rating'], ['line', 'Position'], ['age', 'Age'], ['sc', 'Scoring']].map(([k, l]) => `<button data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</div>
-  <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}${p.gen ? ' <span class="tag">gen</span>' : ''}<br><span class="sub">${p.age}${p.club ? ` · ${esc(p.club)}` : ''} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
+  <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}${p.gen ? ' <span class="tag">gen</span>' : ''}<br><span class="sub">${p.age}${p.club ? ` · ${esc(p.club)}` : ''} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.ban ? ' · <span class="bad">suspended</span>' : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
 }
 const TAC_HELP = {
   style: ['Approach', 'Attacking creates more and gives more away. Defensive packs bodies behind the ball, but leaves the arc open.'],
@@ -319,7 +360,7 @@ function tacticsView() {
     + segRow('tac', 'range', 'Shooting', 'Shooting from distance means more shots at the posts, at a lower success rate. Working it in means fewer, better chances.', Object.entries(TACTICS.range), tac.range) + autoCard();
   const B = PB.book(W), seg = S.tv || 'base';
   const head = `<div class="seg wide" role="group" aria-label="Tactics">${[['base', 'Shape'], ['plays', 'Playbook'], ['late', 'Match plan'], ['saved', 'Saved']].map(([k, l]) => `<button data-tv="${k}" aria-pressed="${seg === k}">${l}</button>`).join('')}</div>`;
-  if (seg === 'plays') return head + Object.entries(PB.FAMILY).map(([f, [t, d]]) => `<section class="card"><h3>${t}</h3><p class="sub">${d}</p><div class="opts">${Object.entries(PB.PLAYS).filter(([, p]) => p.f === f).map(([k, p]) => { const kn = Math.round(PB.known(W, k) * 100), tp = PB.tape(W, k); return `<button data-play="${k}" aria-pressed="${tac.plays?.[f] === k}"><b>${p.n}</b><small>${p.d}</small><small>Best against ${TACWORD(p.beats)}. Read by ${TACWORD(p.fails)}.</small><span class="know"><span class="bar"><i style="width:${kn}%"></i></span><small>${kn}% learned${tp >= 0.5 ? ' · <span class="bad">rivals can read it</span>' : tp >= 0.24 ? ' · <span class="warn">rivals are noticing</span>' : ''}</small></span></button>`; }).join('')}</div></section>`).join('') + '<p class="sub wide">Carry up to one from each group. Playing it teaches it, and shows it to everybody else. Rest a play and it goes fresh again.</p>';
+  if (seg === 'plays') return head + DU.mineCard(W, foeSeen()) + Object.entries(PB.FAMILY).map(([f, [t, d]]) => `<section class="card"><h3>${t}</h3><p class="sub">${d}</p><div class="opts">${Object.entries(PB.PLAYS).filter(([, p]) => p.f === f).map(([k, p]) => { const kn = Math.round(PB.known(W, k) * 100), tp = PB.tape(W, k); return `<button data-play="${k}" aria-pressed="${tac.plays?.[f] === k}"><b>${p.n}</b><small>${p.d}</small><small>Best against ${TACWORD(p.beats)}. Read by ${TACWORD(p.fails)}.</small><span class="know"><span class="bar"><i style="width:${kn}%"></i></span><small>${kn}% learned${tp >= 0.5 ? ' · <span class="bad">rivals can read it</span>' : tp >= 0.24 ? ' · <span class="warn">rivals are noticing</span>' : ''}</small></span></button>`; }).join('')}</div></section>`).join('') + '<p class="sub wide">Carry up to one from each group. Playing it teaches it, and shows it to everybody else. Rest a play and it goes fresh again.</p>';
   if (seg === 'late') return head + [['mark', 'Mark a danger man', PB.MARK], ['lead', 'In front after 55 minutes', PB.LEAD], ['chase', 'Behind after 55 minutes', PB.CHASE]].map(([k, t, O]) => `<section class="card"><h3>${t}</h3><div class="opts two">${Object.entries(O).map(([v, x]) => `<button data-tac="${k}:${v}" aria-pressed="${tac[k] === v}"><b>${x[0]}</b><small>${x[1]}</small></button>`).join('')}</div></section>`).join('') + autoCard();
   if (seg === 'saved') return head + `<section class="card wide"><h3>Saved game plans</h3><p class="sub">Keep three complete set-ups, plays and match plan included.</p><ul class="list">${[0, 1, 2].map(i => { const p = B.plans[i]; return `<li><span class="grow"><b>Plan ${'ABC'[i]}</b><br><span class="sub">${p ? `${TACTICS.style[p.style]}, ${TACTICS.kickout[p.kickout].toLowerCase()} kick-outs, ${TACTICS.press[p.press].toLowerCase()}, ${TACTICS.range[p.range].toLowerCase()}` : 'Empty'}</span></span>${p ? `<button class="btn sm" data-loadplan="${i}">Use</button>` : ''}<button class="btn alt sm" data-saveplan="${i}">Save</button></li>`; }).join('')}</ul></section>`;
   return head + Object.entries(TAC_HELP).map(([k, [t, h]]) => segRow('tac', k, t, h, Object.entries(TACTICS[k]), tac[k])).join('');
@@ -327,6 +368,11 @@ function tacticsView() {
 const TACWORD = ([g, v]) => ({ 'press:push': 'teams that push up', 'press:drop': 'teams that drop off', 'press:mixed': 'teams that mix their press', 'style:def': 'a packed defence', 'style:att': 'an attacking side', 'kickout:long': 'long kick-out teams', 'kickout:short': 'short kick-out teams', 'range:high': 'long-range shooters', 'range:low': 'teams that work it in' })[`${g}:${v}`];
 const autoCard = () => `<section class="card"><h3>Substitutions</h3><label class="row"><input type="checkbox" data-act="auto" ${W.auto ? 'checked' : ''}> <span>Let my assistant make changes in the second half</span></label></section>`;
 // What you think you know about the next opponent. The free tip is a hunch; an evening's work gives you more, and it is right more often.
+// How your scouts see the next side you play: right most of the time, and more often once you have sent someone to watch them.
+function foeSeen() {
+  const f = nextFixture(W, W.user); if (!f || !W.uni) return null; const opp = f.h === W.user ? f.a : f.h, full = PB.book(W).scout === f.id;
+  return { id: opp, tac: PB.scoutRead(`${W.seed}|${W.year}|${f.id}`, { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, full, STAFF.head(W, 'anal')?.a) };
+}
 function scoutCard(f, opp) {
   if (HURL() || !W.uni) return '';
   const real = { ...defaultTactics(), ...L.sideFor(W, opp, f).tactics }, mine = { ...defaultTactics(), ...W.tactics[W.user] }, full = PB.book(W).scout === f.id, a = STAFF.head(W, 'anal')?.a;
@@ -335,12 +381,12 @@ function scoutCard(f, opp) {
   return `<section class="card"><div class="row"><h3 class="grow">Scouting</h3>${full ? '' : `<button class="btn alt sm" data-act="scout" ${W.mv?.ev ? '' : 'disabled'}>Full report: 1 evening</button>`}</div>
     <p class="sub">${full ? 'Your analyst has watched them.' : 'Only a hunch so far.'} Each of these is right about ${pct}% of the time.</p>
     <ul class="list news">${shown.map(t => `<li><span class="grow">${t.text}</span>${t.done ? '<b class="good">Set</b>' : `<button class="btn alt sm" data-tac="${t.set.join(':')}">Do it</button>`}</li>`).join('') || '<li>Nothing stands out in how they set up.</li>'}
-    ${full ? PB.reads(mine.plays, their).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul>
+    ${full ? PB.reads(mine.plays, their, PB.allPlays(W)).map(([v, t]) => `<li class="${v > 0 ? 'good' : 'bad'}">${t}</li>`).join('') : ''}${full && star ? `<li>Danger man: <button data-player="${star.p.id}"><b>${esc(star.p.n)}</b></button> (${ratingFor(star.p)}). ${mine.mark === 'star' ? '<b class="good">Marked</b>' : '<button class="btn alt sm" data-tac="mark:star">Mark him</button>'}</li>` : ''}</ul>
     ${habit.length ? `<p class="warn" style="margin:8px 0 0">You have ${habit.join(' and ')} three games running. They will have noticed.</p>` : ''}</section>`;
 }
 function reviewCard(f) {
   if (!f.res?.rv || HURL()) return ''; const us = f.h === W.user ? 0 : 1; if (![f.h, f.a].includes(W.user)) return '';
-  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>`;
+  return `<section class="card"><h3>What worked</h3><ul class="list news">${PB.review(f.res.rv[us], f.res.rv[1 - us], f.res.win === W.user, PB.allPlays(W)).map(([v, t]) => `<li><b class="${v > 0 ? 'good' : v < 0 ? 'bad' : 'sub'}">${v > 0 ? '▲' : v < 0 ? '▼' : '•'}</b><span>${t}</span></li>`).join('')}</ul></section>${BU.report(f.res.box?.[us])}`;
 }
 
 // ---------- talks: keeping men, and winning them ----------
@@ -451,89 +497,150 @@ function koCard(rounds, title, champ) {
 
 // ---------- more ----------
 function more() {
-  return `${W.uni ? `<section class="card"><h2>Your story</h2><p class="sub">Everything that has happened to you so far, written as it happened.</p><button class="btn sm" data-act="story">Read it</button></section>` : ''}
-  <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
-  <section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
-    <details style="margin-top:8px"><summary>Load a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
-  ${HURL() ? '' : `<section class="card"><h2>Match highlights</h2><p class="sub">Clips play during a live match and hold the score back until you have seen it. They only show what the match engine decided.</p>${hlSeg()}</section>`}
-  ${W.uni ? `<section class="card"><h2>Backroom team</h2><p class="sub">Who helps you, and what they decide for you.</p><button class="btn sm" data-act="staff">Open</button></section>` : ''}
-  <section class="card"><h2>Swipe controls</h2><div class="seg" role="group" aria-label="Swipe controls"><button data-swipe="1" aria-pressed="${swipeOn()}">On</button><button data-swipe="0" aria-pressed="${!swipeOn()}">Off</button></div><p class="sub" style="margin:6px 0 0">Swipe sideways between pages, towards a choice to pick it, or a message to the left to dismiss it. Everything also works by tapping.</p></section>
-  <section class="card"><h2>Display</h2><div class="seg" role="group" aria-label="Theme">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" aria-pressed="${(document.documentElement.dataset.theme || '') === k}">${l}</button>`).join('')}</div></section>
+  const pro = `<section class="card"><div class="row"><span class="grow"><b>Be a player</b><br><span class="sub">One career instead of a whole county: school, club, college, and a county jersey if you are good enough. It has its own save.</span></span><button class="btn alt sm" data-act="pro">Open</button></div></section>`;
+  const page = { settings, saves, help: () => GD.helpPage(W), rules }[S.more]; if (page) return page();
+  return `<section class="card"><h2>Your career</h2>${F.tiles(W, 'career')}</section><section class="card"><h2>The game</h2>${F.tiles(W, 'game')}</section>
+  ${pro}<section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>`;
+}
+const onOff = (attr, on, label) => `<div class="seg" role="group" aria-label="${label}"><button data-${attr}="1" aria-pressed="${on}">On</button><button data-${attr}="0" aria-pressed="${!on}">Off</button></div>`;
+function settings() {
+  return `<section class="card"><h2>Display</h2><div class="seg" role="group" aria-label="Theme">${[['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button data-theme="${k}" aria-pressed="${(document.documentElement.dataset.theme || '') === k}">${l}</button>`).join('')}</div></section>
+  <section class="card"><h2>Crowd sound</h2>${onOff('snd', SND.soundOn(), 'Crowd sound')}<p class="sub" style="margin:6px 0 0">The crowd, the whistle and the ball during matches. It plays along with your own music, and a phone on silent stays silent.</p></section>
+  ${HURL() ? '' : `<section class="card"><h2>Match highlights</h2>${hlSeg()}<p class="sub" style="margin:6px 0 0">Clips play during a live match and hold the score back until you have seen it.</p></section>
+  <section class="card"><h2>Sideline decisions</h2>${onOff('asks', asksOn(), 'Stop the match for my decisions')}<p class="sub" style="margin:6px 0 0">Stops a live match about five times for a call from you. When off, your selectors decide.</p></section>`}
+  <section class="card"><h2>Swipe controls</h2>${onOff('swipe', swipeOn(), 'Swipe controls')}<p class="sub" style="margin:6px 0 0">Swipe sideways between pages, towards a choice to pick it, or a message to the left to dismiss it. Everything also works by tapping.</p></section>
+  <section class="card"><h2>Hints</h2>${onOff('hints', GD.hintsOn(), 'Hints')}<p class="sub" style="margin:6px 0 0">Now and then, a short note about something you haven't used. Never during a match.</p></section>`;
+}
+const ago = t => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} day${m >= 2160 ? 's' : ''} ago`; };
+function saves() {
+  const s = SV.state, home = SV.onPhone() && !SV.installed();
+  return `<section class="card ${backupDue() ? 'attn' : ''}"><h2>Back up your career</h2><p>${W.saved ? `Last backup: ${W.saved.replace('e', ', end of season')}.` : 'You have not made a backup yet.'} A backup file opens on any device, and saves you if this browser is ever cleared.</p><button class="btn" data-act="backup">Make a backup</button></section>
+  <section class="card"><h2>Automatic saves</h2><p>${s.bad ? '<b class="bad">The last save failed.</b>' : `Saved ${s.at ? ago(s.at) : 'after every week and match'}${s.two ? ', in two places in this browser' : ''}.`}</p>${home ? '<p class="sub">Phone browsers can clear a game you have not opened for a week or so. Adding it to your Home Screen makes that less likely. The Home Screen version starts empty, so back up here first, then open the file there.</p>' : ''}<button class="btn alt sm" data-act="save">Save now</button></section>
+  <section class="card"><h2>Load a career</h2><p class="sub">It replaces this one, which is put aside in case you want it back.</p>${loadBox()}</section>${oldCard()}
+  <section class="card"><h2>New game</h2><p class="sub">Starts again with a new county. This career is put aside, and you can bring it back until you start another.</p><button class="btn alt sm" data-act="newgame">Start a new game</button></section>`;
+}
+function rules() {
+  return `${HURL() ? '' : `<section class="card"><h2>Rules this year</h2>${trialList()}</section>`}
   <section class="card"><h2>About</h2><p class="sub">${HURL()
     ? `Hurling. Divisions 1A to 3, the Munster and Leinster round robins, the All-Ireland series and the Joe McDonagh Cup follow the ${CONFIG.startYear} set-up as known in December 2026 (goal 3, point 1; no two-pointer in hurling). The Christy Ring Cup and lower tiers are not modelled, so the counties in them play the league only. Panels start from the real players named in each county's 2026 team lists; counties with no list found have generated panels.`
-    : `Divisions, provinces, competition formats and scoring rules follow the real ${CONFIG.startYear} set-up as published by December 2026 (goal 3, point 1, two points from outside the 40m arc). Panels start from the real players named in each county's 2026 championship team lists (players who have since retired are left out).`} Players marked "gen" are generated. Clubs are shown where a source gave them. Ages, ratings and attributes are game estimates, not official figures. Seed: ${esc(W.seed)}.</p></section>
-  <section class="card"><h2>New game</h2><p class="sub">Starts again with a new county. Your current career is replaced.</p><button class="btn alt sm" data-act="newgame">Start a new game</button></section>`;
+    : `Divisions, provinces, competition formats and scoring rules follow the real ${CONFIG.startYear} set-up as published by December 2026 (goal 3, point 1, two points from outside the 40m arc). Panels start from the real players named in each county's 2026 championship team lists (players who have since retired are left out).`} Players marked "gen" are generated. Clubs are shown where a source gave them. Ages, ratings and attributes are game estimates, not official figures. Seed: ${esc(W.seed)}.</p></section>`;
 }
+function backupSheet() {
+  return `<section class="card"><p>Save the file somewhere safe, such as Files or iCloud Drive. To load it, go to More, then Save and backup.</p>
+  <details><summary>Or copy it as text</summary><textarea id="exp" readonly aria-label="Save code" style="margin-top:8px">${esc(O.text || 'Getting it ready')}</textarea><button class="btn alt sm" style="margin-top:6px" data-act="copysave" ${O.text ? '' : 'disabled'}>Copy text</button></details></section>
+  <div class="cta"><button class="btn grow" data-act="savefile" ${O.text ? '' : 'disabled'}>Save backup file</button></div>`;
+}
+const backedUp = t => { W.saved = backupMark(); save(); toast(t); };
 
 // ---------- sheets ----------
 function renderSheet() {
   const el = $('#sheet');
   if (stopMini && O?.kind !== 'mini') { stopMini(); stopMini = null; }
-  if (!O) { el.innerHTML = ''; document.body.style.overflow = ''; return; }
+  crowd(); syncBack();
+  if (!O) { el.innerHTML = ''; document.body.style.overflow = ''; $('#main').inert = false; GD.after(); return; }
   document.body.style.overflow = 'hidden';
   const k = O.kind;
-  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, career: careerSheet, staff: staffSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet })[k]();
+  const body = ({ prematch: prematchSheet, live: liveSheet, player: playerSheet, fx: fxSheet, talk: talkSheet, story: storySheet, design: () => DU.sheet(W, O, foeSeen()), find: () => F.sheet(W, O, seen, badge), counties: () => F.counties(W, badge), county: () => F.countySheet(W, O.id, badge, fxLine), backup: backupSheet, career: careerSheet, staff: staffSheet, winter: winterSheet, mini: () => MG.shell(O.game), ahead: aheadSheet, review: reviewSheet, skill: () => YU.skillSheet(W), you: () => YU.youSheet(W), race: () => YU.raceSheet(W), book: () => YU.bookSheet(W), night: () => YU.nightSheet(W, O.st), cup: () => YU.cupSheet(W, O.f, compLabel(O.f).replace(/ · .*/, '')) })[k]();
   const fresh = !O.shown; O.shown = true; // animate only when the sheet first opens, not on every live update
   const keepScroll = el.firstElementChild?.scrollTop || 0;
-  el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" data-kind="${k}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>`}</div><div class="sbody">${body}</div></div>`;
+  el.innerHTML = `<div class="sheet ${k === 'live' ? 'match' : ''} ${fresh ? 'in' : ''}" data-kind="${k}" role="dialog" aria-modal="true" aria-label="${esc(O.title || '')}"><div class="sbar">${k === 'live' && !LM?.m.done ? `<b class="grow">${esc(O.title)}</b>${SND.button()}` : `<button data-act="close">‹ Back</button><b class="grow">${esc(O.title || '')}</b>${k === 'live' ? SND.button() : k === 'design' ? DU.nameBox(O) : ''}`}</div><div class="sbody">${body}</div></div>`;
   if (!fresh) el.firstElementChild.scrollTop = keepScroll;
   if (k === 'mini') { stopMini?.(); stopMini = MG.mount(el, O.game); }
+  $('#main').inert = true; if (fresh && k === 'find') $('#findq').focus({ preventScroll: true }); GD.after();
 }
-function open(kind, extra = {}) { O = { kind, ...extra }; renderSheet(); }
-function close() { O = null; render(); }
+// How loud the ground is right now.
+const crowd = () => SND.level(O?.kind !== 'live' || !LM || LM.m.done || document.hidden ? 0 : HL.active() ? 0.6 : LM.paused || LM.m.ask || LM.box ? 0.14 : 0.3);
+// Sheets you only look at open on top of whatever was there. The rest take its place.
+const LOOKS = new Set(['player', 'fx', 'county', 'counties', 'race', 'book', 'you', 'career', 'staff', 'find', 'backup', 'skill', 'design']);
+function open(kind, extra = {}) { $('#toast').hidden = true; if (!O || LOOKS.has(kind)) leave(); O = { kind, ...extra }; renderSheet(); }
+const close = goBack;
 
 function prematchSheet() {
   const f = O.f; const opp = f.h === W.user ? f.a : f.h;
   const issues = sheetIssues(W, W.user);
   const tac = W.tactics[W.user];
   return `<section class="hero"><p class="eyebrow">${esc(compLabel(f))}</p><h1>${esc(tn(f.h))} v ${esc(tn(f.a))}</h1><p class="meta">${esc(venue(f))} · ${weekLabel(W, f.wk)}<br>Team rating ${teamRating(W, W.user)} v ${teamRating(W, opp)}${HURL() ? '' : `<br>Condition ${TR.legsOf(W, W.user)}% v ${TR.legsOf(W, opp)}%`}${f.ko ? ' · Knockout: extra time and penalties if level' : ''}</p>
-    <div class="row wrap"><button class="btn" data-act="live">Play live</button><button class="btn alt" data-act="quick">Quick result</button></div></section>
+    </section><div class="cta"><button class="btn alt" data-act="quick">Quick result</button><button class="btn grow" data-act="live">Play live</button></div>
     ${W.uni ? VO.opening(W, f).map(t => `<p class="open">${esc(t)}</p>`).join('') + rivalLine(opp) + scoutCard(f, opp) : ''}
     ${issues.length ? `<section class="card"><p class="warn">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
     <section class="card"><h3>Tactics</h3><p class="sub">${TACTICS.style[tac.style]} · ${TACTICS.kickout[tac.kickout]} ${HURL() ? 'puck-outs' : 'kick-outs'} · ${TACTICS.range[tac.range]}. You can change these during the match.</p><button class="btn alt sm" data-act="totactics">Change tactics or team</button></section>
-    <section class="card"><h3>${esc(tn(opp))}: form</h3>${teamFixtures(W, opp).filter(x => x.res).slice(-4).reverse().map(x => fxLine(x)).join('') || '<p class="empty">No games yet.</p>'}</section>`;
+    ${trialCard(f)}<section class="card"><h3>${esc(tn(opp))}: form</h3>${teamFixtures(W, opp).filter(x => x.res).slice(-4).reverse().map(x => fxLine(x)).join('') || '<p class="empty">No games yet.</p>'}</section>`;
 }
 
+const trialList = () => `<p class="sub">The ${CONFIG.startYear} league is trying these out. The championship is not.</p><ul class="list">${RU.TRIALS.map(([a, b]) => `<li><span class="grow"><b>${a}</b><br><span class="sub">${b}</span></span></li>`).join('')}</ul><p class="sub">Congress votes in February 2027 on what comes next. The game will follow once that is known.</p>`;
+const trialCard = f => (HURL() || f.comp !== 'NFL' ? '' : `<details class="card"><summary>League trial rules are on tonight</summary>${trialList()}</details>`);
 // ---------- live match ----------
 const { surname } = UNI;
-const PLAYED = e => ({ quick: ' from a quick tap', square: ' under the high ball', runner: ', bursting off the shoulder', loop: ' off the loop' })[e.play] || '';
+const PLAYED = e => ({ quick: ' from a quick tap', square: ' under the high ball', runner: ', bursting off the shoulder', loop: ' off the loop' })[e.play] || (e.call ? `, straight from ${e.call}` : '');
 const EV = {
-  goal: e => `GOAL! ${e.name} finds the net${PLAYED(e)}.`, point: e => `Point, ${e.name}${PLAYED(e)}.`, two: e => `Two-pointer! ${e.name} from outside the arc${PLAYED(e)}.`,
-  free: e => `${e.name} converts the free.`, free2: e => `${e.name} lands a two-point free from distance.`, freewide: e => `${e.name} misses the free${e.far ? ' from distance' : ''}.`,
-  wide: e => `${e.name} ${HURL() ? 'drives' : 'kicks'} wide.`, freefar: e => `${e.name} points a long-range free.`, wide2: e => `${e.name} tries one from outside the arc. Wide.`, save: e => `Great save! ${e.name} denied.`,
+  goal: e => ({ pen: `GOAL! ${e.name} buries the penalty.`, markon: `GOAL! ${e.name} played on from the catch and found the net.`, breach: `GOAL! ${e.name} drives the free through the lot of them.`, short: `GOAL! They worked it short and ${e.name} finishes.` })[e.src] || `GOAL! ${e.name} finds the net${PLAYED(e)}.`,
+  point: e => ({ pen: `${e.name} takes the point from the penalty.`, mark: `${e.name} points the mark.`, markon: `${e.name} plays on, the goal is not on, and he takes his point.`, breach: `${e.name} goes for goal. It flies over the bar for one.`, short: `Point, ${e.name}, after they kept the ball.` })[e.src] || `Point, ${e.name}${PLAYED(e)}.`,
+  two: e => (e.src === 'short' ? `Two-pointer! They kept the ball and ${e.name} found the space outside the arc.` : `Two-pointer! ${e.name} from outside the arc${PLAYED(e)}.`),
+  free: e => ({ 45: `${e.name} puts the 45 over the bar.`, side: `${e.name} points it from the sideline.`, breach: `${e.name} taps over the free.` })[e.src] || `${e.name} converts the free.`,
+  free2: e => ({ side: `What a kick! ${e.name} lands it from the sideline for two.`, breach: `${e.name} brought it back outside the arc and it is worth two.` })[e.src] || `${e.name} lands a two-point free from distance.`,
+  freewide: e => ({ 45: `The 45 from ${e.name} drifts wide.`, side: `${e.name} has a go from the sideline. Wide.`, breach: e.far ? `${e.name} brought it back for two and missed.` : `${e.name} misses from in front of the posts!` })[e.src] || `${e.name} misses the free${e.far ? ' from distance' : ''}.`,
+  wide: e => ({ pen: `${e.name} puts the penalty wide!`, mark: `${e.name} misses the kick from the mark.`, short: `They work it short and ${e.name} kicks it wide.` })[e.src] || `${e.name} ${HURL() ? 'drives' : 'kicks'} wide.`, freefar: e => `${e.name} points a long-range free.`, wide2: e => `${e.name} tries one from outside the arc. Wide.`,
+  save: e => `${{ pen: `Penalty saved! ${e.name} is denied.`, markon: `${e.name} plays on from the catch and the keeper gets a hand to it.`, breach: `${e.name} blasts the free and it is stopped on the line.` }[e.src] || `Great save! ${e.name} denied.`}${e.out ? ' Round the post for a 45.' : ''}`,
+  tip: e => `A hand gets to the shot from ${e.name}. It goes out over the end line for a 45.`, penalty: e => `Penalty! ${e.name} is fouled with the goal in front of him.`,
+  mark: e => (e.inside ? `${e.name} catches it clean inside the 20. Mark.` : `${e.name} rises highest for the kick-out. Mark.`), sideline: e => `Sideline ball, ${e.d} metres from the end line.`,
+  breach: e => `Not enough men in one half: the 4/3 rule is broken. Free to the other side, ${e.d} metres out.`, lost: e => `They ${e.of === '45' ? 'play the 45 short' : 'keep the sideline ball'} and lose it.`, reshape: e => (e.v === 'def' ? 'A forward is pulled back to cover the gap.' : 'A man down, and they push on anyway.'),
+  yellow: e => `Yellow card: ${e.name}.`, red: e => (e.why === 'two' ? `Red card: a second caution for ${e.name}, and he is gone.` : `Red card! ${e.name} is sent off for a dangerous challenge.`),
   black: e => HURL() ? `Sin bin: ${e.name} goes off for ten minutes for a cynical foul.` : `Black card: ${e.name} goes to the sin bin for ten minutes.`, back: e => `${e.name} is back from the sin bin.`,
   sub: e => `Substitution: ${e.name} on for ${e.outName}.`, ht: () => 'Half-time.', et: () => 'Level at full-time. Extra time.', eth: () => 'Half-time in extra time.',
-  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
+  ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: e => (e.lost ? `They try ${e.lost}, one pass too many, and it is gone.` : 'Turnover in the middle.'), shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
+  shout: e => e.txt, called: e => e.txt, worn: e => e.txt, order: e => e.txt,
   steal: () => 'Kick-out intercepted! They are in here.',
 };
 function startLive(f) {
   const m = L.newMatch(W, f); m.film = !HURL(); if (m.film) HL.warm(); LASTM = m.film ? { m, id: f.id } : null;
-  LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed', open: VO.opening(W, f) };
+  if (m.film && asksOn()) m.coach = f.h === W.user ? 0 : 1;
+  if (m.film && asksOn()) order(m, { side: m.coach, kind: 'box', on: true }); LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed', open: VO.opening(W, f) };
   open('live', { title: `${W.teams[f.h].short} v ${W.teams[f.a].short}` });
   tickLive();
 }
 function tickLive() {
   clearTimeout(LM?.timer);
-  if (!LM || LM.m.done || LM.paused) return;
+  if (!LM || LM.m.done || LM.paused || LM.m.ask || LM.box) return;
   const m = LM.m; const n = LM.speed >= 99 ? 999 : LM.speed, from = m.ev.length;
-  for (let i = 0; i < n && !m.done; i++) {
+  for (let i = 0; i < n && !m.done && !m.ask; i++) {
     const before = m.ev.length; step(m);
     if (m.ev.slice(before).some(e => e.type === 'ht' || e.type === 'et')) { LM.paused = true; LM.ht = m.ev.slice(before).some(e => e.type === 'ht'); break; }
   }
-  const clips = m.film && LM.speed < 99 && HL.prefs().mode !== 'off' ? m.ev.slice(from).filter(e => HL.wanted(e)) : [];
+  showFrom(from);
+}
+function showFrom(from, mine) { // clips for what has just happened, then on with the match, unless it is waiting for you
+  const m = LM.m, on = () => { if (LM && !LM.m.done && !LM.paused && !LM.m.ask && !LM.box) LM.timer = setTimeout(tickLive, LM.speed >= 99 ? 0 : clips.length ? 350 : 650); };
+  const clips = m.film && LM.speed < 99 && HL.prefs().mode !== 'off' ? m.ev.slice(from).filter(e => HL.wanted(e) || (mine && e.src && e.on && e.pid !== undefined && !['tip', 'lost'].includes(e.type))) : []; // you always see what came of your own call
   if (m.done) finishLive(); else renderSheet();
-  if (clips.length) return playClips(m, clips, () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); });
-  if (!m.done && !LM.paused) LM.timer = setTimeout(tickLive, LM.speed >= 99 ? 0 : 650);
+  if (LM.speed < 99 || m.done) { const e = clips.length ? null : m.ev.slice(from).reverse().find(x => ['ft', 'ht', 'eth', 'goal', 'two', 'free2', 'point', 'free', 'freefar', 'wide', 'wide2', 'freewide', 'save', 'black', 'red', 'penalty'].includes(x.type)); if (e) SND.lineSound(e); }
+  if (m.ask) $('#sheet .sheet')?.scrollTo(0, 0);
+  if (clips.length) return playClips(m, clips, on);
+  on();
+}
+// Decisions that stop the match. The chances shown are the ones the engine rolls against (rules.js).
+const asksOn = () => { try { return localStorage.getItem('gaam.asks') !== 'off'; } catch { return true; } };
+function setAsks(v) { try { localStorage.setItem('gaam.asks', v ? 'on' : 'off'); } catch {} if (LM && !LM.m.done) myBox(v); }
+// Whether you are the one on the sideline. When you are not, your selectors shout and decide.
+function myBox(on) { const m = LM.m; m.coach = on ? LM.us : null; if (!!m.s[LM.us].box.own !== !!on) order(m, { side: LM.us, kind: 'box', on: !!on }); if (!on) LM.box = null; }
+function decide(v) { const m = LM.m, from = m.ev.length; clearTimeout(LM.timer); answer(m, v); showFrom(from, true); }
+function askCard() {
+  const q = LM.m.ask, us = LM.m.s[LM.us], mg = total(us.sc) - total(LM.m.s[1 - LM.us].sc);
+  return `<section class="card attn askcard" role="group" aria-label="Your decision"><div class="row"><h2 class="grow" style="margin:0">${esc(RU.KINDS[q.kind].t)}</h2><b>${mg ? `${Math.abs(mg)} ${mg > 0 ? 'up' : 'down'}` : 'Level'}</b></div><p style="margin:4px 0 8px">${esc(RU.question(q, mg))}</p>
+    <div class="opts">${q.opts.map(o => `<button data-mans="${o.v}"><b>${esc(o.label)}</b><small>${esc(RU.words(o))}</small></button>`).join('')}</div>
+    <button class="link" data-act="asksoff" data-noswipe>Let my selectors make these calls</button></section>`;
 }
 // Highlights: the clip covers the score and the commentary until it has shown what happened.
 let LASTM = null; // the last match you played, kept so its highlights can be watched again until you close the game
-const playClips = (m, plays, onEnd) => HL.play({ m, plays, teams: m.s.map(s => W.teams[s.id]), text: e => EV[e.type]?.(e) || '', onEnd });
+const playClips = (m, plays, onEnd) => HL.play({ m, plays, teams: m.s.map(s => W.teams[s.id]), text: e => EV[e.type]?.(e) || '', onSound: SND.clipSound, onEnd: () => { crowd(); onEnd?.(); } });
 const hlSeg = () => { const p = HL.prefs(); return `<div class="seg" role="group" aria-label="Highlights">${[['off', 'Off'], ['2d', '2D'], ['3d', '3D']].map(([k, l]) => `<button data-hlm="${k}" aria-pressed="${p.mode === k}">${l}</button>`).join('')}</div>${p.mode === 'off' ? '' : `<div class="seg" role="group" aria-label="Which highlights" style="margin-top:6px"><button data-hls="0" aria-pressed="${!p.scores}">Key moments</button><button data-hls="1" aria-pressed="${p.scores}">Every score, nothing else</button></div>`}`; };
 const reelRow = m => { const n = HL.reel(m).length; return n ? `<button class="btn alt" data-act="reel">Watch highlights (${n})</button>` : ''; };
 function finishLive() {
   L.applyMatch(W, LM.f, LM.m);
   save(); renderSheet();
 }
+// Set pieces and cards for the stats, only the ones that came up. sp: [taken, scored].
+const spRows = (h, a) => [['45', '45s'], ['breach', '4/3 frees'], ['side', 'Sidelines'], ['mark', 'Marks inside 20'], ['pen', 'Penalties']].map(([k, l]) => { const x = h.sp?.[k], y = a.sp?.[k], t = v => (v ? `${v[1]}/${v[0]}` : '-'); return x || y ? `<span>${t(x)}</span><span>${l}</span><span>${t(y)}</span>` : ''; }).join('');
+function cardRow(ps, h, a) { const n = id => { const l = Object.entries(ps || {}).filter(([pid]) => W.players[pid]?.cty === id).map(([, s]) => s), c = (k, w) => { const v = l.filter(s => s[k]).length; return v ? `${v} ${w}` : ''; }; return [c('y', 'yellow'), c('b', 'black'), c('r', 'red')].filter(Boolean).join(', ') || '-'; }; const x = n(h), y = n(a); return x === '-' && y === '-' ? '' : `<span class="sm">${x}</span><span>Cards</span><span class="sm">${y}</span>`; }
 function liveSheet() {
   const m = LM.m; const [H, A] = m.s;
   const clock = m.done ? 'FT' : LM.ht ? 'HT' : `${Math.min(minute(m), m.period >= 3 ? 90 : 70)}'`;
@@ -541,11 +648,11 @@ function liveSheet() {
   const sb = `<div class="score"><div>${badge(H.id)}<div class="t">${esc(H.short)}</div><div class="g">${scoreStr(H.sc)}</div><div class="tot">(${total(H.sc)})</div></div>
     <div><div class="clock">${clock}</div><div class="sub">${m.done ? (m.pens ? `Pens ${m.pens[0]}-${m.pens[1]}` : m.et ? 'After extra time' : 'Full-time') : LM.ht ? 'Half-time' : per}</div></div>
     <div>${badge(A.id)}<div class="t">${esc(A.short)}</div><div class="g">${scoreStr(A.sc)}</div><div class="tot">(${total(A.sc)})</div></div></div>`;
-  const stats = `<div class="statgrid"><span>${H.sc.poss}</span><span>Possessions</span><span>${A.sc.poss}</span><span>${H.sc.sh}</span><span>Shots</span><span>${A.sc.sh}</span>${HURL() ? '' : `<span>${H.sc.two}</span><span>Two-pointers</span><span>${A.sc.two}</span>`}<span>${H.sc.w}</span><span>Wides</span><span>${A.sc.w}</span><span>${H.subs}</span><span>Subs used</span><span>${A.subs}</span></div>`;
+  const stats = `<div class="statgrid"><span>${H.sc.poss}</span><span>Possessions</span><span>${A.sc.poss}</span><span>${H.sc.sh}</span><span>Shots</span><span>${A.sc.sh}</span>${HURL() ? '' : `<span>${H.sc.two}</span><span>Two-pointers</span><span>${A.sc.two}</span>`}<span>${H.sc.w}</span><span>Wides</span><span>${A.sc.w}</span>${HURL() ? '' : spRows(H.sc, A.sc) + cardRow(m.ps, H.id, A.id)}<span>${H.subs}</span><span>Subs used</span><span>${A.subs}</span></div>`;
   const evs = m.ev.slice().reverse().filter(e => EV[e.type]).map(e => {
-    const big = ['goal', 'two', 'free2', 'ht', 'ft', 'et', 'pens', 'black'].includes(e.type);
+    const big = ['goal', 'two', 'free2', 'ht', 'ft', 'et', 'pens', 'black', 'red', 'penalty'].includes(e.type);
     const who = e.side >= 0 ? `<b>${esc(m.s[e.side].short)}</b> ` : '';
-    return `<li class="${big ? 'big' : ''} ${e.type === 'goal' ? 'goal' : ''}"><b class="m">${e.min}'</b><span class="grow">${who}${esc(EV[e.type](e))}</span>${e.on && !['back', 'sub', 'pens'].includes(e.type) && HL.whole(LM.m, e) ? `<button class="watch" data-clip="${e.i}" aria-label="Watch it again">▶</button>` : ''}</li>`;
+    return `<li class="${big ? 'big' : ''} ${e.type === 'goal' ? 'goal' : ''}"><b class="m">${e.min}'</b><span class="grow">${who}${esc(EV[e.type](e))}</span>${e.on && !['back', 'sub', 'pens', 'yellow', 'breach', 'tip', 'mark', 'penalty', 'sideline', 'lost', 'reshape', 'shift'].includes(e.type) && HL.whole(LM.m, e) ? `<button class="watch" data-clip="${e.i}" aria-label="Watch it again">▶</button>` : ''}</li>`;
   }).join('');
   const us = m.s[LM.us];
   let ctl;
@@ -555,12 +662,14 @@ function liveSheet() {
   const tac = us.tac;
   const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}${W.uni ? LM.open.map(t => `<li><b class="m">0'</b><span>${esc(t)}</span></li>`).join('') : ''}</ul></section>`;
   if (m.done) return `<div class="side">${sb}<div class="row">${ctl}${m.film ? reelRow(m) : ''}</div><section class="card">${stats}</section></div><div>${reviewCard(LM.f)}${playerLines(m)}${feed}</div>`;
+  if (m.ask) return `<div class="wide asking">${sb}${askCard()}<section class="card"><h3>Commentary</h3><ul class="feed">${evs}</ul></section></div>`;
+  if (LM.box) return `<div class="wide asking">${sb}<section class="card bxtray">${BU.tray(m, LM.us, LM.box)}</section></div>`;
   const tabs = [['feed', 'Commentary'], ['stats', 'Stats'], ['tac', 'Tactics'], ['subs', `Subs ${us.subs}/${m.subsMax + (m.et ? 2 : 0)}`]];
   const panels = `<section class="card pn p-stats">${stats}</section>
     <section class="card pn p-tac">${Object.keys(TACTICS).filter(k => !(HURL() && k === 'press')).map(k => `${HURL() ? '' : `<span class="sub">${TAC_HELP[k][0]}</span>`}<div class="seg" role="group" aria-label="${k}" style="margin-bottom:6px">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-ltac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div>`).join('')}
-    <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
+    <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<label class="row"><input type="checkbox" data-act="lasks" ${asksOn() ? 'checked' : ''}> <span class="sub">Stop the match for my decisions</span></label><span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
     <section class="card pn p-subs">${LM.subOut ? subIn(us) : subOut(us)}</section>`;
-  return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>${LM.ht && W.uni ? breakCard() : ''}
+  return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>${m.film && m.coach === LM.us ? BU.row(m, LM.us) : ''}${LM.ht && W.uni ? breakCard() : ''}
     <div class="seg vtabs" role="group" aria-label="Match panels">${tabs.map(([k, l]) => `<button class="t-${k}" data-ltab="${k}" aria-pressed="${LM.tab === k}">${l}</button>`).join('')}</div>${panels}</div><div>${feed}</div></div>`;
 }
 // Half-time: one talk, and one thing your selector would change.
@@ -603,7 +712,7 @@ function playerSheet() {
   const attrs = ATTRS.filter(k => k !== 'keep' || p.line === 'GK').map(k => `<div><span>${(HURL() ? HURLING_LABEL : ATTR_LABEL)[k]}</span><b class="num">${p.a[k]}</b></div>`).join('');
   const byLine = CONFIG.lines.map(l => `<span class="chip ${l === p.line ? 'on' : ''}">${l} ${fit(p, l)}</span>`).join('');
   return `<section class="card"><div class="row"><span class="ln">${p.line}</span><h2 class="grow" style="margin:0">${esc(p.n)}</h2><span class="r" style="font:800 28px var(--display)">${ratingFor(p)}</span></div>
-    <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${W.uni && p.cty === W.user ? `${LD.roleName(W, p.id) ? ` · ${LD.roleName(W, p.id).toLowerCase()}` : ''} · ${VO.moodWord(p.mo ?? 60).toLowerCase()}` : ''}${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}</p>
+    <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${W.uni && p.cty === W.user ? `${LD.roleName(W, p.id) ? ` · ${LD.roleName(W, p.id).toLowerCase()}` : ''} · ${VO.moodWord(p.mo ?? 60).toLowerCase()}` : ''}${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}${p.ban ? ' · <span class="bad">suspended for the next match</span>' : ''}</p>
     <p class="sub">This season: ${p.sc.apps} appearances, ${p.sc.g}-${p.sc.p}${p.sc.t ? ` (${p.sc.t} two-pointers)` : ''}</p></section>
     <section class="card"><h3>Rating by position</h3><div class="chips">${byLine}</div></section>
     <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">${p.gen ? 'Generated player to fill out the panel.' : `Real player, named in ${esc(curPanels()[p.cty]?.src || '2026 team lists')}. ${PANEL_CHECK(p)}`} Age, ratings and attributes are game estimates.</p></section>${W.uni && p.cty === W.user ? `<section class="card"><h3>Leave the panel</h3><p class="sub">He ${MV.relWord(p)}. Tell him yourself for one evening, or send a text and live with it.</p>${leaderLines(LD.views(W, p, 'out'))}<div class="row wrap"><button class="btn alt sm" data-cut="${p.id}" data-how="talk">Tell him in person</button><button class="btn alt sm" data-cut="${p.id}" data-how="text">Send a text</button></div></section>` : ''}`;
@@ -615,7 +724,7 @@ function fxSheet() {
   const sc = (pid, st) => `<li><span class="grow">${esc(W.players[pid]?.n || 'Retired player')}</span><span class="num">${st.g}-${st.p}</span></li>`;
   const lines = r.ps ? ['h', 'a'].map(s => { const id = f[s]; const rows = Object.entries(r.ps).filter(([pid, st]) => W.players[pid]?.cty === id && (st.g || st.p)).sort((a, b) => (b[1].g * 3 + b[1].p) - (a[1].g * 3 + a[1].p)); return `<h3>${esc(tn(id))}</h3><ul class="list">${rows.map(([pid, st]) => sc(pid, st)).join('') || '<li class="empty">No scorers</li>'}</ul>`; }).join('') : '';
   return `<section class="card"><p class="sub">${esc(compLabel(f))} · ${weekLabel(W, f.wk)} · ${esc(venue(f))}</p>${fxLine(f)}
-    <div class="statgrid" style="margin-top:10px"><span>${total(r.h)}</span><span>Total</span><span>${total(r.a)}</span>${HURL() ? '' : `<span>${r.h.two}</span><span>Two-pointers</span><span>${r.a.two}</span>`}<span>${r.h.sh}</span><span>Shots</span><span>${r.a.sh}</span><span>${r.h.w}</span><span>Wides</span><span>${r.a.w}</span></div></section>
+    <div class="statgrid" style="margin-top:10px"><span>${total(r.h)}</span><span>Total</span><span>${total(r.a)}</span>${HURL() ? '' : `<span>${r.h.two}</span><span>Two-pointers</span><span>${r.a.two}</span>`}<span>${r.h.sh}</span><span>Shots</span><span>${r.a.sh}</span><span>${r.h.w}</span><span>Wides</span><span>${r.a.w}</span>${HURL() ? '' : spRows(r.h, r.a) + cardRow(r.ps, f.h, f.a)}</div></section>
     ${LASTM?.id === f.id && W.fx.includes(f) ? reelRow(LASTM.m) : ''}${reviewCard(f)}${lines ? `<section class="card">${lines}</section>` : ''}`;
 }
 function aheadSheet() {
@@ -634,9 +743,9 @@ function reviewSheet() {
   const w = mine.filter(f => f.res.win === W.user).length, d = mine.filter(f => !f.res.win).length;
   const top = squadOf(W, W.user).sort((a, b) => (b.sc.g * 3 + b.sc.p) - (a.sc.g * 3 + a.sc.p)).slice(0, 5);
   const pos = t.div ? table(W, `D${t.div}`).findIndex(r => r.id === W.user) + 1 : 0;
-  return `<section class="hero"><p class="eyebrow">${W.year} season review</p><h1>${esc(t.name)}</h1><p class="meta">Played ${mine.length}, won ${w}, drew ${d}, lost ${mine.length - w - d}.${pos ? ` Finished ${ord(pos)} in Division ${divName(t.div)}.` : ''}</p>${O.end?.sacked ? '' : `<button class="btn" data-act="nextseason">On to ${W.year + 1}</button>`}</section>${endCard()}${partyCard()}
+  return `<section class="hero"><p class="eyebrow">${W.year} season review</p><h1>${esc(t.name)}</h1><p class="meta">Played ${mine.length}, won ${w}, drew ${d}, lost ${mine.length - w - d}.${pos ? ` Finished ${ord(pos)} in Division ${divName(t.div)}.` : ''}</p></section>${O.end?.sacked ? '' : `<div class="cta"><button class="btn grow" data-act="nextseason">On to ${W.year + 1}</button></div>`}${W.uni ? YU.review(W) : ''}${endCard()}${partyCard()}
     <section class="card"><h3>Honours</h3><ul class="list"><li><span class="grow">${COMP.SFC}</span><b>${esc(tn(c.SFC.champ))}</b></li><li><span class="grow">${COMP.TC}</span><b>${esc(tn(c.TC.champ))}</b></li>${PROVINCES.map(p => `<li><span class="grow">${p}</span><b>${esc(tn(c.PROV[p].champ))}</b></li>`).join('')}</ul></section>
-    <section class="card"><h3>Top scorers</h3><ul class="list">${top.map(p => `<li><span class="grow">${esc(p.n)}</span><span class="num">${p.sc.g}-${p.sc.p} (${p.sc.g * 3 + p.sc.p})</span></li>`).join('')}</ul><p class="sub">Next season: the top two in each division go up and the bottom two go down. Players age a year, older players may retire and new players join the panel.</p></section>`;
+    ${W.uni ? '' : `<section class="card"><h3>Top scorers</h3><ul class="list">${top.map(p => `<li><span class="grow">${esc(p.n)}</span><span class="num">${p.sc.g}-${p.sc.p} (${p.sc.g * 3 + p.sc.p})</span></li>`).join('')}</ul></section>`}<p class="sub">Next season: the top two in each division go up and the bottom two go down. Players age a year, older players may retire and new players join the panel.</p>`;
 }
 
 // The Monday after: you set the rules, and you deal with whatever comes of it.
@@ -654,14 +763,17 @@ function endCard() {
   return `<section class="card"><h2>${esc(e.title)}</h2><p>${esc((chap?.t || '').replace(/^.*?[.?!] /, ''))}</p>${e.news.map(t => `<p>${esc(t)}</p>`).join('')}<div class="meters">${meter('Board', W.board.conf, VO.boardWord(W.board.conf))}${meter('Public', W.uni.fans, VO.fanWord(W.uni.fans))}</div></section>
     ${e.offers.length ? `<section class="card ${e.sacked ? 'wide' : ''}"><h3>${e.sacked ? 'Who will have you?' : 'The phone rings'}</h3><p class="sub">${e.sacked ? 'Three counties need a manager. Pick one to carry on.' : 'Another county wants you. You can stay where you are.'}</p><div class="opts">${e.offers.map(id => `<button data-move="${id}"><b>${esc(tn(id))}</b><small>Division ${W.teams[id].div || '-'} · rated ${ord(VO.countyRank(W, id))} in the country</small></button>`).join('')}</div></section>` : ''}`;
 }
-function review() { const end = W.uni ? VO.endSeason(W) : null; save(); open('review', { title: 'Season review', end }); }
+const nightDue = () => !!W.uni && W.aw?.seen !== W.year && !(W.uni.shut === W.year && !W.aw);
+// Your year's targets are put in front of you as soon as there is a fixture list.
+function aims() { if (W.uni && W.user) { TG.offerBig(W); if (!TG.running(W) && !TG.choices(W) && !TR.seasonDone(W)) TG.offer(W); } }
+function review() { if (W.uni) { YB.close(W); if (nightDue() && W.aw?.y === W.year) { save(); return open('night', { title: 'All-Stars night', st: 0 }); } } const end = W.uni ? VO.endSeason(W) : null; save(); open('review', { title: 'Season review', end }); }
 
 // ---------- actions ----------
 function go() {
   if (L.isSeasonOver(W)) return review();
   const uf = L.userFixture(W);
   if (uf && !uf.res) return open('prematch', { f: uf, title: 'Match day' });
-  L.week(W); save();
+  trail = []; L.week(W); save();
   const nu = L.userFixture(W);
   const ask = items().filter(x => x.d).length;
   if (ask) toast(ask > 1 ? `${ask} decisions waiting` : 'A decision is waiting');
@@ -677,7 +789,7 @@ function simTo(target, quick) {
     if (typeof target === 'number' && W.wk >= target) break;
     L.week(W);
   }
-  save(); O = null; render();
+  save(); reset(); render();
   const uf = L.userFixture(W);
   if (uf && !uf.res) open('prematch', { f: uf, title: 'Match day' });
   else if (L.isSeasonOver(W)) review();
@@ -686,9 +798,25 @@ function simTo(target, quick) {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button,input[type=checkbox]'); if (!b) return;
   const d = b.dataset;
+  if (O?.kind === 'live' || d.act === 'live' || d.act === 'sound' || d.snd) SND.unlock(); // phones only start sound from a tap
+  if (d.guide) return GD.act(d.guide, d.v);
+  GD.tapped(d);
+  if (d.page) return goPage(d.page);
+  if (d.design) { open('design', { title: '', ...DU.start(W, d.design, foeSeen()) }); return DU.watch(O); }
+  if (d.dz) {
+    if (d.dz === 'watch') return DU.watch(O, true); const r = DU.act(W, O, d.dz, d.v, foeSeen()); if (r.msg) toast(r.msg);
+    if (r.done) { save(); return goBack(); } renderSheet(); if (r.watch) DU.watch(O); return;
+  }
+  if (d.county) return open('county', { id: d.county, title: tn(d.county) });
+  if (d.snd) { SND.setSound(d.snd === '1'); return render(); }
+  if (d.asks) { setAsks(d.asks === '1'); return render(); }
+  if (d.hints) { GD.setHints(d.hints === '1' || d.hints === 'on'); return render(); }
   if (d.mode) { S.mode = d.mode; S.seed = $('#seed')?.value || S.seed; return render(); }
   if (d.pick) return setupCareer(d.pick);
   if (d.past || d.deal) { P.name = $('#mname')?.value || ''; if (d.past) P.past = d.past; else P.deal = +d.deal; return render(); }
+  if (d.aim) { TG.pick(W, +d.aim); save(); toast('That is your target'); return render(); }
+  if (d.aimbig) { TG.pickBig(W, +d.aimbig); save(); toast('That is your target'); return render(); }
+  if (d.skill) { if (CO.learn(W, d.skill)) toast(`Learned: ${CO.SKILLS[d.skill][1]}`); save(); render(); return CO.due(W) > 0 ? renderSheet() : close(); }
   if (d.newdeal) { O.pick = +d.newdeal; return renderSheet(); }
   if (d.mg) { stopMini?.(); stopMini = null; return open('mini', { game: d.mg, title: MG.GAMES[d.mg].n }); }
   if (d.drop) { const live = allItems().map(x => x.key); DESK.hide(W, d.drop === 'all' ? items().filter(x => !x.vital).map(x => x.key) : [d.drop], live); save(); toast('Dismissed. You can bring it back.'); return render(); }
@@ -697,7 +825,7 @@ document.addEventListener('click', async e => {
   if (d.hire) { const l = STAFF.hire(W, +d.hire); if (l) { L.note(W, l, 'staff'); toast(l); } save(); return renderSheet(); }
   if (d.story) return open('story', { sid: d.story, title: 'Your call' });
   if (d.choose) { const x = DESK.waiting(W).find(p => p.id === O.sid); const say = DESK.answer(W, O.sid, +d.choose); O.head = x?.t; O.done = say || 'Done.'; if (say) L.note(W, say, 'story'); save(); return renderSheet(); }
-  if (d.gotalks) { S.tab = 'squad'; S.squad = 'talks'; render(); return window.scrollTo(0, 0); }
+  if (d.gotalks) { leave(true); S.tab = 'squad'; S.squad = 'talks'; render(); return window.scrollTo(0, 0); }
   if (d.talk) return open('talk', { tid: +d.talk, title: 'Talks' });
   if (d.ring) { const t = MV.approach(W, +d.ring); if (!t) return toast(W.mv.ev < 1 ? 'No evenings left this week' : 'It is too late this year'); save(); render(); return open('talk', { tid: t.id, title: 'Talks' }); }
   if (d.pitch) { const l = MV.talk(W, O.tid, d.pitch); save(); if (l) toast(l); return renderSheet(); }
@@ -707,7 +835,7 @@ document.addEventListener('click', async e => {
   if (d.pp) { const [g, v] = d.pp.split(':'); O.pp[g] = v; return renderSheet(); }
   if (d.fall) { SC.fallout(W, +d.fall); save(); return renderSheet(); }
   if (d.move) { VO.moveCounty(W, d.move); W.uni.party = { y: W.year, gone: 1 }; W.uni.end = { ...W.uni.end, sacked: false, offers: [], news: [`You are the new ${tn(d.move)} manager. ${UNI.BRIEFS[W.uni.brief][0]}.`] }; autoPick(W, W.user); save(); render(); return open('review', { title: 'Season review', end: W.uni.end }); }
-  if (d.tab) { S.tab = d.tab; O = null; S.sel = null; render(); window.scrollTo(0, 0); return; }
+  if (d.tab) { if (S.tab !== d.tab) leave(!b.closest('#tabs')); S.tab = d.tab; O = null; S.sel = S.more = null; render(); window.scrollTo(0, 0); return; }
   if (d.lslot) { S.ls = S.ls === d.lslot ? null : d.lslot; return render(); }
   if (d.lpick) { const l = LD.choose(W, /\d/.test(S.ls) ? +S.ls : S.ls, +d.lpick); S.ls = null; save(); if (l) toast(l); return render(); }
   if (d.meet) { const l = LD.meet(W, d.meet); save(); toast(l); return render(); }
@@ -718,7 +846,7 @@ document.addEventListener('click', async e => {
   if (d.div) { S.div = +d.div; return render(); }
   if (d.prov) { S.prov = d.prov; return render(); }
   if (d.theme !== undefined) { if (d.theme) document.documentElement.dataset.theme = d.theme; else delete document.documentElement.dataset.theme; try { localStorage.setItem('gaam.theme', d.theme); } catch {} return render(); }
-  if (d.player) return open('player', { pid: +d.player, title: 'Player' });
+  if (d.player) { seen = [+d.player, ...seen.filter(x => x !== +d.player)].slice(0, 5); return open('player', { pid: +d.player, title: 'Player' }); }
   if (d.fx) return open('fx', { id: +d.fx, title: 'Match' });
   if (d.slot) { S.sel = S.sel === d.slot ? null : d.slot; return render(); }
   if (d.put) {
@@ -731,19 +859,23 @@ document.addEventListener('click', async e => {
   }
   if (d.tac) { const [k, v] = d.tac.split(':'); W.tactics[W.user][k] = v; save(); return O ? renderSheet() : render(); }
   if (d.tv) { S.tv = d.tv; return render(); }
-  if (d.play) { const T = W.tactics[W.user], f = PB.PLAYS[d.play].f; T.plays = { ...T.plays, [f]: T.plays?.[f] === d.play ? null : d.play }; save(); return render(); }
+  if (d.play) { const T = W.tactics[W.user], f = PB.allPlays(W)[d.play].f; T.plays = { ...T.plays, [f]: T.plays?.[f] === d.play ? null : d.play }; save(); return render(); }
   if (d.saveplan) { PB.savePlan(W, +d.saveplan); save(); toast('Plan saved'); return render(); }
   if (d.loadplan) { PB.loadPlan(W, +d.loadplan); save(); toast('Plan set'); return render(); }
   if (d.simto) { const v = d.simto; const q = $('#qk')?.checked; return simTo(v === 'end' ? 999 : v === 'draw' ? 'draw' : +v, q); }
   if (d.hlm || d.hls) { if (d.hlm) HL.setPref('mode', d.hlm); else HL.setPref('scores', d.hls === '1'); return LM ? renderSheet() : render(); }
   if (d.clip) { const m = LM ? LM.m : LASTM?.m, e = m?.ev[+d.clip] && HL.whole(m, m.ev[+d.clip]); if (!e) return; if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); clearTimeout(LM?.timer); return playClips(m, [e], () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); }); }
-  if (d.speed) { LM.speed = +d.speed; if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
+  if (d.mans) return decide(d.mans);
+  if (d.speed) { LM.speed = +d.speed; myBox(LM.speed < 99 && LM.m.film && asksOn()); if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
   if (d.talkht) { const t = L.halfTimeTalk(W, LM.m, LM.us, d.talkht); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'talk', v: t.v }); LM.said = t.say; return renderSheet(); }
   if (d.httac) { const [k, v] = d.httac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; LM.took = true; return renderSheet(); }
   if (d.train) { TR.setPlan(W, d.train); save(); return render(); }
   if (d.watch) { const l = TR.watch(W, d.watch === 'new' ? null : +d.watch); if (l) TR.ensure(W).saw = l; save(); return render(); }
   if (d.forget) { TR.forget(W, +d.forget); TR.ensure(W).saw = ''; save(); return render(); }
   if (d.ltac) { const [k, v] = d.ltac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; return renderSheet(); }
+  if (d.box !== undefined) { clearTimeout(LM.timer); LM.box = d.box || null; renderSheet(); $('#sheet .sheet')?.scrollTo(0, 0); if (!LM.box) LM.timer = setTimeout(tickLive, 650); return; }
+  if (d.shout) { const m = LM.m, from = m.ev.length; order(m, { side: LM.us, kind: 'shout', k: d.shout, id: d.id ? +d.id || d.id : null }); LM.box = null; LM.tab = 'feed'; return showFrom(from); }
+  if (d.callplay !== undefined) { clearTimeout(LM.timer); order(LM.m, { side: LM.us, kind: 'call', k: d.callplay }); LM.box = null; return showFrom(LM.m.ev.length); }
   if (d.ltab) { LM.tab = d.ltab; return renderSheet(); }
   if (d.subout) { LM.tab = 'subs'; LM.subOut = +d.subout; return renderSheet(); }
   if (d.subin) {
@@ -756,22 +888,37 @@ document.addEventListener('click', async e => {
     case 'go': return go();
     case 'tonext': { const nf = nextFixture(W, W.user); return simTo(nf ? nf.wk : 'draw', false); }
     case 'ahead': return open('ahead', { title: 'Sim ahead' });
-    case 'close': if (O?.kind === 'winter' && O.deals) VO.takeDeal(W, O.deals[O.pick]); if (LM) { clearTimeout(LM.timer); LM = null; } return close();
+    case 'close': if (O?.kind === 'winter' && O.deals) VO.takeDeal(W, O.deals[O.pick]); if (LM && O?.kind === 'live') { clearTimeout(LM.timer); LM = null; } return close();
+    case 'back': return goBack();
+    case 'find': return open('find', { title: 'Find' });
+    case 'sound': { SND.setSound(!SND.soundOn()); document.querySelectorAll('.snd').forEach(x => x.setAttribute('aria-pressed', SND.soundOn())); return crowd(); }
+    case 'backup': { open('backup', { title: 'Back up your career' }); const o = O; o.text = await SV.exportCode(W); if (O === o) renderSheet(); return; }
+    case 'savefile': if (await SV.backupFile(O.text, `gaa-manager-${tn(W.user).toLowerCase().replace(/[^a-z]+/g, '-')}-${W.year}.txt`)) backedUp('Backup saved'); return;
+    case 'copysave': try { await navigator.clipboard.writeText(O.text); backedUp('Save copied'); } catch { $('#exp').select(); toast('Select all and copy the text'); } return;
+    case 'bringback': return load(old);
     case 'repair': repairSheet(W, W.user); save(); return O ? renderSheet() : render();
     case 'autopick': autoPick(W, W.user); S.sel = null; save(); return render();
     case 'auto': W.auto = b.checked; save(); return;
-    case 'totactics': O = null; S.tab = 'squad'; S.squad = 'tactics'; return render();
+    case 'totactics': leave(true); O = null; S.tab = 'squad'; S.squad = 'tactics'; return render();
     case 'live': return startLive(O.f);
-    case 'quick': { const f = O.f; if (HURL()) L.playFixture(W, f); else { const m = L.newMatch(W, f); m.film = true; runTo(m); L.applyMatch(W, f, m); LASTM = { m, id: f.id }; HL.warm(); } save(); O = null; render(); return open('fx', { id: f.id, title: 'Result' }); }
+    case 'quick': { const f = O.f; if (HURL()) L.playFixture(W, f); else { const m = L.newMatch(W, f); m.film = true; runTo(m); L.applyMatch(W, f, m); LASTM = { m, id: f.id }; HL.warm(); } save(); reset(); render(); return open('fx', { id: f.id, title: 'Result' }); }
+    case 'asksoff': setAsks(false); toast('Your selectors have it. Turn it back on under Tactics.'); return decide(LM.m.ask?.def);
+    case 'lasks': return setAsks(b.checked);
     case 'pause': LM.paused = !LM.paused; LM.ht = false; renderSheet(); return tickLive();
     case 'lauto': LM.m.s[LM.us].auto = b.checked; LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'auto', on: b.checked }); return;
     case 'subcancel': LM.subOut = null; return renderSheet();
     case 'reel': { const m = LM ? LM.m : LASTM?.m; if (m) { if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); playClips(m, HL.reel(m), () => {}); } return; }
-    case 'livedone': LM = null; O = null; render(); return;
+    case 'livedone': { const f = LM.f; LM = null; reset(); render(); if (W.uni && f.stage === 'F' && f.res?.win === W.user) { SND.cheer(true); open('cup', { f, title: 'Champions' }); } return; }
+    case 'skill': return open('skill', { title: 'A new skill' });
+    case 'you': return open('you', { title: 'You as a manager' });
+    case 'race': return open('race', { title: 'All-Stars race' });
+    case 'book': return open('book', { title: 'Record book' });
+    case 'nightnext': if (++O.st >= 8) { W.aw.seen = W.year; save(); } renderSheet(); return $('#sheet .sheet')?.scrollTo(0, 0);
+    case 'nightend': O.st = 8; W.aw.seen = W.year; save(); renderSheet(); return $('#sheet .sheet')?.scrollTo(0, 0);
     case 'nextseason': {
-      const kept = MV.closeYear(W); SC.partyOver(W); ST.winter(W); DESK.clear(W); const heard = [...kept, ...(advanceYear(W) || [])]; if (W.uni) MV.winterMoves(W); if (W.uni) W.uni.startRank = VO.countyRank(W, W.user);
+      const kept = MV.closeYear(W); SC.partyOver(W); ST.winter(W); DESK.clear(W); const heard = [...kept, ...(advanceYear(W) || [])]; if (W.uni) MV.winterMoves(W); if (W.uni) W.uni.startRank = VO.countyRank(W, W.user); aims();
       L.note(W, `The ${W.year} season begins. League round 1 is on the weekend of ${weekLabel(W, 1)}.`); heard.slice().reverse().forEach(t => L.note(W, t, 'world'));
-      save(); O = null; S.tab = 'home'; render();
+      save(); reset(); S.tab = 'home'; render(); scrollTo(0, 0);
       return W.uni ? open('winter', { title: `${W.year} pre-season`, heard, deals: W.uni.deal ? null : VO.dealOptions(W), pick: 0 }) : undefined;
     }
     case 'leadcall': { const l = LD.call(W, W.mv.talks.find(x => x.id === O.tid)); save(); if (l) toast(l); return renderSheet(); }
@@ -787,19 +934,37 @@ document.addEventListener('click', async e => {
     case 'staff': return open('staff', { title: 'Backroom team' });
     case 'handall': { const r = items().filter(x => x.d && !x.vital).map(x => DG.decide(W, x.d.id)).filter(Boolean); r.forEach(x => L.note(W, x.text, 'staff')); save(); toast(`Your team handled ${r.length}`); return render(); }
     case 'letthem': { const x = DESK.waiting(W).find(p => p.id === O.sid), r = x && DG.decide(W, O.sid); if (r) { O.head = x.t; O.done = `${r.by.n} decides. ${r.text.slice(x.t.length + 2).replace(/^./, c => c.toUpperCase())}`; L.note(W, r.text, 'staff'); save(); } return renderSheet(); }
+    case 'pro': save(); try { localStorage.setItem('gaam.mode', 'pro'); } catch {} return location.reload();
     case 'story': return open('career', { title: 'Your story' });
     case 'save': save(); return toast('Saved');
-    case 'export': { const code = await SV.exportCode(W); $('#exp').innerHTML = `<textarea readonly aria-label="Save code">${esc(code)}</textarea><p class="sub">Copy this code and keep it somewhere safe.</p>`; try { await navigator.clipboard.writeText(code); toast('Copied'); } catch {} return; }
-    case 'import': { try { W = await SV.importCode($('#imp').value); save(); document.body.classList.remove('onboard'); O = null; render(); toast('Loaded'); } catch (err) { toast('That code did not load'); } return; }
-    case 'newgame': if (confirmNew()) { SV.clearLocal(); W = null; P = null; S.seed = null; O = null; render(); } return;
+    case 'import': return load($('#imp').value);
+    case 'newgame': if (confirmNew()) { old = JSON.stringify(W); SV.clearLocal(undefined, old); W = null; P = null; S.seed = null; S.more = null; reset(); render(); scrollTo(0, 0); } return;
   }
 });
+// Opens a backup or the career you put aside. The one it replaces is kept, in case that was a mistake.
+async function load(text) {
+  try { const N = await SV.importCode(text || ''); if (N.pro) throw new Error('pro'); const was = W; if (was) { old = JSON.stringify(was); await SV.clearLocal(undefined, old); } else old = null; W = N; } catch (e) { return toast(e.message === 'pro' ? 'That is a Be a player career. Open it there.' : 'That save did not load'); }
+  note = ''; document.body.classList.remove('onboard'); reset(); S.tab = 'home'; S.more = null; save(); aims(); render(); scrollTo(0, 0); toast('Career loaded');
+}
+document.addEventListener('change', async e => { if (e.target.id === 'impf' && e.target.files[0]) load(await e.target.files[0].text()); });
+document.addEventListener('input', e => { if (e.target.id === 'findq') { O.q = e.target.value; $('#findres').innerHTML = F.results(W, O.q, seen, badge); } });
+document.addEventListener('visibilitychange', () => { if (!LM || LM.m.done) return; if (document.hidden) { clearTimeout(LM.timer); SND.level(0, 0.05); } else if (O?.kind === 'live') { crowd(); if (!HL.active()) tickLive(); } });
+initBack(() => !!W && (!!O || trail.length > 0 || S.tab !== 'home'), () => {
+  if (HL.active()) return HL.pause(true);
+  if (O?.kind === 'live' && LM && !LM.m.done) { LM.paused = true; clearTimeout(LM.timer); renderSheet(); return toast('Match paused'); }
+  if (O) return $('.sheet .sbar [data-act="close"]')?.click();
+  goBack();
+});
 let newArm = 0, cutArm = '';
-function confirmNew() { if (Date.now() - newArm < 4000) return true; newArm = Date.now(); toast('Tap again to replace your career'); return false; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && O && !(O.kind === 'live' && LM && !LM.m.done)) { if (LM) { clearTimeout(LM.timer); LM = null; } close(); } });
+function confirmNew() { if (Date.now() - newArm < 4000) return true; newArm = Date.now(); toast('Tap again to start a new game'); return false; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && O && !(O.kind === 'live' && LM && !LM.m.done)) { $('.sheet .sbar [data-act="close"]')?.click(); } });
 
 // ---------- boot ----------
 try { const t = localStorage.getItem('gaam.theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
-W = SV.loadLocal();
+try { W = await SV.loadLocal(); } catch (e) { note = `${e.message} It has been left as it is until you start a new one.`; }
+if (W) aims();
 initSwipe();
+DU.init(() => O, renderSheet);
+GD.init(() => ({ W, S, O, busy: HL.active() || !!stopMini, todo: W ? items().length : 0, swipe: swipeOn(), render, close: () => { trail = []; O = null; }, toast }));
 render();
+SV.lastCareer().then(t => { old = t; if (t && !W && !P) render(); });

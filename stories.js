@@ -2,13 +2,14 @@
 // Each career shuffles its own deck, and endings depend on your choices, on who is involved and on luck.
 // Real players only ever get harmless parts. Anything that puts a player in a bad light, or takes one away, is cast
 // with generated players and invented people.
-import { SCANDALS } from './scandals.js?v=20261222071146';
-import { CONFIG } from './config.js?v=20261222071146';
-import { rng, hash } from './rng.js?v=20261222071146';
-import { ratingFor } from './gen.js?v=20261222071146';
-import { squadOf } from './world.js?v=20261222071146';
-import * as UNI from './universe.js?v=20261222071146';
-import { mood } from './voices.js?v=20261222071146';
+import { SCANDALS } from './scandals.js?v=20261224173726';
+import { TALES } from './tales.js?v=20261224173726';
+import { CONFIG } from './config.js?v=20261224173726';
+import { rng, hash } from './rng.js?v=20261224173726';
+import { ratingFor } from './gen.js?v=20261224173726';
+import { squadOf } from './world.js?v=20261224173726';
+import * as UNI from './universe.js?v=20261224173726';
+import { mood } from './voices.js?v=20261224173726';
 
 const { clamp, he, his, surname } = UNI;
 const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -149,7 +150,7 @@ export const ARCS = {
 
 // ---------- running them ----------
 const run = (W, s) => ARCS[s.k][s.step](ctx(W, s, s.step));
-Object.assign(ARCS, SCANDALS);
+Object.assign(ARCS, SCANDALS, TALES);
 export const pending = W => (W.uni?.st?.act || []).filter(s => s.wait).map(s => ({ s, d: run(W, s) }));
 export const storyById = (W, id) => (W.uni?.st?.act || []).find(s => s.id === id);
 
@@ -172,6 +173,7 @@ export function start(W, k) {
   const st = state(W), now = clock(W), s = { id: ++st.n, k, step: 'a', y: W.year, at: now, v: {}, wait: true, until: now + 3 }, v = ARCS[k].cast(ctx(W, s, 'cast'));
   if (!v) return null; s.v = v; st.act.push(s); return s;
 }
+// A storyline comes round again only after three quarters of the others have had their turn.
 export function storyWeek(W) {
   if (!W.uni || !W.user) return [];
   const st = state(W), out = [], now = clock(W), U = CONFIG.universe, r = rng(hash(W.seed, 'deck', now));
@@ -184,8 +186,8 @@ export function storyWeek(W) {
     if (d.ch) { s.wait = true; s.until = now + U.storyDue + 1; } else settle(W, s, d, out);
   }
   if (st.act.length < U.maxStories && now - st.last >= 2 && W.wk < 25 && r.chance(U.storyChance)) {
-    const deck = Object.keys(ARCS).filter(k => !st.used.slice(-18).includes(k) && !st.act.some(s => s.k === k));
-    for (let i = 0; i < 6 && deck.length; i++) {
+    const deck = Object.keys(ARCS).filter(k => !st.used.slice(-Math.floor(Object.keys(ARCS).length * 0.75)).includes(k) && !st.act.some(s => s.k === k));
+    for (let i = 0; i < 12 && deck.length; i++) {
       const k = r.weighted(deck.map(k => [k, ARCS[k].w])); deck.splice(deck.indexOf(k), 1);
       const s = { id: ++st.n, k, step: 'a', y: W.year, at: now, v: {}, wait: false }, v = ARCS[k].cast(ctx(W, s, 'cast'));
       if (!v) continue;

@@ -1,9 +1,9 @@
 // Team sheet, fitness and the weekly club tick.
-import { CONFIG } from './config.js?v=20261222071146';
-import { ratingFor, legs } from './gen.js?v=20261222071146';
+import { CONFIG } from './config.js?v=20261224173726';
+import { ratingFor, legs } from './gen.js?v=20261224173726';
 
 export const BENCH = 11; // a match-day panel of 26: fifteen starters and eleven on the bench
-export const available = p => p && !p.inj;
+export const available = p => p && !p.inj && !p.ban; // ban: matches still to sit out after a straight red
 // A player out of his own line plays a few points below his rating.
 export const fit = (p, line) => ratingFor(p, line) - (p.line === line ? 0 : (line === 'GK' || p.line === 'GK') ? 30 : 5);
 
@@ -30,7 +30,7 @@ export function autoPick(W, id) {
 export function sheetIssues(W, id) {
   const t = W.teams[id], out = [];
   if (!t.sheet) return ['No team picked'];
-  t.sheet.xi.forEach((pid, i) => { const p = W.players[pid]; if (!p) out.push(`No one at ${CONFIG.slotNames[i]}`); else if (p.inj) out.push(`${p.n} is injured`); });
+  t.sheet.xi.forEach((pid, i) => { const p = W.players[pid]; if (!p) out.push(`No one at ${CONFIG.slotNames[i]}`); else if (p.inj) out.push(`${p.n} is injured`); else if (p.ban) out.push(`${p.n} is suspended`); });
   return out;
 }
 // Swaps injured or missing players for the best available, keeping the rest of the user's picks.

@@ -9,8 +9,8 @@ const EDGE = 24;       // leave the screen edges to the phone's own back gesture
 const LOCK = 10;       // movement before a drag counts as sideways
 const PAGE = 72, FLICK = 0.5, FLICK_MIN = 32;
 const ROWS = ['choose', 'ans', 'fall', 'pitch', 'word'].map(k => `.sheet .opts button[data-${k}]:not(:disabled)`).join(',');
-const IGNORE = 'canvas,input,textarea,select,.seg,.mctl,.sbar,.hl,[data-noswipe]';
-const BACK = '.sheet[data-kind=player],.sheet[data-kind=fx],.sheet[data-kind=career],.sheet[data-kind=staff]';
+const IGNORE = '.dz,canvas,input,textarea,select,.seg,.mctl,.sbar,.hl,[data-noswipe]';
+const BACK = '.sheet[data-kind=county],.sheet[data-kind=counties],.sheet[data-kind=race],.sheet[data-kind=book],.sheet[data-kind=you],.sheet[data-kind=player],.sheet[data-kind=fx],.sheet[data-kind=career],.sheet[data-kind=staff]';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (s, r = document) => r.querySelector(s);

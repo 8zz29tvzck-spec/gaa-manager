@@ -1,12 +1,12 @@
 // Plays highlight clips over the match screen: the stage, the clock, the scoreboard that waits for the clip, and the switch between 2D and 3D.
 // app.js decides when a clip plays; this file never touches the match itself.
-import { buildClip, kits, wanted, whole } from './highlights.js?v=20261222071146';
-import { create2D } from './pitch2d.js?v=20261222071146';
+import { buildClip, kits, wanted, whole } from './highlights.js?v=20261224173726';
+import { create2D } from './pitch2d.js?v=20261224173726';
 
 const KEY = 'gaam.hl', calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches; let P = null, load3 = null, A = null;
 export function prefs() { if (P) return P; let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {} return (P = { mode: ['off', '2d', '3d'].includes(s.mode) ? s.mode : calm() ? 'off' : '3d', scores: !!s.scores, cam: s.cam === 'behind' ? 'behind' : 'tv' }); }
 export function setPref(k, v) { prefs()[k] = v; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} if (k === 'mode') warm(); }
-const get3D = () => (load3 ||= import('./pitch3d.js?v=20261222071146').catch(e => { load3 = null; throw e; })); // about 580 KB before compression, so only fetched by people who use it
+const get3D = () => (load3 ||= import('./pitch3d.js?v=20261224173726').catch(e => { load3 = null; throw e; })); // about 580 KB before compression, so only fetched by people who use it
 export const warm = () => { if (prefs().mode === '3d') get3D().catch(() => {}); };
 export const reel = (m, all) => m.ev.filter(e => (all ? wanted(e, false) || wanted(e, true) : wanted(e, prefs().scores)));
 export const active = () => !!A;
@@ -15,9 +15,9 @@ function wanted1(e) { return wanted(e, prefs().scores); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), el = id => document.getElementById(id), score = s => `${s.g}-${String(s.p).padStart(2, '0')}`;
 
 // teams: the two counties, home first. before: the score to show until the clip says otherwise. text(e): the commentary line for an event.
-export function play({ m, teams, plays, before, text, onEnd }) {
+export function play({ m, teams, plays, before, text, onSound, onEnd }) {
   stop(); const zero = [{ g: 0, p: 0 }, { g: 0, p: 0 }];
-  A = { m, teams, plays, text, onEnd, i: 0, kit: kits(teams[0].colours, teams[1].colours), shown: before || zero, t: 0, mark: 0, paused: false, clip: null, view: null, last: 0, raf: 0, ready: false, wait: 0 };
+  A = { m, teams, plays, text, onSound, onEnd, i: 0, kit: kits(teams[0].colours, teams[1].colours), shown: before || zero, t: 0, mark: 0, paused: false, clip: null, view: null, last: 0, raf: 0, ready: false, wait: 0 };
   const s = document.createElement('div'); s.className = 'hl'; s.id = 'hl'; s.dataset.noswipe = ''; s.setAttribute('role', 'dialog'); s.setAttribute('aria-label', 'Match highlight');
   s.innerHTML = `<div class="hl-top"><b id="hl-h"></b><span id="hl-tag"></span><b id="hl-a"></b></div><div class="hl-pitch" id="hl-pitch"></div><span class="hl-name" id="hl-name" hidden></span><div class="hl-flash" id="hl-flash" hidden></div>
     <div class="hl-foot"><div class="hl-bar"><i id="hl-bar"></i></div><p class="hl-cap" id="hl-cap" aria-live="polite"></p><div class="hl-ctl" id="hl-ctl"></div></div>`;
@@ -65,6 +65,7 @@ function draw() {
   el('hl-bar').style.transform = `scaleX(${a.t / a.clip.dur})`;
 }
 function fire(k) {
+  A.onSound?.(k, A.clip.e.side);
   if (k.sc) { A.shown = k.sc; board(); } if (k.txt) el('hl-cap').textContent = k.txt; const side = A.clip.e.side, c = A.kit[side];
   if (k.kind === 'score') flash({ goal: 'GOAL', two: 'TWO POINTS', point: 'POINT' }[k.kind2], c); else if (k.kind === 'wide') flash('WIDE'); else if (k.kind === 'save') flash('SAVED'); else if (k.kind === 'turn') flash(k.steal ? 'KICK-OUT WON' : 'TURNOVER'); else if (k.kind === 'card') flash('BLACK CARD'); else if (k.kind === 'strike' || k.kind === 'say') flash(null);
 }

@@ -9,5 +9,5 @@ for f in list(root.glob('*.js')) + list(root.glob('data/*.js')):
     s = f.read_text(); n = pat.sub(lambda m: f"{m.group(1)}{m.group(2)}?v={v}{m.group(4)}", s)
     if n != s: f.write_text(n)
 idx = root / 'index.html'; s = idx.read_text()
-idx.write_text(re.sub(r'src="app\.js(\?v=\w+)?"', f'src="app.js?v={v}"', s))
+idx.write_text(re.sub(r'src="(?:app|main)\.js(\?v=\w+)?"', f'src="main.js?v={v}"', s))
 print('stamped', v)
