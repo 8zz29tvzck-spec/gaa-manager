@@ -1,10 +1,10 @@
 // What you do with the week. One choice, and it stays until you change it: rest, running, set plays, the young lads or a bit of everything.
 // Also the club games you can go to once your own season is over, which fill a notebook of men to ring in the winter.
 // State: W.tr = { cty, k, base, say, watch }. Every number is a game estimate.
-import { rng, hash } from './rng.js?v=20261224125137';
-import { ratingFor, makePlayer, resetIds, getNextId } from './gen.js?v=20261224125137';
-import { clamp, shift } from './universe.js?v=20261224125137';
-import { outOf } from './season.js?v=20261224125137';
+import { rng, hash } from './rng.js?v=20261224125525';
+import { ratingFor, makePlayer, resetIds, getNextId } from './gen.js?v=20261224125525';
+import { clamp, shift } from './universe.js?v=20261224125525';
+import { outOf } from './season.js?v=20261224125525';
 
 export const PLAN = {
   mix: ['A bit of everything', 'Nothing gained, nothing lost.'],

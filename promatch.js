@@ -1,17 +1,17 @@
 // Be a player: a match, played through the decisions that come to you. The engine plays the game; at your moments it stops, and your choice goes in.
-import { CONFIG } from './config.js?v=20261224125137';
-import { rng, hash } from './rng.js?v=20261224125137';
-import { ratingFor, WEIGHTS } from './gen.js?v=20261224125137';
-import { createMatch, step, act, total, summary, doSub } from './engine.js?v=20261224125137';
-import { fit } from './club.js?v=20261224125137';
-import { teamRating } from './world.js?v=20261224125137';
-import { sideFor } from './loop.js?v=20261224125137';
-import { matchSeed, subsFor, rulesOf } from './season.js?v=20261224125137';
-import * as UNI from './universe.js?v=20261224125137';
-import { C, ME, RIV, clamp, r1, me, rating, surname, first, working, times, sum, signatures, bump, nameOf } from './procore.js?v=20261224125137';
-import { COMPS, panelOf, side, opponentSide, myTeam, rivalPlayer } from './proteams.js?v=20261224125137';
-import { MOMENTS, STEPS, LATE, PRE, HALFTIME } from './data/promatch.js?v=20261224125137';
-import { MOMENTS2, STEPS2 } from './data/promatch2.js?v=20261224125137';
+import { CONFIG } from './config.js?v=20261224125525';
+import { rng, hash } from './rng.js?v=20261224125525';
+import { ratingFor, WEIGHTS } from './gen.js?v=20261224125525';
+import { createMatch, step, act, total, summary, doSub } from './engine.js?v=20261224125525';
+import { fit } from './club.js?v=20261224125525';
+import { teamRating } from './world.js?v=20261224125525';
+import { sideFor } from './loop.js?v=20261224125525';
+import { matchSeed, subsFor, rulesOf } from './season.js?v=20261224125525';
+import * as UNI from './universe.js?v=20261224125525';
+import { C, ME, RIV, clamp, r1, me, rating, surname, first, working, times, sum, signatures, bump, nameOf } from './procore.js?v=20261224125525';
+import { COMPS, panelOf, side, opponentSide, myTeam, rivalPlayer } from './proteams.js?v=20261224125525';
+import { MOMENTS, STEPS, LATE, PRE, HALFTIME } from './data/promatch.js?v=20261224125525';
+import { MOMENTS2, STEPS2 } from './data/promatch2.js?v=20261224125525';
 
 export const OPEN = [...MOMENTS, ...MOMENTS2], STEP = Object.fromEntries([...STEPS, ...STEPS2, ...LATE.filter(x => x.step)].map(x => [x.id, x])), LAST = LATE.filter(x => !x.step);
 const BIG = { SFC: 1, TC: 1, PROV: 1 };
@@ -53,7 +53,7 @@ export const skillFor = (w, ch) => ch[1].reduce((s, k) => s + w.pro.at[k], 0) / 
 export function chance(w, M, mo, ch) {
   const p = me(w), pos = shotFrom(M, ch), hard = ch[2] + (ch[7]?.hard || 0) + (C.kind[ch[3]] || 0) + (SHOTS.includes(ch[3]) && mo.on === 'a' ? shotCost(ch[3], pos, ch[7]?.put) : 0), late = LAST.includes(mo.src) || mo.src?.step;
   const o = M.m.s[M.side].on.find(x => x.p.id === ME), tired = o ? Math.max(0, (M.m.t - o.from) / 60 * (0.0016 - w.pro.at.stamina * 0.000011) * 10) : 0;
-  const v = C.base[mo.on] + (skillFor(w, ch) - theirs(M) - hard) * C.slope + p.form * 0.012 - tired * 0.1 - Math.max(0, 85 - p.cond) * 0.002 - (mo.on === 'a' ? (M.m.ps[ME]?.p || 0) * C.marked * 0.3 : 0), up = boosts(w, M, mo, ch).reduce((t, x) => t + x[1], 0);
+  const v = C.base[mo.on] + ((skillFor(w, ch) - theirs(M)) * (C.gain[ch[3]] || 1) - hard) * C.slope + p.form * 0.012 - tired * 0.1 - Math.max(0, 85 - p.cond) * 0.002 - (mo.on === 'a' ? (M.m.ps[ME]?.p || 0) * C.marked * 0.3 : 0), up = boosts(w, M, mo, ch).reduce((t, x) => t + x[1], 0);
   return clamp(v + up, 0.05, 0.95);
 }
 // Where a shot is struck from: the spot you are at, or the one the choice takes you to first.

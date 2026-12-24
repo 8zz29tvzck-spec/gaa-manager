@@ -32,9 +32,9 @@ export const MOMENTS2 = [
     ['Kick short and take the return', ['pass', 'pace'], -20, 'break', 'agoal', 'You get it back outside the arc, with the whole field in front of you.', 'The return never comes. {foe} does.', { to: [42, 0.6] }],
     ['Aim for the sideline', ['vision', 'pass'], 24, 'hold', 'lostko', 'Out it goes, and everyone is back in their place.', 'The wind brings it back in, and to them.', { to: [60, 0.95] }]] },
   { id: 'gkjoin', who: ['GK'], on: 'a', x: [41, 52], t: 'You are the extra man in attack. Everybody is marked except you, and everybody has noticed.', ch: [
-    ['Step up and hit it', ['range'], 7, 'two', 'wide', 'It is a goalkeeper\'s kick, and it goes a goalkeeper\'s distance. Two.', 'You will hear about that one.'],
-    ['Draw one of them, and slip it to {mate}', ['pass', 'vision'], -9, 'passist', 'lost', 'They finally come to you, and {mate} is free.', 'They were waiting for exactly that.', { no: 's_gkrace' }],
-    ['Give it back, and go home', ['pass'], -19, 'keep', 'lost', 'Sensible. A little disappointing for everybody.', 'It is cut out behind you.', { go: 'back' }]] },
+    ['Step up and hit it', ['range'], 8, 'two', 'wide', 'It is a goalkeeper\'s kick, and it goes a goalkeeper\'s distance. Two.', 'You will hear about that one.'],
+    ['Draw one of them, and slip it to {mate}', ['pass', 'vision'], -10, 'passist', 'lost', 'They finally come to you, and {mate} is free.', 'They were waiting for exactly that.', { no: 's_gkrace' }],
+    ['Give it back, and go home', ['pass'], -22, 'keep', 'lost', 'Sensible. A little disappointing for everybody.', 'It is cut out behind you.', { go: 'back' }]] },
   // ---------- backs ----------
   { id: 'bk_screen', who: BK, on: 'd', x: [16, 30], w: 'c', t: '{foe} runs you into a second forward, and suddenly there are two men and one of you.', ch: [
     ['Go through the gap after {foe}', ['pace', 'strength'], 6, 'won', 'apoint', 'You squeeze through and get there with the ball.', 'You run into him. He does not move.'],
@@ -78,20 +78,20 @@ export const MOMENTS2 = [
     ['Sell the dummy, and go anyway', ['pace', 'vision'], 0, 'on', 'lost', '{foe} buys it, wraps it, and takes it home.', '{foe} is not for turning.', { ok: 's_through', to: [18, 0] }],
     ['Wait for the runner', ['vision', 'pass'], 27, 'passist', 'keep', '{mate} comes around the back at full tilt. Over.', 'No runner. You recycle it.', { go: 'back' }]] },
   { id: 'fwturn', who: ['FF'], on: 'a', x: [14, 22], w: 'c', t: 'You have your back to goal on the edge of the large rectangle, and {foe} is leaning on you.', ch: [
-    ['Roll off the shoulder and shoot low', ['strength', 'kick'], 7, 'goal', 'saved', 'One turn, one shot, one corner.', 'The goalkeeper gets a boot to it.'],
-    ['Pop it over with the fist', ['strength', 'kick'], -20, 'point', 'wide', 'No swing, no time, one point.', 'It loops up, and down, on the wrong side.'],
-    ['Let him lean, and go down', ['strength'], 3, 'pen', 'lost', 'The whistle goes. {foe} cannot believe it. You can.', 'The referee tells you to get up.']] },
+    ['Roll off the shoulder and shoot low', ['strength', 'kick'], 2, 'goal', 'saved', 'One turn, one shot, one corner.', 'The goalkeeper gets a boot to it.'],
+    ['Pop it over with the fist', ['strength', 'kick'], -19, 'point', 'wide', 'No swing, no time, one point.', 'It loops up, and down, on the wrong side.'],
+    ['Let him lean, and go down', ['strength'], 5, 'pen', 'lost', 'The whistle goes. {foe} cannot believe it. You can.', 'The referee tells you to get up.']] },
   { id: 'twotrap', who: MIDS, on: 'a', x: [42, 50], w: 'c', t: 'You are outside the arc, and they are all standing inside it with their arms up.', ch: [
-    ['Shoot over them', ['range', 'kick'], 9, 'two', 'wide', 'Fifteen people turn around and watch it go over.', 'Fifteen people turn around and watch it go wide.'],
+    ['Shoot over them', ['range', 'kick'], 10, 'two', 'wide', 'Fifteen people turn around and watch it go over.', 'Fifteen people turn around and watch it go wide.'],
     ['Go sideways, fast, until one of them breaks', ['pass', 'stamina'], -5, 'free', 'lost', 'Over and back, over and back, and somebody dives in.', 'Over and back, and straight to them.'],
-    ['Go through the middle', ['strength', 'pace'], -1, 'on', 'lost', 'The first tackle bounces off you, and the second is late.', 'You disappear into them. The ball does too.', { ok: 's_through', to: [20, 0] }]] },
+    ['Go through the middle', ['strength', 'pace'], -5, 'on', 'lost', 'The first tackle bounces off you, and the second is late.', 'You disappear into them. The ball does too.', { ok: 's_through', to: [20, 0] }]] },
   { id: 'fffree', who: ['FF', 'HF'], on: 'a', x: [22, 38], t: 'A free, right in your range, and {foe} is standing two metres closer than allowed.', ch: [
     ['Kick it anyway', ['free'], 0, 'point', 'wide', 'Up over {foe}, and over the bar.', 'You were thinking about {foe}, and so was the ball.', { put: 1 }],
     ['Ask for the fifty metres', ['vision'], 16, 'on', 'nothing', 'The referee waves it all the way up. Tap it over.', 'The referee tells {foe} to move back, and that is all.', { ok: 's_square', to: [13, 0] }],
     ['Tap it quickly to {mate}', ['pass', 'vision'], -11, 'passist', 'lost', 'Nobody was ready except {mate}.', '{mate} was not ready either.']] },
   { id: 'ffrebound', who: ['FF', 'HF', 'MF'], on: 'a', x: [5, 12], w: 'c', t: 'The shot drops short, off the post, and it is bouncing in the square.', ch: [
-    ['Flick it before it lands', ['catch', 'kick'], 10, 'goal', 'saved', 'A hand, a deflection, a goal. It counts the same.', 'Straight up in the air, and into the goalkeeper\'s arms.'],
-    ['Win it, and pop it over', ['strength', 'catch'], -28, 'point', 'lost', 'You take the hit and the point.', 'You take the hit.'],
+    ['Flick it before it lands', ['catch', 'kick'], 7, 'goal', 'saved', 'A hand, a deflection, a goal. It counts the same.', 'Straight up in the air, and into the goalkeeper\'s arms.'],
+    ['Win it, and pop it over', ['strength', 'catch'], -27, 'point', 'lost', 'You take the hit and the point.', 'You take the hit.'],
     ['Punch it back to the runner', ['vision', 'pass'], 4, 'gassist', 'lost', '{mate} meets it at full speed. The net does the rest.', 'The runner is still running. The ball is gone.']] },
   { id: 'ffisolate', who: ['FF'], on: 'a', x: [18, 30], w: 'w', t: 'Everybody has cleared out. It is you, {foe} and thirty metres of grass.', ch: [
     ['Take {foe} on the outside', ['pace', 'kick'], 7, 'point', 'wide', 'Around the outside, and over off the running foot.', 'You run out of pitch before you run out of {foe}.'],
@@ -102,9 +102,9 @@ export const MOMENTS2 = [
     ['Stand between him and home', ['vision', 'mark'], -20, 'hold', 'pass', 'He has to go sideways, and then he has to go back.', 'He goes past, and you jog after him.'],
     ['Pick up the man he is looking at', ['mark', 'vision'], -2, 'won', 'pass', 'He throws it to you. He actually throws it to you.', 'He was looking at the other one.']] },
   { id: 'ffrun', who: ['FF', 'HF'], on: 'x', t: '{mate} has the ball on the wing, and has not seen you yet. {foe} has.', ch: [
-    ['Run to the far post', ['pace', 'vision'], 31, 'goal', 'nothing', 'The ball arrives as you do. One touch. Goal.', 'The ball goes to the near post.'],
-    ['Show for the short one', ['pass', 'pace'], -26, 'point', 'nothing', 'Give, go, get it back, and over.', '{mate} takes the shot himself.'],
-    ['Drag {foe} out of the way', ['vision', 'stamina'], -28, 'passist', 'nothing', 'You take two of them with you, and {mate} walks in and points.', 'Nobody follows you. That is a little hurtful.']] },
+    ['Run to the far post', ['pace', 'vision'], 27, 'goal', 'nothing', 'The ball arrives as you do. One touch. Goal.', 'The ball goes to the near post.'],
+    ['Show for the short one', ['pass', 'pace'], -23, 'point', 'nothing', 'Give, go, get it back, and over.', '{mate} takes the shot himself.'],
+    ['Drag {foe} out of the way', ['vision', 'stamina'], -26, 'passist', 'nothing', 'You take two of them with you, and {mate} walks in and points.', 'Nobody follows you. That is a little hurtful.']] },
   // ---------- off the ball ----------
   { id: 'x_shape', who: ['GK', ...BK], on: 'x', t: 'Nobody is picking up their number eleven. You can see it. Nobody else can.', ch: [
     ['Sort it out yourself, loudly', ['vision'], 16, 'lift', 'nothing', 'Fingers pointing, arms waving. By the next ball he is marked.', 'Everybody hears you. Nobody listens.'],

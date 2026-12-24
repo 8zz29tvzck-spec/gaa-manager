@@ -1,6 +1,6 @@
 // Mini games: hurling frees and camogie shots at goal. Each is a quick score to beat, played with one swipe.
 // They stand on their own: nothing here touches a football career. strike() and shot() are pure, so they can be tested.
-import { rng } from './rng.js?v=20261224125137';
+import { rng } from './rng.js?v=20261224125525';
 
 export const GAMES = {
   hurling: { n: 'Hurling: over the bar', d: 'Ten frees, further out each time. Swipe up to strike: direction aims, length is power. Mind the wind.', max: 10, goes: 10 },

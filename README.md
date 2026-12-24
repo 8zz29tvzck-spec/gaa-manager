@@ -117,6 +117,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
 - `main.js` opens the manager game or the player career
 - `pro*.js`, `data/pro*.js`, `data/clubs.js` the player career
+- `tools/careers.mjs` whole careers simulated, `tools/choices.mjs` match decisions where one choice is too good
 - `rules.js` set pieces, cards, league trial rules and the choices they give you
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
 - `training.js` the week's work and club games; `board.js` the review after the league

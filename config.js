@@ -78,7 +78,7 @@ export const CONFIG = {
     gap: { key: 25, near: 21, far: 15 }, homeAt: 0.3, // how far below them a 16-year-old starts, and how much of that a strong county makes up
     grow: [[16, 0.17], [20, 0.18], [23, 0.15], [26, 0.09], [30, 0.03]], focus: 1.9, rest: 0.72, // share of the gap closed in a year, for what you work on and for the rest
     fade: { from: 30, pace: 1.5, stamina: 1.2, rest: 0.55 }, // points a year lost from the ceiling, growing each year
-    base: { a: 0.6, d: 0.6, k: 0.55, x: 0.62 }, slope: 0.0115, shot: { point: 0, two: 14, goal: 23, put: -9 }, kind: { goal: 9, gassist: 20, break: 6, pen: 5, passist: 4 }, // chance of a decision for a player level with the opposition, what each point is worth, and how hard each kind of shot is
+    base: { a: 0.6, d: 0.6, k: 0.55, x: 0.62 }, slope: 0.0115, gain: { goal: 0.45, gassist: 0.45, pen: 0.6, two: 0.7 }, shot: { point: 0, two: 14, goal: 19, put: -9 }, kind: { goal: 4, gassist: 18, break: 6, pen: 5, passist: 4 }, // gain: a big score depends less on skill, or the best players would only ever go for goal; chance of a decision for a player level with the opposition, what each point is worth, and how hard each kind of shot is
     dist: { point: [20, 0.95], two: [41, 1.7], goal: [8, 0.9] }, angle: 9, // metres where a shot starts to get harder, and how much a metre costs; the same for a tight angle
     follow: 4, moments: { start: 3, extra: 0.5, bench: 2 }, // longest run of decisions, and how many come up in a game
     hot: { up: 0.02, down: 0.015, max: 3 }, lift: 0.24, sig: { add: 0.2, max: 2 }, combo: 2, slots: [25, 70, 140],

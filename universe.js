@@ -2,9 +2,9 @@
 // Rolled from the career's seed: hidden potential, how each county drifts, the season's theme, rival managers, the job
 // you walk into and the people around your county. State lives in W.uni. Football only: old hurling saves have no W.uni.
 // Rival managers, chairs, journalists and supporters are invented people, never the real ones.
-import { CONFIG, COMP } from './config.js?v=20261224125137';
-import { rng, hash } from './rng.js?v=20261224125137';
-import { ATTRS, ratingFor, personName } from './gen.js?v=20261224125137';
+import { CONFIG, COMP } from './config.js?v=20261224125525';
+import { rng, hash } from './rng.js?v=20261224125525';
+import { ATTRS, ratingFor, personName } from './gen.js?v=20261224125525';
 
 const U = CONFIG.universe;
 export const MODES = U.modes;

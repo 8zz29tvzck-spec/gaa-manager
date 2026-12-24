@@ -12,33 +12,33 @@ const BK = ['FB', 'HB'], FW = ['HF', 'FF'], MID = ['HB', 'MF', 'HF'], OUT = ['FB
 export const MOMENTS = [
   // ---------- forwards and midfielders with the ball ----------
   { id: 'arcedge', who: ['MF', 'HF', 'FF'], on: 'a', x: [35, 39], w: 'c', t: 'You have the ball a few steps inside the arc, and {foe} is standing off you.', ch: [
-    ['Tap it over from here', ['kick'], -4, 'point', 'wide', 'Over the black spot. No fuss.', 'You hurry it, and it drifts past the post.'],
-    ['Step back outside the arc and shoot', ['range', 'kick'], 15, 'two', 'wide', 'Back, back, and over. The umpire reaches for the orange flag.', 'It never had the legs.', { to: [42, 0], go: 'back' }],
-    ['Take {foe} on', ['pace', 'strength'], 0, 'on', 'lost', 'A dip of the shoulder, and {foe} is behind you.', '{foe} gets a hand in, and the ball is gone.', { ok: 's_through', to: [20, 0] }]] },
+    ['Tap it over from here', ['kick'], -3, 'point', 'wide', 'Over the black spot. No fuss.', 'You hurry it, and it drifts past the post.'],
+    ['Step back outside the arc and shoot', ['range', 'kick'], 17, 'two', 'wide', 'Back, back, and over. The umpire reaches for the orange flag.', 'It never had the legs.', { to: [42, 0], go: 'back' }],
+    ['Take {foe} on', ['pace', 'strength'], -4, 'on', 'lost', 'A dip of the shoulder, and {foe} is behind you.', '{foe} gets a hand in, and the ball is gone.', { ok: 's_through', to: [20, 0] }]] },
   { id: 'arcwide', who: ['MF', 'HF', 'HB'], on: 'a', x: [41, 47], t: 'You take a pass outside the arc with your head up. There is time for one good look.', ch: [
-    ['Go for the two', ['range', 'kick'], 12, 'two', 'wide', 'It starts outside the post and comes back in. Two.', 'Good length. Wrong side.'],
-    ['Kick it in to {mate}', ['pass', 'vision'], -10, 'on', 'lost', 'Into the space in front, and {mate} is on it.', 'The full-back reads it, and is gone the other way.', { ok: 's_mateback', to: [18, 0.3] }],
-    ['Hold it and go again', ['pass'], -24, 'keep', 'lost', 'Over and back. They cannot get near it.', 'One pass too many.', { go: 'back' }]] },
+    ['Go for the two', ['range', 'kick'], 13, 'two', 'wide', 'It starts outside the post and comes back in. Two.', 'Good length. Wrong side.'],
+    ['Kick it in to {mate}', ['pass', 'vision'], -14, 'on', 'lost', 'Into the space in front, and {mate} is on it.', 'The full-back reads it, and is gone the other way.', { ok: 's_mateback', to: [18, 0.3] }],
+    ['Hold it and go again', ['pass'], -25, 'keep', 'lost', 'Over and back. They cannot get near it.', 'One pass too many.', { go: 'back' }]] },
   { id: 'cornerff', who: ['FF'], on: 'a', x: [16, 28], w: 'w', t: 'You win it in the corner with your back to goal. {foe} is touch-tight.', ch: [
     ['Turn and shoot off the outside of the boot', ['kick', 'strength'], 12, 'point', 'wide', 'You see the post once, and that is enough.', 'You are turning, falling and hoping. It goes wide.'],
     ['Turn inside and go at goal', ['pace', 'strength'], 4, 'on', 'lost', '{foe} buys the first step. You are along the end line.', '{foe} buys nothing.', { ok: 's_endline', to: [9, 0.6] }],
     ['Lay it back to {mate}', ['pass', 'vision'], -5, 'passist', 'lost', '{mate} takes it on the run and strokes it over.', 'The pass is behind {mate}, and they break.', { go: 'back' }]] },
   { id: 'highball', who: ['FF', 'HF', 'MF'], on: 'a', x: [10, 19], w: 'c', t: 'A high one is dropping on the edge of the square. {foe} is leaning on you, and you are leaning back.', ch: [
-    ['Go up and catch it', ['catch', 'strength'], -2, 'on', 'lost', 'You come down with it, and the goal is behind you.', '{foe} gets a fist to it.', { ok: 's_square', to: [11, 0] }],
-    ['Flick it on towards goal', ['catch', 'kick'], 11, 'goal', 'saved', 'The slightest touch. The goalkeeper is still looking at the sky.', 'A touch, and the goalkeeper holds it.'],
-    ['Break it down to {mate}', ['catch', 'vision'], -12, 'passist', 'lost', 'Knocked into the path of {mate}, who does the rest.', 'You break it down to a crowd of them.']] },
+    ['Go up and catch it', ['catch', 'strength'], -10, 'on', 'lost', 'You come down with it, and the goal is behind you.', '{foe} gets a fist to it.', { ok: 's_square', to: [11, 0] }],
+    ['Flick it on towards goal', ['catch', 'kick'], 7, 'goal', 'saved', 'The slightest touch. The goalkeeper is still looking at the sky.', 'A touch, and the goalkeeper holds it.'],
+    ['Break it down to {mate}', ['catch', 'vision'], -14, 'passist', 'lost', 'Knocked into the path of {mate}, who does the rest.', 'You break it down to a crowd of them.']] },
   { id: 'loopround', who: ['HF', 'MF', 'HB'], on: 'a', x: [34, 39], t: '{mate} is carrying it across, and the whole defence is following. You could come around on the outside.', ch: [
     ['Loop around outside the arc', ['range', 'stamina'], 18, 'two', 'wide', 'The hand-pass is perfect, and so is the strike. Two.', 'You get the pass and the space. Not the points.', { to: [43, 0.2], go: 'back' }],
-    ['Cut inside off the shoulder', ['pace', 'vision'], 1, 'on', 'lost', 'You take it at full speed, and there is only one between you and goal.', 'It is behind you, and the ball is on the ground.', { ok: 's_through', to: [21, 0] }],
+    ['Cut inside off the shoulder', ['pace', 'vision'], 0, 'on', 'lost', 'You take it at full speed, and there is only one between you and goal.', 'It is behind you, and the ball is on the ground.', { ok: 's_through', to: [21, 0] }],
     ['Hold your run, and stay back', ['vision', 'stamina'], -25, 'keep', 'lost', '{mate} turns out of trouble and finds you. You start again.', '{mate} is swallowed up, with nobody near.', { go: 'back' }]] },
   { id: 'fouled', who: FW, on: 'a', x: [18, 34], t: 'The whistle goes. {foe} has pulled you down. The ball is at your feet, and they are all looking at the referee.', ch: [
     ['Solo and go', ['pace', 'vision'], -5, 'on', 'lost', 'Four steps before anybody moves. They are backing away.', 'You run into the only one of them who was watching.', { ok: 's_through', to: [16, 0] }],
     ['Take the free yourself', ['free'], -3, 'point', 'wide', 'Three steps back, two to the side, over.', 'You pull it.', { put: 1 }],
     ['Leave it to the usual free-taker', ['vision'], -1, 'free', 'keep', 'You hand it over. That is what he is there for.', 'You hand it over.', { go: 'back' }]] },
   { id: 'longfree', who: ['HF', 'FF', 'MF', 'GK'], on: 'a', x: [43, 50], t: 'A free, outside the arc. {k} is making a shape with both arms that could mean anything.', ch: [
-    ['Have a go for two', ['free', 'range'], 0, 'two', 'wide', 'It hangs, and it holds. Two.', 'Straight, and short.', { put: 1 }],
-    ['Work it short to {mate}', ['pass', 'vision'], -4, 'passist', 'keep', 'Two quick passes, and {mate} is in front of the posts. Over.', 'It comes to nothing, but you still have it.'],
-    ['Drop it in on the square', ['pass', 'vision'], 8, 'gassist', 'lost', 'It drops on the goalkeeper\'s head, and {mate} is first to it. Goal.', 'Their full-back has been waiting all day for one of those.', { go: 'goal' }]] },
+    ['Have a go for two', ['free', 'range'], 1, 'two', 'wide', 'It hangs, and it holds. Two.', 'Straight, and short.', { put: 1 }],
+    ['Work it short to {mate}', ['pass', 'vision'], -3, 'passist', 'keep', 'Two quick passes, and {mate} is in front of the posts. Over.', 'It comes to nothing, but you still have it.'],
+    ['Drop it in on the square', ['pass', 'vision'], 6, 'gassist', 'lost', 'It drops on the goalkeeper\'s head, and {mate} is first to it. Goal.', 'Their full-back has been waiting all day for one of those.', { go: 'goal' }]] },
   { id: 'overlap', who: ['HB', 'FB', 'MF'], on: 'a', x: [30, 46], w: 'w', t: 'You have carried it from your own half, and there is still nobody on you.', ch: [
     ['Keep going until somebody stops you', ['stamina', 'pace'], 5, 'on', 'lost', 'They keep backing off, so you keep going.', 'Somebody stops you, with interest.', { ok: 's_through', to: [22, 0.2] }],
     ['Kick it across to {mate}', ['pass', 'vision'], 2, 'passist', 'lost', 'A long diagonal ball. {mate} has time to pick a side.', 'It hangs, and {foe} is under it.', { to: [26, -0.4] }],
@@ -48,35 +48,35 @@ export const MOMENTS = [
     ['Run it yourself', ['pace', 'stamina'], -1, 'on', 'lost', 'Forty metres on, you still have it.', 'You are caught from behind.', { ok: 's_twoonone', to: [24, 0] }],
     ['Slow it down', ['vision'], -20, 'keep', 'keep', 'Your legs needed that. So did everyone else\'s.', 'You turn back. Half the crowd groans.', { go: 'back' }]] },
   { id: 'crossfield', who: ['MF', 'HF', 'HB'], on: 'a', x: [41, 52], w: 'w', t: 'Everyone is on your side of the pitch. {mate} is alone on the far side, with one arm up.', ch: [
-    ['Switch it with one kick', ['pass', 'range'], 3, 'passist', 'lost', 'Fifty metres, on the chest. {mate} takes a hop and puts it over.', 'Cut out. That is a long run back.', { to: [30, -0.7] }],
-    ['Work it over by hand', ['vision', 'pass'], -24, 'keep', 'lost', 'By the time it gets there {mate} is marked, but you still have it.', 'They press, and somebody panics.', { go: 'back' }],
-    ['Go for it yourself from here', ['range'], 5, 'two', 'wide', 'From out there? Yes, from out there.', 'From out there? No.', { needTwo: 1 }]] },
+    ['Switch it with one kick', ['pass', 'range'], 1, 'passist', 'lost', 'Fifty metres, on the chest. {mate} takes a hop and puts it over.', 'Cut out. That is a long run back.', { to: [30, -0.7] }],
+    ['Work it over by hand', ['vision', 'pass'], -27, 'keep', 'lost', 'By the time it gets there {mate} is marked, but you still have it.', 'They press, and somebody panics.', { go: 'back' }],
+    ['Go for it yourself from here', ['range'], 6, 'two', 'wide', 'From out there? Yes, from out there.', 'From out there? No.', { needTwo: 1 }]] },
   { id: 'insidemark', who: ['FF', 'HF'], on: 'a', x: [12, 19], t: 'You catch a kicked pass clean over your head. The referee\'s arm goes up for the mark.', ch: [
-    ['Take the mark', ['free', 'kick'], -3, 'point', 'wide', 'You take your time, and then you take your point.', 'All that time, and you still hurry it.', { put: 1 }],
-    ['Play on, and go at goal', ['pace', 'strength'], -9, 'on', 'lost', '{foe} stops for the whistle. You do not.', '{foe} was waiting for you to try it.', { ok: 's_square', to: [9, 0] }],
+    ['Take the mark', ['free', 'kick'], 5, 'point', 'wide', 'You take your time, and then you take your point.', 'All that time, and you still hurry it.', { put: 1 }],
+    ['Play on, and go at goal', ['pace', 'strength'], -10, 'on', 'lost', '{foe} stops for the whistle. You do not.', '{foe} was waiting for you to try it.', { ok: 's_square', to: [9, 0] }],
     ['Slip it to {mate} on the run', ['pass', 'vision'], 9, 'gassist', 'lost', '{mate} comes off your shoulder and buries it.', '{mate} had stopped running.']] },
   { id: 'brokenplay', who: ['FF', 'HF', 'MF'], on: 'a', x: [5, 11], w: 'c', t: 'It is bouncing around the small square like a loose hen. Everybody has kicked at it, and nobody has hit it.', ch: [
-    ['Pull on it', ['kick', 'pace'], 15, 'goal', 'saved', 'In off somebody\'s knee. You are claiming it.', 'It hits the goalkeeper, who knows nothing about it.'],
-    ['Pick it up and get a shot away', ['tackle', 'kick'], -19, 'point', 'lost', 'You dig it out and fist it over the bar.', 'You are buried under four of them.'],
-    ['Draw the foul', ['strength', 'vision'], 11, 'pen', 'lost', 'You get your body in front, and down you go. Penalty.', 'The referee tells you to get up.']] },
+    ['Pull on it', ['kick', 'pace'], 11, 'goal', 'saved', 'In off somebody\'s knee. You are claiming it.', 'It hits the goalkeeper, who knows nothing about it.'],
+    ['Pick it up and get a shot away', ['tackle', 'kick'], -17, 'point', 'lost', 'You dig it out and fist it over the bar.', 'You are buried under four of them.'],
+    ['Draw the foul', ['strength', 'vision'], 12, 'pen', 'lost', 'You get your body in front, and down you go. Penalty.', 'The referee tells you to get up.']] },
   { id: 'gkup', who: ['GK'], on: 'a', x: [44, 56], t: 'You have come over halfway as the spare man, and {mate} throws you the ball. Your own goal is a long way behind you, with nobody in it.', ch: [
-    ['Shoot', ['range', 'free'], -1, 'two', 'wide', 'It sails over. You run back with both arms in the air.', 'Wide. You run back a lot faster than you came up.'],
+    ['Shoot', ['range', 'free'], 1, 'two', 'wide', 'It sails over. You run back with both arms in the air.', 'Wide. You run back a lot faster than you came up.'],
     ['Give it, and stay up as cover', ['pass', 'vision'], -20, 'keep', 'lost', 'They have to mark you now, and that leaves somebody free.', 'It is cut out, and the race is on.', { no: 's_gkrace', go: 'left' }],
-    ['Thread it inside to {mate}', ['pass', 'vision'], -6, 'passist', 'lost', 'A goalkeeper with an assist. They will hate that.', 'Picked off, with you on the wrong side of the pitch.', { no: 's_gkrace', to: [22, 0.2] }]] },
+    ['Thread it inside to {mate}', ['pass', 'vision'], -8, 'passist', 'lost', 'A goalkeeper with an assist. They will hate that.', 'Picked off, with you on the wrong side of the pitch.', { no: 's_gkrace', to: [22, 0.2] }]] },
   { id: 'gkfree', who: ['GK'], on: 'a', x: [44, 52], w: 'c', t: 'A free from distance. {mate} looks at it, and then looks at you.', ch: [
-    ['Jog up and take it', ['range', 'free'], -4, 'two', 'wide', 'Your kick. Your two points.', 'It is a long jog home.', { put: 1 }],
+    ['Jog up and take it', ['range', 'free'], -3, 'two', 'wide', 'Your kick. Your two points.', 'It is a long jog home.', { put: 1 }],
     ['Wave {mate} on to take it', ['vision'], -19, 'free', 'keep', 'You stay where you are paid to be. Well, not paid.', '{mate} plays it short.', { go: 'back' }]] },
   { id: 'fbup', who: ['FB'], on: 'a', x: [24, 40], t: 'You followed your man all the way up the field, and now the ball is in your hands. This is not your half.', ch: [
     ['Shoot. When will you be here again?', ['kick'], 5, 'point', 'wide', 'The whole full-back line is screaming at you, in a good way.', 'Now you remember why you are a back.'],
     ['Give it to somebody who does this for a living', ['pass', 'vision'], -5, 'passist', 'lost', '{mate} takes it off you and puts it over.', 'It is cut out, and you have a very long way to run.'],
     ['Turn around and run home', ['stamina', 'pace'], -28, 'keep', 'lost', 'You are back before anybody notices.', 'They win it and go straight to the hole you left.', { go: 'back' }]] },
   { id: 'sidelineball', who: ['HF', 'MF', 'HB'], on: 'a', x: [16, 38], w: 'w', t: 'A sideline ball, right in front of the bench. You have it in your hands.', ch: [
-    ['Curl it in off the outside', ['free', 'range'], 8, 'point', 'wide', 'The bench is on the pitch. The linesman wants them off it.', 'It bends beautifully, and keeps bending.', { put: 1 }],
-    ['Kick it short to {mate}', ['pass'], -25, 'keep', 'lost', '{mate} has it. Go again.', '{mate} is robbed on the line.'],
+    ['Curl it in off the outside', ['free', 'range'], 15, 'point', 'wide', 'The bench is on the pitch. The linesman wants them off it.', 'It bends beautifully, and keeps bending.', { put: 1 }],
+    ['Kick it short to {mate}', ['pass'], -24, 'keep', 'lost', '{mate} has it. Go again.', '{mate} is robbed on the line.'],
     ['Hang it up on the far post', ['pass', 'vision'], 17, 'gassist', 'lost', '{mate} arrives at the back post like a late bus. Goal.', 'The goalkeeper comes and takes it off everybody\'s head.', { to: [8, -0.3] }]] },
   { id: 'recycled', who: ['MF', 'HF', 'HB'], on: 'a', x: [41, 50], w: 'c', t: 'Two minutes of hand-passing, and the crowd have started to hum. Someone has to do something.', ch: [
-    ['Shoot from out here', ['range'], 10, 'two', 'wide', 'Two points. The humming stops.', 'The humming gets louder.'],
-    ['Burst through the middle', ['pace', 'strength'], 3, 'on', 'lost', 'Nobody expected that, including {mate}.', 'There are eleven of them in there.', { ok: 's_through', to: [23, 0] }],
+    ['Shoot from out here', ['range'], 11, 'two', 'wide', 'Two points. The humming stops.', 'The humming gets louder.'],
+    ['Burst through the middle', ['pace', 'strength'], -1, 'on', 'lost', 'Nobody expected that, including {mate}.', 'There are eleven of them in there.', { ok: 's_through', to: [23, 0] }],
     ['Keep it going, and wait', ['pass', 'vision'], -27, 'keep', 'lost', 'Somebody will blink, and it will not be you.', 'You blink.', { go: 'back' }]] },
   // ---------- defending ----------
   { id: 'oneonone', who: BK, on: 'd', x: [18, 32], t: '{foe} has the ball and is squaring you up. It is just the two of you.', ch: [
@@ -169,21 +169,21 @@ export const MOMENTS = [
 // ---------- moments that only happen when something else has happened ----------
 export const STEPS = [
   { id: 's_through', on: 'a', x: [13, 24], w: 'c', t: 'You are through the first line. One defender is coming across, and the goalkeeper is on his toes.', ch: [
-    ['Go for goal', ['kick', 'pace'], 1, 'goal', 'saved', 'Low, hard, into the corner. The net tells you first.', 'The goalkeeper gets a leg to it.'],
-    ['Take the point', ['kick'], -26, 'point', 'wide', 'Over the bar, and you are already running back.', 'You lift your head too early.'],
+    ['Go for goal', ['kick', 'pace'], -2, 'goal', 'saved', 'Low, hard, into the corner. The net tells you first.', 'The goalkeeper gets a leg to it.'],
+    ['Take the point', ['kick'], -20, 'point', 'wide', 'Over the bar, and you are already running back.', 'You lift your head too early.'],
     ['Slip it to {mate}', ['pass', 'vision'], 4, 'gassist', 'lost', 'The defender comes to you, the ball goes to {mate}, and {mate} has an empty goal.', 'The defender stays with {mate}, and the pass goes straight to him.', { to: [9, 0.4] }]] },
   { id: 's_twoonone', on: 'a', x: [20, 30], w: 'c', t: 'Two of you against one of them. {mate} is on your left, and the defender does not know who to take.', ch: [
     ['Draw the defender, and give it', ['pass', 'vision'], 10, 'gassist', 'lost', 'Perfect timing. {mate} rolls it into the net.', 'You wait half a second too long.', { to: [11, -0.4] }],
-    ['Sell the pass, and go yourself', ['pace', 'vision'], -6, 'on', 'lost', 'The defender goes for it, along with half the crowd.', 'He does not go for it.', { ok: 's_square', to: [11, 0] }],
-    ['Put it over', ['kick'], -9, 'point', 'wide', 'A point. You will both wonder about it later.', 'You get neither.']] },
+    ['Sell the pass, and go yourself', ['pace', 'vision'], -8, 'on', 'lost', 'The defender goes for it, along with half the crowd.', 'He does not go for it.', { ok: 's_square', to: [11, 0] }],
+    ['Put it over', ['kick'], -4, 'point', 'wide', 'A point. You will both wonder about it later.', 'You get neither.']] },
   { id: 's_square', on: 'a', x: [6, 13], w: 'c', t: 'You have the ball in front of goal, and your heart is in your ears.', ch: [
-    ['Bury it', ['kick', 'strength'], 6, 'goal', 'saved', 'Roof of the net. You do not remember hitting it.', 'Straight at the goalkeeper.'],
+    ['Bury it', ['kick', 'strength'], 3, 'goal', 'saved', 'Roof of the net. You do not remember hitting it.', 'Straight at the goalkeeper.'],
     ['Fist it over', ['kick'], -28, 'point', 'wide', 'The sure point.', 'How did you miss that?'],
-    ['Square it to {mate}', ['pass', 'vision'], 0, 'gassist', 'lost', '{mate} only has to fall over the line with it.', 'It is behind {mate}, and it is gone.', { to: [6, -0.5] }]] },
+    ['Square it to {mate}', ['pass', 'vision'], 1, 'gassist', 'lost', '{mate} only has to fall over the line with it.', 'It is behind {mate}, and it is gone.', { to: [6, -0.5] }]] },
   { id: 's_endline', on: 'a', x: [6, 12], w: 'w', t: 'You are along the end line, with no angle and two of them closing.', ch: [
     ['Cut it back to {mate}', ['pass', 'vision'], 5, 'gassist', 'lost', '{mate} meets it on the edge of the small square. Goal.', 'It hits a boot and goes away from goal.', { to: [12, 0] }],
-    ['Fist it over from there', ['kick'], -26, 'point', 'wide', 'The angle was a rumour. Point.', 'The angle was real.'],
-    ['Roll your marker and go for goal', ['strength', 'kick'], 5, 'goal', 'saved', 'Around him, and in at the near post. Nobody does that.', 'The near post was closed.']] },
+    ['Fist it over from there', ['kick'], -20, 'point', 'wide', 'The angle was a rumour. Point.', 'The angle was real.'],
+    ['Roll your marker and go for goal', ['strength', 'kick'], 2, 'goal', 'saved', 'Around him, and in at the near post. Nobody does that.', 'The near post was closed.']] },
   { id: 's_mateback', on: 'a', x: [16, 28], w: 'c', t: '{mate} wins it with his back to goal, and you are arriving at full pace.', ch: [
     ['Take it off the shoulder and go', ['pace', 'stamina'], -1, 'on', 'lost', 'The pop pass is perfect. You do not break stride.', 'It is at your ankles.', { ok: 's_square', to: [10, 0] }],
     ['Stop, take it, and pick your spot', ['kick', 'vision'], 3, 'point', 'wide', 'All the time in the world. Over.', 'All the time in the world, and a bad kick.'],
@@ -193,9 +193,9 @@ export const STEPS = [
     ['Take the free kick, and find {mate}', ['pass'], -12, 'on', 'lost', 'A lovely kick into the corner. {mate} has it, and looks up for you.', 'A bit too much on it.', { ok: 's_mateback', to: [24, 0.4] }],
     ['Settle it', ['vision'], -24, 'keep', 'keep', 'Good. Ours. Breathe.', 'You take too long, but it is still ours.', { go: 'back' }]] },
   { id: 's_steal', on: 'a', x: [18, 29], t: 'You have won it high up the field, and their whole team is on the wrong side of you.', ch: [
-    ['Straight for goal', ['pace', 'kick'], -2, 'goal', 'saved', 'They never got back. Low past the goalkeeper.', 'The goalkeeper is out quickly, and smothers it.'],
-    ['Take the point while it is on', ['kick'], -13, 'point', 'wide', 'A turnover, and a point. That one hurts them.', 'You rush it.'],
-    ['Wait for {mate}', ['vision', 'pass'], 10, 'gassist', 'lost', 'You hold it, hold it, give it. Goal.', 'You hold it for too long.', { to: [12, 0.3] }]] },
+    ['Straight for goal', ['pace', 'kick'], -5, 'goal', 'saved', 'They never got back. Low past the goalkeeper.', 'The goalkeeper is out quickly, and smothers it.'],
+    ['Take the point while it is on', ['kick'], -11, 'point', 'wide', 'A turnover, and a point. That one hurts them.', 'You rush it.'],
+    ['Wait for {mate}', ['vision', 'pass'], 8, 'gassist', 'lost', 'You hold it, hold it, give it. Goal.', 'You hold it for too long.', { to: [12, 0.3] }]] },
   { id: 's_clear', on: 'a', x: [98, 126], t: 'You have it, deep in your own half, with two of them coming at you and the crowd on its feet.', ch: [
     ['Put the head down and run', ['pace', 'stamina'], 5, 'on', 'lost', 'Past the first. Past the second. You are over halfway.', 'You run into the second.', { ok: 's_twoonone', to: [28, 0] }],
     ['Kick it long', ['pass', 'range'], -3, 'on', 'lost', 'Seventy metres, into {mate}\'s chest.', 'Seventy metres, to nobody.', { ok: 's_mateback', to: [22, 0] }],
@@ -220,16 +220,16 @@ export const LATE = [
     ['Work it closer', ['pass', 'vision'], -3, 'on', 'lost', 'Four passes, and you have it back in front of the posts.', 'The fourth pass is the wrong one.', { ok: 'l_frontof', to: [24, 0] }],
     ['Draw the free', ['strength', 'pace'], 0, 'free', 'lost', '{foe} pulls you down. You were hoping for that.', 'The whistle does not come.']] },
   { id: 'l_frontof', on: 'a', x: [18, 28], w: 'c', step: 1, t: 'This is the one. In front of the posts, with everyone standing up.', ch: [
-    ['Put it over', ['kick'], -11, 'point', 'wide', 'Over. You are swallowed up by people you have never met.', 'You will see that one for years.', { f: [{ name: 4 }, { name: -1 }] }],
-    ['Go for the kill', ['kick', 'pace'], 3, 'goal', 'saved', 'Goal. It is over, and so are you, under eleven people.', 'Saved. The noise goes out of the place.', { f: [{ name: 6 }, { mgr: -2 }] }]] },
+    ['Put it over', ['kick'], -13, 'point', 'wide', 'Over. You are swallowed up by people you have never met.', 'You will see that one for years.', { f: [{ name: 4 }, { name: -1 }] }],
+    ['Go for the kill', ['kick', 'pace'], -3, 'goal', 'saved', 'Goal. It is over, and so are you, under eleven people.', 'Saved. The noise goes out of the place.', { f: [{ name: 6 }, { mgr: -2 }] }]] },
   { id: 'l_down', who: ['MF', 'HF', 'FF', 'HB'], on: 'a', x: [41, 46], when: c => c.m === -2 || c.m === -1, t: 'Behind, with a minute on the clock. You have the ball outside the arc.', ch: [
-    ['Go for the two', ['range', 'kick'], 3, 'two', 'wide', 'Two. Two! {k} is on the pitch, and has to be carried off it.', 'It drops short, into the goalkeeper\'s arms.', { f: [{ name: 6 }, {}] }],
-    ['Kick it in on top of them', ['pass', 'vision'], 10, 'gassist', 'lost', 'It bounces, breaks, and {mate} pulls. Goal.', 'It is fisted out, and the whistle is coming.', { to: [9, 0] }],
+    ['Go for the two', ['range', 'kick'], 5, 'two', 'wide', 'Two. Two! {k} is on the pitch, and has to be carried off it.', 'It drops short, into the goalkeeper\'s arms.', { f: [{ name: 6 }, {}] }],
+    ['Kick it in on top of them', ['pass', 'vision'], 9, 'gassist', 'lost', 'It bounces, breaks, and {mate} pulls. Goal.', 'It is fisted out, and the whistle is coming.', { to: [9, 0] }],
     ['Run at them and draw a free', ['pace', 'strength'], -23, 'free', 'lost', 'They have to foul you, and they do.', 'They know what you want, and stand back.', { to: [30, 0] }]] },
   { id: 'l_three', who: ['MF', 'HF', 'FF', 'HB'], on: 'a', x: [22, 36], when: c => c.m <= -3 && c.m >= -5, t: 'You need a goal. You have time for one more attack, and you have the ball.', ch: [
     ['Drop it on the square', ['pass', 'vision'], 11, 'gassist', 'lost', 'A tangle of bodies, a roar, and the net moves.', 'The full-back catches it, and falls on it.', { to: [7, 0] }],
-    ['Run at the middle of them', ['pace', 'strength'], -4, 'on', 'lost', 'You find a gap that was not there.', 'You find a wall.', { ok: 's_square', to: [10, 0] }],
-    ['Take the point, and go after the kick-out', ['kick'], -10, 'point', 'wide', 'Over. Now press everything.', 'Wide, and so is your last chance.']] },
+    ['Run at the middle of them', ['pace', 'strength'], -6, 'on', 'lost', 'You find a gap that was not there.', 'You find a wall.', { ok: 's_square', to: [10, 0] }],
+    ['Take the point, and go after the kick-out', ['kick'], -5, 'point', 'wide', 'Over. Now press everything.', 'Wide, and so is your last chance.']] },
   { id: 'l_up', who: OUT, on: 'a', x: [44, 72], when: c => c.m >= 1 && c.m <= 3, t: 'In front, with two minutes left, and the ball is in your hands.', ch: [
     ['Keep it. Just keep it', ['pass', 'stamina'], -8, 'keep', 'lost', 'Fourteen passes. They are chasing shadows.', 'They force one bad pass, and it is on again.', { go: 'back', f: [{ mgr: 1 }, {}] }],
     ['Go and finish it', ['pace', 'kick'], 9, 'on', 'lost', 'They have nobody left at the back.', 'You are turned over, with everybody up the field.', { ok: 's_twoonone', to: [26, 0] }],

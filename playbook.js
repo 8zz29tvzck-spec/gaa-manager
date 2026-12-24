@@ -1,6 +1,6 @@
 // The playbook: set plays, marking a danger man, plans for the last quarter. Pure rules and wording for the match engine,
 // plus how your panel learns a play and how rivals learn to read it. Every number is a game estimate.
-import { rng, hash } from './rng.js?v=20261224125137';
+import { rng, hash } from './rng.js?v=20261224125525';
 export const FAMILY = { kick: ['Kick-outs', 'What your keeper does when the short one is not on.'], set: ['Frees and sidelines', 'What you do with a free in range or a sideline ball.'], att: ['From play', 'The move you go to when an attack slows down.'] };
 // use: the line and attributes that make it work. beats / fails: their setting it hurts, or that reads it.
 export const PLAYS = {
