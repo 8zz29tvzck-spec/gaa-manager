@@ -1,11 +1,11 @@
 // The play designer. The whole play is always on the pitch. Three questions under it change it, and each answer is acted out.
 // Rules live in design.js, and the chances come from the same functions the match uses.
-import * as DZ from './design.js?v=20261224170536';
-import * as PB from './playbook.js?v=20261224170536';
-import { shotChance } from './engine.js?v=20261224170536';
-import { ratingFor } from './gen.js?v=20261224170536';
-import { CONFIG } from './config.js?v=20261224170536';
-import { hexRgb, contrast } from './theme.js?v=20261224170536';
+import * as DZ from './design.js?v=20261224170757';
+import * as PB from './playbook.js?v=20261224170757';
+import { shotChance } from './engine.js?v=20261224170757';
+import { ratingFor } from './gen.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224170757';
+import { hexRgb, contrast } from './theme.js?v=20261224170757';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const man = (W, s) => W.players[W.teams[W.user].sheet.xi[s]], who = (W, s) => { const p = man(W, s); return p ? p.n.slice(p.n.indexOf(' ') + 1) : `Number ${s + 1}`; };

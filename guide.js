@@ -1,7 +1,7 @@
 // Help that stays out of the way: an optional tour, and one-line hints that point at things you have not used yet.
 // What you have used or seen is remembered on this device (localStorage gaam.guide), not in the career.
-import * as DG from './delegate.js?v=20261224170536';
-import { CONFIG } from './config.js?v=20261224170536';
+import * as DG from './delegate.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224170757';
 
 const KEY = 'gaam.guide', $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

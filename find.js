@@ -1,8 +1,8 @@
 // Find: one box for any player, county or page. PAGES also builds the More page, so a new page only needs adding here.
-import { squadOf, teamRating } from './world.js?v=20261224170536';
-import { ratingFor } from './gen.js?v=20261224170536';
-import { CONFIG } from './config.js?v=20261224170536';
-import { table, teamFixtures, ord } from './season.js?v=20261224170536';
+import { squadOf, teamRating } from './world.js?v=20261224170757';
+import { ratingFor } from './gen.js?v=20261224170757';
+import { CONFIG } from './config.js?v=20261224170757';
+import { table, teamFixtures, ord } from './season.js?v=20261224170757';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const more = m => ({ tab: 'more', more: m }), sq = (squad, tv) => ({ tab: 'squad', squad, sel: null, ...(tv ? { tv } : {}) });

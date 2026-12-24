@@ -1,8 +1,8 @@
 // The desk: things people bring to you that need an answer. Each kind registers how it reads and what each answer does,
 // so storylines, leaders and incidents all wait in one place, run out in one way, and can be handled by the same screens.
 // State lives in W.desk: { id, q: [{ id, k, until, ... }] }. No DOM here.
-import { rng, hash } from './rng.js?v=20261224170536';
-import * as ST from './stories.js?v=20261224170536';
+import { rng, hash } from './rng.js?v=20261224170757';
+import * as ST from './stories.js?v=20261224170757';
 
 export function register(k, o) { (register.k ||= {})[k] = o; } // a function property, so modules can register in any load order
 const state = W => W.desk || (W.desk = { id: 0, q: [] });

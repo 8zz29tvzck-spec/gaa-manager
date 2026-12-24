@@ -1,12 +1,12 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261224170536';
-import { rng, hash } from './rng.js?v=20261224170536';
-import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224170536';
-import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224170536';
-import * as BX from './bench.js?v=20261224170536';
-import { ratingFor, legs } from './gen.js?v=20261224170536';
+import { CONFIG } from './config.js?v=20261224170757';
+import { rng, hash } from './rng.js?v=20261224170757';
+import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224170757';
+import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224170757';
+import * as BX from './bench.js?v=20261224170757';
+import { ratingFor, legs } from './gen.js?v=20261224170757';
 
 const M = CONFIG.match;
 export const SETP = CONFIG.setp; // the same object the engine reads, for tests that need rare things to happen often

@@ -7,5 +7,5 @@ for (const seed of ['one', 'two']) {
   for (const [c, name] of gone) assert(!all.some(p => p.real && p.cty === c && p.n === name), `${name} has retired`);
   for (const t of Object.values(W.teams)) { const G = t.players.map(id => W.players[id]).filter(p => p.line === 'GK'); assert(G.length >= 2, `${t.id} keepers`); if (PANELS[t.id]?.xv.length) assert(G.some(p => p.n === PANELS[t.id].xv[0]), `${t.id} first keeper`); }
 }
-assert(seen > 180); for (const [c, o] of Object.entries(BORN)) for (const y of Object.values(o)) assert(PANELS[c] && y > 1984 && y < 2009);
+assert(seen > 180); for (const [c, o] of Object.entries(BORN)) for (const [name, y] of Object.entries(o)) assert([...PANELS[c].xv, ...PANELS[c].subs].includes(name) && y > 1984 && y < 2009, `${name} is not on the panel`);
 console.log(`panels OK: ${n} real birth years, ${seen / 2} of them on panels, ${gone.length} retired players left out`);
