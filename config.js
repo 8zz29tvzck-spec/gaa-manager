@@ -25,16 +25,24 @@ export const CONFIG = {
     half: 35,          // minutes per half at senior inter-county level
     extra: 10,         // each half of extra time in knockout games
     secs: [30, 76],    // seconds a possession takes
-    shotRate: 0.62,    // base chance a possession ends in a shot or a free
+    shotRate: 0.59,    // base chance a possession ends in a shot or a free
     freeShare: 0.27,   // share of scoring chances that come from frees
-    goalTry: 0.102,     // share of shots from play that go for goal
-    twoTry: 0.2,      // share of shots from play taken from outside the arc
+    goalTry: 0.089,     // share of shots from play that go for goal
+    twoTry: 0.182,     // share of shots from play taken from outside the arc
     conv: { point: 0.66, two: 0.40, goal: 0.36, free: 0.80, freeTwo: 0.50 },
     farFree: 0.24,     // share of frees taken from outside the arc
     farPts: 2,         // what a far free is worth (two points in football)
     blackCard: 0.012,  // per possession; a black card is ten minutes in the sin bin
     qScale: 0.3,       // how much the rating gap counts (1 made favourites win 99% of games at a six-point gap)
   },
+
+  // Rules by competition (rules.js). breach: metres out for a broken 4/3. pen / cards: how much likelier than the base rate. The trials are for the
+  // 2027 league only (Ard Chomhairle, 21 Nov 2026). If Congress adopts one for the championship, move it from trial to base.
+  rules: { base: { breach: 20, arcEnd: false, lineFoot: false, denial: 1, reds: 0.7 }, trial: { breach: 13, arcEnd: true, lineFoot: true, denial: 1.35, reds: 1.4 } },
+  // Set pieces. The first group is how often, the second is the chance of scoring for a kicker of about 75. Game estimates, except as noted:
+  // stops: the most times a match waits for you. Broken 4/3 frees: about 0.55 a game in 2026 (GAA Games Intelligence Unit); sendings-off 17 in the 2025 league and 4 in 99 championship games (Irish Examiner).
+  setp: { stops: 6, tip: 0.17, tip2: 0.11, saveOut: 0.3, sideline: 0.026, breachRate: 0.0062, penalty: 0.05, denyBlack: 0.4, markRate: 0.05, koMark: 0.09, yellow: 0.034, straight: 0.0006, careful: 0.1,
+    f45: 0.62, side: 0.36, arc: 0.51, blast: 0.2, blastOver: 0.3, mark: 0.9, markOn: 0.22, markOver: 0.28, pen: 0.76, short: { goal: 0.03, two: 0.1, one: 0.29 } },
 
   // Shared calendar. Week 1 is the weekend of Saturday 23 January 2027 (league round 1, confirmed fixtures).
   // Weeks match the GAA 2027 master fixtures schedule (Hogan Stand, Dec 2026): league finals 27-28 Mar, SFC R1 22-23 May,

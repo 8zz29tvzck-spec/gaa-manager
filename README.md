@@ -35,6 +35,15 @@ Managers, chairs, reporters and supporters are invented. Real players only get h
 
 **The desk** (`desk.js`). Everything that needs an answer from you, from any module, waits in one queue and lapses in one way.
 
+**Set pieces, cards and the league trials** (`rules.js`). 45s, marks, sideline kicks, penalties, frees for a broken 4/3, yellow and red cards. `rules.js` holds the choices each one gives you and what they are worth; the chance on the button is the one the engine rolls against. A live match stops for your answer (six times at most, off switch under Tactics); anything you leave goes to your selectors, and rivals decide the same way. An answer is an input (`ans`), so a match replays exactly. Rules used, and where they come from:
+
+- 45: free off the ground on the 45 m line, always one point (rule 2.8, 2.13). Sideline kick from the hands (2.9). Kick-out mark beyond the 45, advanced mark inside the 20 from a kick from the 45 or further (2.12). Penalty 11 m out (2.4). At least four back, goalkeeper included, and three outfield players up (2.14); the free is from the centre of the 20 m line or from outside the arc (4.36). Any two cautions, yellow or black, send a player off, and he is not replaced. [GAA Official Guide Part 2, April 2026](https://learning.gaa.ie/sites/default/files/2026-04/GAA%20Rule%20Book%20April%202026.pdf), and [gaelicfootballguide.com](https://gaelicfootballguide.com/rules/) for the parts of it that could not be read directly.
+- 2027 league trials, in `CONFIG.rules.trial`, league only: arc to the end line, a foot on the line for sideline kicks, any aggressive foul counts as denying a goal chance, the fouled player need not have the ball, six subs, 13 m free for a broken 4/3 ([GAA bulletin, Nov 2026](https://www.gaa.ie/article/an-coiste-bainistiochta-ard-chomhairle-bulletin-x6822)). Congress votes in February 2027. If it adopts one for the championship, move that line from `trial` to `base`. After 2027 the game keeps the same split, which is a guess.
+- How often: scoring is tuned to the [GAA Games Intelligence Unit's 2026 report](https://www.gaa.ie/api/images/image/upload/t_q-best/prd/iorl25do96olus5pa2wh.pdf) (42.3 points and 2.4 goals a league game, 0.55 frees a game for structure) and sendings-off to the [Irish Examiner's 2025 count](https://www.irishexaminer.com/sport/gaa/arid-41680058.html). No published count was found for 45s, marks, sideline shots, yellow cards or penalties, so those rates, and every scoring chance, are estimates.
+- A straight red costs the next match, two cautions do not. That is a simplification of the GAA's disciplinary rules.
+
+`node tools/setpieces.mjs [games]` plays a side that always gives the same answer against one that leaves it to the selectors. December 2026: every answer won between 49% and 51% over 800 games.
+
 **Tired legs and training** (`training.js`). A match takes about 35 points of condition off a man who plays it all, and below 90 it takes the edge off everything he does (`legs` in `gen.js`, about 6% at 50), for you and for every rival. Each week you pick one thing to work on: a bit of everything, rest, hard running, set plays or the young lads. When your season is over you can spend evenings at club games; the invented players in your notebook can be rung in the winter.
 
 **The board** (`board.js`). After the league the board compares your table position with what they expected. If they are worried you have to answer, and one of the answers stakes your job on a number of championship wins. Broken promises cost more each time in a row, and at 30 confidence or less you are let go at the end of the season.
@@ -100,6 +109,7 @@ Run `python3 tools/stamp.py` before each commit so browsers fetch the new module
 - `gen.js` player generation and position ratings; `dev.js` yearly development
 - `world.js` builds the world from a seed; `advanceYear()` rolls the season over
 - `engine.js` possession-by-possession match engine (seeded, replayable from stored inputs)
+- `rules.js` set pieces, cards, league trial rules and the choices they give you
 - `playbook.js` set plays, marking, late-game plans, scouting and match review
 - `training.js` the week's work and club games; `board.js` the review after the league
 - `leaders.js` leadership group; `desk.js` decisions waiting for you; `scandals.js` incidents and the end-of-season day

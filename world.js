@@ -1,16 +1,16 @@
 // The world object W is the only game state. Built from a seed: the same seed gives the same players and draws.
-import { CONFIG, applySport } from './config.js?v=20261222071146';
-import { rng, hash } from './rng.js?v=20261222071146';
-import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261222071146';
-import { PANELS } from './data/panels.js?v=20261222071146';
-import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261222071146';
-import { HPANELS } from './data/hpanels.js?v=20261222071146';
-import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261222071146';
-import { setupSeason, table, hurlingMoves } from './season.js?v=20261222071146';
-import { autoPick } from './club.js?v=20261222071146';
-import { defaultTactics } from './engine.js?v=20261222071146';
-import { newSeason } from './universe.js?v=20261222071146';
-import { developPlayer } from './dev.js?v=20261222071146';
+import { CONFIG, applySport } from './config.js?v=20261224115036';
+import { rng, hash } from './rng.js?v=20261224115036';
+import { COUNTIES, DIVISIONS_2027, TAILTEANN_HOLDER_2026, HONOURS_2026 } from './data/counties.js?v=20261224115036';
+import { PANELS } from './data/panels.js?v=20261224115036';
+import { HURLING_TEAMS, HDIVISIONS_2027, HHONOURS_2026 } from './data/hurling.js?v=20261224115036';
+import { HPANELS } from './data/hpanels.js?v=20261224115036';
+import { makeSquad, resetIds, getNextId, youth, ratingFor } from './gen.js?v=20261224115036';
+import { setupSeason, table, hurlingMoves } from './season.js?v=20261224115036';
+import { autoPick } from './club.js?v=20261224115036';
+import { defaultTactics } from './engine.js?v=20261224115036';
+import { newSeason } from './universe.js?v=20261224115036';
+import { developPlayer } from './dev.js?v=20261224115036';
 
 // The teams, divisions, panels and 2026 honours for each sport. Hurling teams borrow names and colours from the football list.
 export function sportData(sport) {
@@ -82,7 +82,7 @@ export function advanceYear(W) {
       developPlayer(r.fork(`d${pid}`), p, id === W.user && W.uni?.you?.past === 'teacher' && p.age <= 23 ? 1.4 : 1);
       const quit = p.age >= CONFIG.dev.retire ? r.chance(0.5 + (p.age - CONFIG.dev.retire) * 0.2) : p.age >= 31 && r.chance(0.08);
       if (quit) { delete W.players[pid]; continue; }
-      p.inj = 0; p.cond = 100; p.form = 0; p.sc = { g: 0, p: 0, t: 0, apps: 0 };
+      p.inj = 0; delete p.ban; p.cond = 100; p.form = 0; p.sc = { g: 0, p: 0, t: 0, apps: 0 };
       keep.push(pid);
     }
     t.players = keep;

@@ -1,28 +1,28 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import { CONFIG, COMP, STAGE } from './config.js?v=20261222071146';
-import { rng, hash } from './rng.js?v=20261222071146';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261222071146';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel } from './season.js?v=20261222071146';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261222071146';
-import * as UNI from './universe.js?v=20261222071146';
-import { afterGame, mood } from './voices.js?v=20261222071146';
-import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261222071146';
-import * as STAFF from './staff.js?v=20261222071146';
-import * as DG from './delegate.js?v=20261222071146';
-import * as LD from './leaders.js?v=20261222071146';
-import * as TR from './training.js?v=20261222071146';
-import { boardWeek } from './board.js?v=20261222071146';
-import { deskWeek } from './desk.js?v=20261222071146';
-import { movesWeek } from './moves.js?v=20261222071146';
-import { storyWeek } from './stories.js?v=20261222071146';
-import { teamRating, squadOf } from './world.js?v=20261222071146';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261224115036';
+import { rng, hash } from './rng.js?v=20261224115036';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261224115036';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224115036';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261224115036';
+import * as UNI from './universe.js?v=20261224115036';
+import { afterGame, mood } from './voices.js?v=20261224115036';
+import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224115036';
+import * as STAFF from './staff.js?v=20261224115036';
+import * as DG from './delegate.js?v=20261224115036';
+import * as LD from './leaders.js?v=20261224115036';
+import * as TR from './training.js?v=20261224115036';
+import { boardWeek } from './board.js?v=20261224115036';
+import { deskWeek } from './desk.js?v=20261224115036';
+import { movesWeek } from './moves.js?v=20261224115036';
+import { storyWeek } from './stories.js?v=20261224115036';
+import { teamRating, squadOf } from './world.js?v=20261224115036';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];
   if (id !== W.user) autoPick(W, id); else repairSheet(W, id);
   const opp = f.h === id ? f.a : f.h, under = W.uni ? teamRating(W, id) < teamRating(W, opp) : false;
   const xi = t.sheet.xi.map(pid => W.players[pid]);
-  const bench = t.sheet.bench.map(pid => W.players[pid]).filter(p => p && !p.inj);
+  const bench = t.sheet.bench.map(pid => W.players[pid]).filter(p => p && !p.inj && !p.ban);
   return {
     coach: id === W.user ? 0 : UNI.managerOf(W, id)?.a || 0,
     id, name: t.name, short: t.short, xi, lines: CONFIG.slots.slice(), bench,
@@ -51,7 +51,7 @@ function baseTactics(W, id, f) {
 }
 
 export function newMatch(W, f, inputs = []) {
-  return createMatch({ seed: matchSeed(W, f), home: sideFor(W, f.h, f), away: sideFor(W, f.a, f), ko: f.ko, subsMax: subsFor(f), neutral: f.neutral, inputs, env: UNI.envFor(W, f) });
+  return createMatch({ seed: matchSeed(W, f), home: sideFor(W, f.h, f), away: sideFor(W, f.a, f), ko: f.ko, subsMax: subsFor(f), neutral: f.neutral, inputs, env: UNI.envFor(W, f), rules: rulesOf(f.comp) });
 }
 
 export function playFixture(W, f) { const m = runTo(newMatch(W, f)); applyMatch(W, f, m); return m; }
@@ -61,6 +61,9 @@ export function applyMatch(W, f, m) {
   f.res = res;
   const r = rng(hash(W.seed, W.year, 'after', f.id));
   const th = total(res.h), ta = total(res.a);
+  // A straight red costs the next match (one match is the usual minimum); two cautions cost only the rest of this one.
+  for (const id of [f.h, f.a]) for (const pid of W.teams[id].players) { const p = W.players[pid]; if (p?.ban) { p.ban--; if (!p.ban) delete p.ban; } }
+  for (const [pid, st] of Object.entries(res.ps)) if (st.r === 'straight' && W.players[pid]) { const p = W.players[pid]; p.ban = 1; if (p.cty === W.user) note(W, `${p.n} is suspended for the next match after his red card.`, 'info'); }
   for (const [pid, st] of Object.entries(res.ps)) {
     const p = W.players[pid]; if (!p) continue;
     if (st.min > 0.5) {

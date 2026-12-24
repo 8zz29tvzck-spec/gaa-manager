@@ -1,12 +1,14 @@
 // Possession-by-possession Gaelic football match engine.
 // Seeded: the same seed, teams and inputs give the same match. Live changes (tactics, subs) are stored as
 // inputs keyed by possession tick, so a match can be replayed exactly.
-import { CONFIG } from './config.js?v=20261222071146';
-import { rng, hash } from './rng.js?v=20261222071146';
-import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261222071146';
-import { ratingFor, legs } from './gen.js?v=20261222071146';
+import { CONFIG } from './config.js?v=20261224115036';
+import { rng, hash } from './rng.js?v=20261224115036';
+import { PLAYS, edgeOf, tacNow, LEARN, COUNTER } from './playbook.js?v=20261224115036';
+import { KINDS, choose, worthAsking, rulesOf } from './rules.js?v=20261224115036';
+import { ratingFor, legs } from './gen.js?v=20261224115036';
 
 const M = CONFIG.match;
+export const SETP = CONFIG.setp; // the same object the engine reads, for tests that need rare things to happen often
 export const TACTICS = {
   style: { def: 'Defensive', bal: 'Balanced', att: 'Attacking' },
   kickout: { short: 'Short', mixed: 'Mixed', long: 'Long' },
@@ -19,19 +21,19 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
 
 // side: { id, name, short, xi: [player], lines: [line per slot], bench: [player], tactics, home }
-export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [], env = {} }) {
+export function createMatch({ seed, home, away, ko = false, subsMax = 5, neutral = false, inputs = [], env = {}, rules = null }) {
   // env: multipliers for this match from the weather and the season's theme (two, goal, conv, black, free).
   const mk = (s, isHome) => ({
     id: s.id, name: s.name, short: s.short, home: isHome && !neutral, auto: s.auto !== false,
     tac: { ...defaultTactics(), ...(s.tactics || {}) },
     on: s.xi.map((p, i) => ({ p, line: s.lines[i], from: 0 })),
-    bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0 },
+    bench: s.bench.slice(), subs: 0, bin: [], sc: { g: 0, p: 0, two: 0, w: 0, sh: 0, fr: 0, poss: 0, sp: {} },
     cond: s.cond ?? 1, talk: 1, coach: s.coach || 0, pb: s.pb || null, used: {}, rv: { ko: 0, kw: 0, two: [0, 0], plays: {}, late: null },
   });
   const m = {
     seed, ko, subsMax, neutral, inputs: inputs.slice(), r: rng(`match|${seed}`),
     t: 0, tick: 0, period: 1, periodEnd: M.half * 60 + 60 * 2, ball: 0, done: false,
-    no: {}, film: false, s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null, env,
+    no: {}, film: false, s: [mk(home, true), mk(away, false)], ev: [], ps: {}, et: false, pens: null, env, R: rules || rulesOf('SFC'), cau: {}, asks: 0, stops: 0, ask: null, coach: null,
   };
   m.periodEnd = M.half * 60 + 60 * m.r.int(1, 4);
   m.ball = m.r.chance(0.5) ? 0 : 1; // throw-in
@@ -58,7 +60,7 @@ function onLine(sd, ...lines) { return sd.on.filter(o => lines.includes(o.line) 
 // Team unit strengths from who is on the field now.
 function units(m, i) {
   const sd = m.s[i];
-  const f = (lines, attrs) => avg(onLine(sd, ...lines).map(o => avg(attrs.map(a => eff(m, sd, o, a)))));
+  const f = (lines, attrs) => avg((l => (l.length ? l : sd.on.filter(o => o.line !== 'GK' && !sd.bin.some(b => b.id === o.p.id))))(onLine(sd, ...lines)).map(o => avg(attrs.map(a => eff(m, sd, o, a)))));
   const short = 1 - 0.07 * sd.bin.length; // a man down in the sin bin
   const homeB = sd.home ? 1.5 : 0;
   return {
@@ -92,10 +94,11 @@ function freeTaker(sd) {
 function log(m, side, type, extra = {}) {
   const e = { t: m.t, min: minute(m), side, type, ...extra }; m.ev.push(e);
   // For highlights only: who was on the field, the score after it, and how the chance came about. It uses its own random numbers, so it can never touch the match.
-  if (m.film && side >= 0) { e.i = m.ev.length - 1; e.per = m.period; e.k = m.tick; e.sc = m.s.map(s => ({ ...s.sc })); e.on = m.s.map(s => s.on.map(o => (s.bin.some(b => b.id === o.p.id && !(type === 'black' && b.id === extra.pid)) ? null : { p: o.p, no: m.no[o.p.id] }))); e.how = howOf(m, e);
-    const w = m.ev.findLast(x => x.k === m.tick - 1 && (x.type === 'steal' ? x.side === side : x.type === 'turnover' && x.side !== side)); if (w && ['goal', 'save', 'point', 'two', 'wide', 'wide2'].includes(type)) e.from = w.i; } // the shot at the end of the ball they had just won
+  if (m.film && side >= 0) { e.i = m.ev.length - 1; e.per = m.period; e.k = m.tick; e.sc = m.s.map(s => ({ ...s.sc })); e.on = m.s.map(s => s.on.map(o => (s.bin.some(b => b.id === o.p.id && !(['black', 'red'].includes(type) && b.id === extra.pid)) ? null : { p: o.p, no: m.no[o.p.id] }))); e.how = howOf(m, e);
+    const w = !e.src && m.ev.findLast(x => x.k === m.tick - 1 && (x.type === 'steal' ? x.side === side : x.type === 'turnover' && x.side !== side)); if (w && ['goal', 'save', 'point', 'two', 'wide', 'wide2'].includes(type)) e.from = w.i; } // the shot at the end of the ball they had just won
 }
 function howOf(m, e) {
+  if (e.src) return e.src === 'markon' ? 'high' : null;
   if (e.play) return { square: 'high', runner: 'solo', loop: 'pass', quick: 'quick' }[e.play] || 'pass';
   const o = m.s[e.side].on.find(x => x.p.id === e.pid); if (!o || !['goal', 'save', 'point', 'two', 'wide', 'wide2'].includes(e.type)) return null;
   if (m.ev.slice(-4).some(x => x.type === 'steal' && x.side === e.side && m.t - x.t < 60)) return 'steal';
@@ -143,9 +146,65 @@ function autoSubs(m, side) {
   }
 }
 
+// ---------- set pieces ----------
+const book = (sd, k, made) => { const x = sd.sc.sp[k] || (sd.sc.sp[k] = [0, 0]); x[0]++; if (made) x[1]++; };
+function score(m, i, o, pts, type, extra) {
+  const A = m.s[i], st = m.ps[o.p.id]; if (pts === 3) { A.sc.g++; st.g++; } else { A.sc.p += pts; st.p += pts; if (pts === 2) { A.sc.two++; st.two++; } }
+  log(m, i, type, { pid: o.p.id, name: o.p.n, ...extra });
+}
+function miss(m, i, o, type, extra) { m.s[i].sc.w++; m.ps[o.p.id].w++; log(m, i, type, { pid: o.p.id, name: o.p.n, ...extra }); }
+function caution(m, i, o, type) { // any two of yellow and black and he is gone for good
+  const D = m.s[i], n = m.cau[o.p.id] = (m.cau[o.p.id] || 0) + 1; m.ps[o.p.id][type === 'black' ? 'b' : 'y'] = 1;
+  if (n > 1) return sendOff(m, i, o, 'two');
+  if (type === 'black') D.bin.push({ id: o.p.id, name: o.p.n, until: m.t + 600 }); log(m, i, type, { pid: o.p.id, name: o.p.n });
+}
+function sendOff(m, i, o, why) {
+  const D = m.s[i]; m.ps[o.p.id].min += Math.max(0, m.t - o.from) / 60; m.ps[o.p.id].r = why; o.from = Infinity;
+  D.bin.push({ id: o.p.id, name: o.p.n, until: Infinity, red: true }); log(m, i, 'red', { pid: o.p.id, name: o.p.n, why }); m.short = i;
+}
+const guilty = (m, D) => { const pool = D.on.filter(o => ['FB', 'HB', 'MF'].includes(o.line) && !D.bin.some(b => b.id === o.p.id)); return pool.length ? m.r.weighted(pool.map(o => [o, m.cau[o.p.id] ? CONFIG.setp.careful : 1])) : null; };
+// Puts a choice to side i. Answers are inputs numbered by n, so a match replays exactly; without one the sideline takes its usual option.
+function propose(m, kind, i, c, done) {
+  const A = m.s[i], D = m.s[1 - i], mg = total(A.sc) - total(D.sc), mn = m.t / 60;
+  Object.assign(c, { sd: A, R: m.R, keep: units(m, 1 - i).keep, att: units(m, i).att, pack: tacNow(D.tac, mn, -mg).style });
+  const n = ++m.asks, opts = KINDS[kind].opts(c), def = choose(kind, opts, mg, mn), q = { kind, side: i, n, c, opts, def, done };
+  const inp = m.inputs.find(x => x.kind === 'ans' && x.n === n && opts.some(o => o.v === x.v));
+  if (inp) return settle(m, q, inp.v);
+  if (m.coach === i && m.stops < CONFIG.setp.stops && worthAsking(kind, mg, mn)) { m.stops++; m.ask = q; return; }
+  settle(m, q, def);
+}
+// Your answer. Stored with the other inputs.
+export function answer(m, v) { const q = m.ask; if (!q) return; const o = q.opts.find(x => x.v === v) || q.opts.find(x => x.v === q.def); m.ask = null; m.inputs.push({ tick: m.tick, side: q.side, kind: 'ans', n: q.n, v: o.v }); settle(m, q, o.v); }
+const pickFor = (m, A, pts) => pickShooter(m, A, pts === 3 ? 'goal' : pts === 2 ? 'two' : 'point');
+function settle(m, q, v) {
+  const { kind, side: i, c, done } = q, o = q.opts.find(x => x.v === v), A = m.s[i], r = m.r, d = 1 - i, src = kind === 'mark' && v === 'on' ? 'markon' : kind, at = kind === 'side' ? { d: c.d, s: c.s } : undefined;
+  if (kind === 'red') { if (o.tac) { A.tac = { ...A.tac, ...o.tac }; log(m, i, 'reshape', { v }); } return done(); }
+  A.sc.sh++; let pts = 0; for (const [p, n] of o.ways) if (r.chance(p)) { pts = n; break; }
+  book(A, kind, pts > 0); const far = kind === 'breach' && v === 'arc' || kind === 'side' && o.two; if (far || pts === 2) { A.rv.two[0]++; if (pts === 2) A.rv.two[1]++; }
+  if (v === 'short') { // worked from hand to hand: an ordinary shot, or the ball is lost
+    if (pts) { score(m, i, pickFor(m, A, pts), pts, { 3: 'goal', 2: 'two', 1: 'point' }[pts], { src: 'short' }); return done(d, true); }
+    if (r.chance(0.55)) { miss(m, i, pickFor(m, A, 1), 'wide', { src: 'short' }); return done(d, true); }
+    log(m, d, 'lost', { of: kind }); return done(d, false);
+  }
+  const w = o.who, e = { src, at, v, at13: m.R.breach === 13 }; if (['45', 'breach', 'side'].includes(kind)) A.sc.fr++;
+  if (kind === 'pen' && v === 'goal' || kind === 'mark' && v === 'on' || v === 'blast') {
+    if (pts) { score(m, i, w, pts, pts === 3 ? 'goal' : 'point', e); return done(d, true); }
+    if (kind === 'pen' && r.chance(0.35)) { miss(m, i, w, 'wide', e); return done(d, true); }
+    return saved(m, i, w, e, done);
+  }
+  const t = kind === 'mark' || v === 'over' ? 'point' : pts === 2 ? 'free2' : 'free';
+  if (pts) score(m, i, w, pts, t, e); else miss(m, i, w, kind === 'mark' || v === 'over' ? 'wide' : 'freewide', { ...e, far });
+  done(d, true);
+}
+// A stopped shot: round the post for a 45, loose in the square, or held.
+function saved(m, i, o, extra, done) {
+  const out = m.r.chance(CONFIG.setp.saveOut); miss(m, i, o, 'save', { ...extra, out });
+  if (out) return propose(m, '45', i, {}, done); done(m.r.chance(0.3) ? i : 1 - i, false);
+}
+
 // One possession.
 export function step(m) {
-  if (m.done) return;
+  if (m.done || m.ask) return;
   for (const inp of m.inputs) if (inp.tick === m.tick && !inp.ai) applyInput(m, inp);
   m.tick++;
   const r = m.r, X = m.env || {}, a = m.ball, d = 1 - a, A = m.s[a], D = m.s[d];
@@ -166,9 +225,17 @@ export function step(m) {
   for (const sd of m.s) sd.bin = sd.bin.filter(b => { if (m.t >= b.until) { log(m, m.s.indexOf(sd), 'back', { pid: b.id, name: b.name }); return false; } return true; });
 
   let next = d, kickout = false;
+  const hurlOnly = M.twoTry === 0, K = CONFIG.setp, end = (n, k) => { if (n !== undefined) { next = n; kickout = k; } after(m, { a, d, TA, TD, next, kickout, hurl: hurlOnly }); };
   if (r.chance(M.blackCard * (X.black || 1))) {
     const pool = D.on.filter(o => (o.line === 'FB' || o.line === 'HB' || o.line === 'MF') && !D.bin.some(b => b.id === o.p.id));
-    if (pool.length) { const o = r.pick(pool); D.bin.push({ id: o.p.id, name: o.p.n, until: m.t + 600 }); log(m, d, 'black', { pid: o.p.id, name: o.p.n }); }
+    if (pool.length && hurlOnly) { const o = r.pick(pool); D.bin.push({ id: o.p.id, name: o.p.n, until: m.t + 600 }); log(m, d, 'black', { pid: o.p.id, name: o.p.n }); }
+    else if (pool.length) caution(m, d, guilty(m, D), 'black');
+  }
+  if (!hurlOnly) {
+    if (r.chance(K.yellow)) { const o = guilty(m, D); if (o) caution(m, d, o, 'yellow'); }
+    if (r.chance(K.straight * m.R.reds)) { const o = guilty(m, D); if (o) sendOff(m, d, o, 'straight'); }
+    // Four back, three up: easier to forget with everyone behind the ball and the legs gone.
+    if (r.chance(K.breachRate * { def: 1.5, bal: 1, att: 0.7 }[TD.style] * (mn > 50 ? 1.5 : 0.8))) { log(m, d, 'breach', { d: m.R.breach }); return propose(m, 'breach', a, {}, end); }
   }
   if (r.chance(shotP)) {
     A.sc.sh++;
@@ -191,6 +258,13 @@ export function step(m) {
       const pl = callPlay(m, a, 'att', TD, 0.24);
       const goalP = M.goalTry * (X.goal || 1) * (1 + q * 0.4) * (TA.style === 'att' ? 1.25 : TA.style === 'def' ? 0.85 : 1) * (hurl ? 1 : { def: 0.72, bal: 1, att: 1.22 }[TD.style] * (TA.goals ? 1.9 : 1) * (adv?.goal || 1));
       const kind = pl ? { square: 'goal', loop: 'two', runner: 'point' }[pl.k] : r.chance(goalP) ? 'goal' : r.chance(M.twoTry * rangeMul * (X.two || 1)) ? 'two' : 'point';
+      if (!hurl && !pl && kind === 'goal' && r.chance(K.penalty * m.R.denial)) { // hauled down with the goal in front of him
+        const f = pickShooter(m, A, 'goal', star); log(m, a, 'penalty', { pid: f.p.id, name: f.p.n }); if (r.chance(Math.min(1, K.denyBlack * m.R.denial))) { const g = guilty(m, D); if (g) caution(m, d, g, 'black'); }
+        A.sc.sh--; return propose(m, 'pen', a, {}, end);
+      }
+      if (!hurl && !pl && kind === 'point' && r.chance(K.markRate)) { // kicked in from the 45 or further, caught clean inside the 20
+        const f = r.weighted(fielders(A, ['FF', 'HF', 'MF']).map(x => [x, Math.pow(x.p.a.catch / 60, 3) * (x.line === 'FF' ? 3 : 1)])); A.sc.sh--; log(m, a, 'mark', { pid: f.p.id, name: f.p.n, inside: 1 }); return propose(m, 'mark', a, { who: f }, end);
+      }
       const o = pickShooter(m, A, kind, star);
       let conv;
       if (kind === 'goal') conv = M.conv.goal * (0.7 + 0.3 * o.p.a.kick / 70) * (1.25 - 0.25 * ud.keep / 70);
@@ -207,13 +281,21 @@ export function step(m) {
         log(m, a, kind, { pid: o.p.id, name: o.p.n, play: pl?.k });
         kickout = true;
       } else {
+        if (!hurl && kind !== 'goal' && r.chance(kind === 'two' ? K.tip2 : K.tip)) { m.ps[o.p.id].w++; A.sc.w++; log(m, a, 'tip', { pid: o.p.id, name: o.p.n }); return propose(m, '45', a, {}, end); }
+        if (!hurl && kind === 'goal' && r.chance(0.55)) return saved(m, a, o, { play: pl?.k }, end);
         A.sc.w++; m.ps[o.p.id].w++;
-        if (kind === 'goal' && r.chance(0.55)) { log(m, a, 'save', { pid: o.p.id, name: o.p.n, play: pl?.k }); next = r.chance(0.3) ? a : d; }
+        if (hurl && kind === 'goal' && r.chance(0.55)) { log(m, a, 'save', { pid: o.p.id, name: o.p.n, play: pl?.k }); next = r.chance(0.3) ? a : d; }
         else { log(m, a, kind === 'two' ? 'wide2' : 'wide', { pid: o.p.id, name: o.p.n }); kickout = true; }
       }
     }
-  } else if (r.chance(0.04)) log(m, a, 'turnover', {});
-
+  } else if (!hurlOnly && r.chance(K.sideline)) { const c = { d: r.int(8, 46), s: r.chance(0.5) ? 1 : -1 }; log(m, a, 'sideline', { d: c.d }); return propose(m, 'side', a, c, end); }
+  else if (r.chance(0.04)) log(m, a, 'turnover', {});
+  end();
+}
+const fielders = (sd, lines) => { const l = onLine(sd, ...lines); return l.length ? l : sd.on.filter(o => o.line !== 'GK'); };
+// The kick-out, if there is one, and who has the ball next.
+function after(m, { a, d, TA, TD, next, kickout, hurl }) {
+  const r = m.r, A = m.s[a], D = m.s[d];
   if (kickout) {
     // The defending side kicks out. Short kick-outs are usually kept; long ones are a contest in the middle.
     const ko = TD.kickout; const midEdge = (units(m, d).mid - units(m, a).mid) / 10 * (M.qScale ?? 1);
@@ -227,11 +309,17 @@ export function step(m) {
       if (won) m.adv = { side: d, shot: { short: -0.06, mixed: 0.01, long: 0.12 }[ko] + (pr === 'push' ? 0.05 : pr === 'drop' ? -0.05 : 0), goal: pr === 'push' ? 1.25 : 1 };
       else m.adv = { side: a, shot: ko === 'short' ? 0.13 : 0.02, goal: ko === 'short' ? 1.5 : 1 };
       if (!won && ko === 'short') log(m, a, 'steal', {});
+      else if (ko !== 'short' && r.chance(CONFIG.setp.koMark * (ko === 'long' ? 1.4 : 1))) { // a clean catch beyond the 45
+        const o = r.weighted(fielders(m.s[next], ['MF', 'HF', 'HB']).map(x => [x, Math.pow(x.p.a.catch / 60, 3) * (x.line === 'MF' ? 4 : 1)])); book(m.s[next], 'ko', true); log(m, next, 'mark', { pid: o.p.id, name: o.p.n }); if (m.adv) m.adv.shot += 0.03;
+      }
     }
   }
   m.ball = next;
+  if (m.short !== undefined && m.short !== null) { const i = m.short; m.short = null; return propose(m, 'red', i, {}, () => wrap(m)); }
+  wrap(m);
+}
+function wrap(m) {
   for (const sd of [0, 1]) autoSubs(m, sd);
-
   if (m.t >= m.periodEnd) endPeriod(m);
 }
 
@@ -257,11 +345,11 @@ function endPeriod(m) {
     while (x === y) { const s1 = m.r.chance(pa), s2 = m.r.chance(1.5 - pa); x += s1; y += s2; }
     m.pens = [x, y]; log(m, x > y ? 0 : 1, 'pens', { pens: [x, y] });
   }
-  for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id].min += (m.t - o.from) / 60;
+  for (const sd of m.s) for (const o of sd.on) m.ps[o.p.id].min += Math.max(0, m.t - o.from) / 60;
   m.done = true; log(m, -1, 'ft');
 }
 
-export function runTo(m, tSec = Infinity) { while (!m.done && m.t < tSec) step(m); return m; }
+export function runTo(m, tSec = Infinity) { while (!m.done && m.t < tSec) { if (m.ask) answer(m, m.ask.def); step(m); } return m; }
 
 // The record kept on the fixture after the match.
 export function summary(m) {
@@ -270,7 +358,7 @@ export function summary(m) {
   let w = th > ta ? H.id : ta > th ? A.id : null;
   if (!w && m.pens) w = m.pens[0] > m.pens[1] ? H.id : A.id;
   return {
-    h: { g: H.sc.g, p: H.sc.p, two: H.sc.two, w: H.sc.w, sh: H.sc.sh, poss: H.sc.poss }, a: { g: A.sc.g, p: A.sc.p, two: A.sc.two, w: A.sc.w, sh: A.sc.sh, poss: A.sc.poss },
+    h: { g: H.sc.g, p: H.sc.p, two: H.sc.two, w: H.sc.w, sh: H.sc.sh, poss: H.sc.poss, sp: H.sc.sp }, a: { g: A.sc.g, p: A.sc.p, two: A.sc.two, w: A.sc.w, sh: A.sc.sh, poss: A.sc.poss, sp: A.sc.sp },
     win: w, et: m.et, pens: m.pens, ps: m.ps, seed: m.seed, inputs: m.inputs.filter(i => !i.ai), rv: [H.rv, A.rv],
   };
 }

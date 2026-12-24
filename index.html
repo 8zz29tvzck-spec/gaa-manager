@@ -116,6 +116,11 @@ tr.up td:first-child{box-shadow:inset 3px 0 var(--good)}tr.down td:first-child{b
 .score .t{font:800 18px var(--display);text-transform:uppercase}
 .score .g{font:800 34px/1 var(--display);font-variant-numeric:tabular-nums}
 .score .tot{font-size:13px;color:var(--sub)}
+.score .badge{margin:0 auto}
+.asking{display:grid;gap:var(--s2);grid-column:1/-1}.asking .score{padding:6px var(--s3)}.asking .score .badge,.asking .score .tot{display:none}.asking .score .t{font-size:14px}.asking .score .g{font-size:26px}.asking .score .clock{font-size:18px}
+.askcard .opts{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.askcard .opts b{line-height:1.25}.askcard .opts small{font-size:15px;font-weight:600}.askcard .opts button{min-height:60px}.askcard h2{text-transform:none}
+.link{min-height:44px;color:var(--accent);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}.statgrid .sm{font-size:12px}
+@media (max-height:500px){.asking .score{grid-template-columns:auto auto auto;justify-content:center;gap:24px;padding:4px}.asking .score>div{display:flex;gap:10px;align-items:baseline}.askcard{padding:8px 12px}.asking .link{min-height:36px}}
 .score .clock{font:800 22px var(--display);font-variant-numeric:tabular-nums}
 .feed{list-style:none;margin:0;padding:0;max-height:none}
 .feed li{display:grid;grid-template-columns:34px 1fr auto;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
@@ -196,6 +201,6 @@ blockquote{margin:10px 0 0;font-size:14px;line-height:1.35}blockquote cite{displ
 <nav id="tabs" aria-label="Sections"></nav>
 <div id="sheet"></div>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="app.js?v=20261222071146"></script>
+<script type="module" src="app.js?v=20261224115036"></script>
 </body>
 </html>

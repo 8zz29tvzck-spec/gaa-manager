@@ -5,7 +5,7 @@
 // football's 40 m arc centred on the goal line, posts 6.5 m apart, crossbar 2.5 m). Umpires wave green for a goal, white for a point and
 // orange for a two-pointer; at least three outfield players a side stay in each half (gaa.ie rule enhancements explainer).
 // In a scene the attack always goes towards x = LEN. Metres and seconds throughout.
-import { rng, hash } from './rng.js?v=20261222071146';
+import { rng, hash } from './rng.js?v=20261224115036';
 
 export const HZ = 30, LEN = 140, WIDE = 86, REF = 30, MEN = 35, F = 7, MID = WIDE / 2; // 30 players, a referee, four umpires; F numbers kept per man per frame
 export const ST = { RUN: 0, DOWN: 1, TACKLE: 2, DIVE: 3, KICK: 4, JUMP: 5, JOY: 6, UP: 7, SAD: 8, SIGNAL: 9, FLAG: 10, PASS: 11 };
@@ -13,8 +13,8 @@ export const FLAGS = { goal: '#1c9a4a', point: '#ffffff', two: '#ff8a1f' };
 const DT = 1 / HZ, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---------- which moments are shown: 2 = a score, 1 = another big moment, 0 = not shown ----------
-const SCORE = ['goal', 'point', 'two', 'free', 'free2', 'freefar'], KEY = ['goal', 'two', 'free2', 'save', 'black']; // a ball won is shown with the shot it led to, so no clip stops before the end of the move
-export const wanted = (e, scores) => !!e.on && (scores ? SCORE.includes(e.type) : KEY.includes(e.type) || (e.type === 'point' && e.how === 'solo') || e.from !== undefined);
+const SCORE = ['goal', 'point', 'two', 'free', 'free2', 'freefar'], KEY = ['goal', 'two', 'free2', 'save', 'black', 'red']; // a ball won is shown with the shot it led to, so no clip stops before the end of the move
+export const wanted = (e, scores) => !!e.on && (scores ? SCORE.includes(e.type) : KEY.includes(e.type) || ['pen', 'breach'].includes(e.src) || (e.type === 'point' && e.how === 'solo') || e.from !== undefined);
 // Tapping a turnover or a stolen kick-out shows the whole move. Null when it came to nothing.
 export const whole = (m, e) => (['steal', 'turnover'].includes(e.type) ? m.ev.find(x => x.from === e.i) || null : e.on ? e : null);
 export const isScore = e => SCORE.includes(e.type);
@@ -137,13 +137,13 @@ class Scene {
     this.send(to, hand ? d / 13 : 0.4 + d / 21, hand ? 0.35 : 1 + d * 0.11, 1.1); this.busy.delete(from); this.until(() => this.ball.by === to, 4, () => this.go(to, x, y, 7.5, true)); this.busy.delete(to); from.aim = undefined;
   }
   // The strike. kind: goal | point | two, res: 'score' | 'wide' | 'save'. Where the ball crosses the line always agrees with the engine.
-  shoot(q, kind, res, say) {
+  shoot(q, kind, res, say, out) { // out: the save goes round the post for a 45
     const r = this.r, b = this.ball, gk = this.def(0), d = hyp(LEN - q.x, MID - q.y), side = r.chance(0.5) ? 1 : -1; this.busy.add(q); q.aim = Math.atan2(MID - q.y, LEN - q.x); this.state(q, ST.KICK);
-    const shot = this.out.shot = { t0: this.out.n / HZ, t1: 0, x: q.x, y: q.y }; this.run(0.22); b.by = null; b.z = 0.5; b.x = q.x + Math.cos(q.aim) * 0.7; b.y = q.y + Math.sin(q.aim) * 0.7; this.mark('strike');
+    const shot = this.out.shot = { t0: this.out.n / HZ, t1: 0, x: q.x, y: q.y }; const placed = !b.by && !b.fl; this.run(0.22); b.by = null; b.z = 0.5; if (!placed) { b.x = q.x + Math.cos(q.aim) * 0.7; b.y = q.y + Math.sin(q.aim) * 0.7; } this.mark('strike');
     if (kind === 'goal') {
       const y = MID + side * (res === 'wide' ? 4.2 + r.next() * 1.8 : res === 'save' ? 1.4 + r.next() * 1.1 : 1.9 + r.next() * 0.9), z = 0.35 + r.next() * 1.4, T = 0.16 + d / 25; this.busy.add(gk);
       const dive = () => { if (gk && gk.st !== ST.DIVE && b.fl && b.fl.t > T * 0.3) { gk.vy = clamp((y - gk.y) / Math.max(0.2, T * 0.7), -6.5, 6.5) * (res === 'score' ? 0.62 : 1); gk.vx = 0; gk.aim = undefined; this.state(gk, ST.DIVE); } };
-      if (res === 'save') { if (gk) this.go(gk, LEN - 1, MID, 3); const at = gk ? LEN - 1.1 : LEN - 0.5; this.send({ x: at, y }, T, 0.2, z, () => { b.roll = [-7 - r.next() * 4, side * (7 + r.next() * 5)]; shot.t1 = this.out.n / HZ; this.mark('save', say); }); this.until(() => !b.fl, 3, dive); this.run(1.7); }
+      if (res === 'save') { if (gk) this.go(gk, LEN - 1, MID, 3); const at = gk ? LEN - 1.1 : LEN - 0.5; this.send({ x: at, y }, T, 0.2, z, () => { b.roll = out ? [1.1, side * (9 + r.next() * 3)] : [-7 - r.next() * 4, side * (7 + r.next() * 5)]; shot.t1 = this.out.n / HZ; this.mark('save', say); }); this.until(() => !b.fl, 3, dive); this.run(1.7); }
       else { const beyond = 1.6, k = (LEN - b.x) / (LEN + beyond - b.x), y0 = b.y; this.send({ x: LEN + beyond, y: y0 + (y - y0) / k }, T / k, 0.15, z, () => { b.roll = [0.4, 0]; }); this.until(() => b.x >= LEN, 3, dive); this.over('goal', res, say, q); }
     } else {
       const half = res === 'wide' ? 4.4 + r.next() * 4 : r.next() * 2.2, y = MID + side * half, end = LEN + 13, k = (LEN - b.x) / (end - b.x), y0 = b.y, T = (0.55 + d / 21) / k;
@@ -179,14 +179,14 @@ function work(S, c, q, kind, x, y) { // from winning it to the shooter's hands, 
   if (c !== q) S.pass(c, q, x - (kind === 'goal' ? 5 : 3.5), y + (y > MID ? 2 : -2)); S.carry(q, x, y, 8, 1.6);
 }
 function build(S, e, q, kind, res, say, won) {
-  const r = S.r, how = e.how || 'pass', [x, y] = kind === 'goal' ? spot(r, 7, 12, 0.6) : kind === 'two' ? spot(r, 42.5, 47, 0.7) : spot(r, 17, 34, 0.8);
+  const r = S.r, how = e.how || 'pass', [x, y] = e.src === 'markon' && kind === 'point' ? spot(r, 9, 16, 0.6) : kind === 'goal' ? spot(r, 7, 12, 0.6) : kind === 'two' ? spot(r, 42.5, 47, 0.7) : spot(r, 17, 34, 0.8);
   const w = won && (won.type === 'steal' ? steal(S) : dispossess(S)); if (w) work(S, w, q, kind, x, y);
   else if (how === 'solo') { // a long run, most of the pitch if he has it in him
     const far = 34 + r.next() * 16 + q.a.stamina * 0.12, sx = clamp(x - far, 58, 100), sy = clamp(y + (r.next() * 2 - 1) * 24, 12, WIDE - 12); S.start(sx, sy, q); S.mark('say', { txt: `${q.w.p.n} takes it on himself.` });
     S.carry(q, (sx + x) / 2, (sy + y) / 2 + (r.chance(0.5) ? 5 : -5), 9.5); S.carry(q, x, y, 9.5);
   } else if (how === 'high') { // long and high to the edge of the square
     const k = near(S, x - 40, y, [q], [7, 8, 5, 10, 9, 11]), sx = LEN - 48 - r.next() * 8, sy = clamp(MID + (r.next() * 2 - 1) * 26, 14, WIDE - 14), tx = LEN - 9 - r.next() * 3, ty = MID + (r.next() * 2 - 1) * 4, mk = S.def(PAIR[q.slot]) || S.def(2);
-    S.start(sx - 8, sy, k); S.mark('say', { txt: 'Long and high, to the edge of the square.' }); S.carry(k, sx, sy, 7); k.aim = Math.atan2(ty - k.y, tx - k.x); S.state(k, ST.KICK); S.busy.add(q); if (mk) S.busy.add(mk); S.run(0.22); const T = 2.1; S.ball.by = null; S.send(q, T, 11, 2.4); let up = false;
+    S.start(sx - 8, sy, k); arrive(S, q, tx, ty); S.mark('say', { txt: 'Long and high, to the edge of the square.' }); S.carry(k, sx, sy, 7); k.aim = Math.atan2(ty - k.y, tx - k.x); S.state(k, ST.KICK); S.busy.add(q); if (mk) S.busy.add(mk); S.run(0.22); const T = 2.1; S.ball.by = null; S.send(q, T, 11, 2.4); let up = false;
     S.until(() => S.ball.by === q, 4, t => { S.go(q, tx, ty, 7, true); if (mk) S.go(mk, tx + 0.9, ty + 0.4, 7, true); if (!up && t > T - 0.32) { up = true; S.state(q, ST.JUMP); if (mk) S.state(mk, ST.JUMP); } }); k.aim = undefined; S.run(0.35); if (mk) { S.busy.delete(mk); mk.slow = S.t + 1.2; } S.busy.delete(q); S.carry(q, x, y, 6, 1.2);
   } else {
     const loop = e.play === 'loop' || kind === 'two', n = loop ? 2 : 2 + r.int(0, 1), bx = clamp(x - (kind === 'goal' ? 42 : 24) - r.next() * 10, 62, LEN - 46), by = clamp(y + (r.next() * 2 - 1) * 30, 12, WIDE - 12);
@@ -196,14 +196,40 @@ function build(S, e, q, kind, res, say, won) {
     const lead = kind === 'goal' ? 5 : 3.5; S.pass(c, q, x - lead, y + (y > MID ? 2 : -2)); S.carry(q, x, y, 8, 1.4);
   }
   if (kind === 'two' && hyp(LEN - q.x, MID - q.y) < 41) { S.carry(q, x - 2, y, 6, 1.5); } // his standing foot has to be outside the arc
-  S.shoot(q, kind, res, say);
+  S.shoot(q, kind, res, say, e.out);
 }
-function free(S, e, q, two, res, say) { // a placed ball: the shape holds, the kicker takes his steps
-  const r = S.r, [x, y] = two ? spot(r, 42, 48, 0.65) : spot(r, 18, 36, 0.85); S.press = false; S.start(x - 6, y, q); S.busy.add(q); S.ball.by = null; S.ball.x = x; S.ball.y = y; S.ball.z = 0.14; q.setting = true; q.aim = Math.atan2(MID - y, LEN - x); S.put(q, x - Math.cos(q.aim) * 4, y - Math.sin(q.aim) * 4 - 1.2); q.vx = q.vy = 0;
-  S.mark('say', { txt: `${q.w.p.n} stands over it${two ? ', outside the arc' : ''}.` }); S.run(1.2, () => S.go(q, q.x, q.y, 0.4)); q.setting = false; S.until(() => hyp(q.x - x, q.y - y) < 0.75, 3, () => S.go(q, x, y, 5, true)); S.shoot(q, two ? 'two' : 'point', res, say);
+// Where a set piece is taken from. A 45 is level with where the ball went out; a broken 4/3 is in front of the posts.
+function place(r, e, two) {
+  if (e.src === '45') return [LEN - 45, MID + (r.chance(0.5) ? 1 : -1) * (6 + r.next() * 22)];
+  if (e.src === 'breach') return e.v === 'arc' ? [LEN - 41.5, MID + (r.next() * 2 - 1) * 3] : [LEN - (e.at13 ? 13 : 20), MID];
+  return two ? spot(r, 42, 48, 0.65) : spot(r, 18, 36, 0.85);
+}
+function clear(S, x0, not) { // everyone out past x0 metres from the end line, and out of the D
+  for (let i = 0; i < 30; i++) { const q = S.p[i]; if (!q.on || not.includes(q)) continue; const dy = Math.abs(q.y - MID), lim = LEN - x0 - (dy < 13 ? Math.sqrt(169 - dy * dy) : 0) - 1; if (q.x > lim) { S.put(q, lim - S.r.next() * 2, q.y); q.vx = q.vy = 0; S.busy.add(q); } }
+}
+function penalty(S, e, q, kind, res, say) { // the ball on the spot, eleven metres out, and only the keeper to beat
+  const gk = S.def(0), x = LEN - 11, y = MID; S.press = false; S.start(LEN - 30, MID, null); S.busy.add(q); if (gk) { S.put(gk, LEN - 0.4, MID); gk.vx = gk.vy = 0; gk.h = Math.PI; S.busy.add(gk); } clear(S, 20, [q, gk]);
+  const b = S.ball; b.by = null; b.fl = null; b.x = x; b.y = y; b.z = 0.14; S.put(q, x - 6, y - 1.6); q.vx = q.vy = 0; q.setting = true; q.aim = Math.atan2(MID - q.y, LEN - q.x); S.mark('say', { txt: `Penalty. ${q.w.p.n} against the keeper.` });
+  S.run(1.6, () => { S.go(q, q.x, q.y, 0.4); if (gk) S.go(gk, LEN - 0.4, MID + Math.sin(S.t * 3) * 0.7, 2); }); q.setting = false; S.until(() => hyp(q.x - x, q.y - y) < 0.75, 3, () => S.go(q, x, y, 6, true)); S.shoot(q, kind, res, say, e.out);
+}
+function sideline(S, e, q, two, res, say) { // from the hands, off the sideline
+  const { d, s } = e.at, x = LEN - d, y = s > 0 ? WIDE + 0.3 : -0.3; S.press = false; S.start(x - 6, MID + s * 34, null); S.busy.add(q); S.put(q, x - 0.5, y); q.vx = q.vy = 0; S.give(q); q.setting = true; q.aim = Math.atan2(MID - y, LEN - x);
+  S.mark('say', { txt: `Sideline kick. ${q.w.p.n} fancies it${two ? ', and it is worth two' : ''}.` }); S.run(1.5, () => S.go(q, q.x, q.y, 0.4)); q.setting = false; S.shoot(q, two ? 'two' : 'point', res, say);
+}
+// A man who has to be under a high ball starts close enough to get there.
+function arrive(S, q, x, y) { const d = hyp(q.x - x, q.y - y); if (d > 15) S.put(q, x + (q.x - x) / d * 15, y + (q.y - y) / d * 15); S.busy.add(q); S.go(q, q.x - 1, q.y, 1.5); }
+function markKick(S, e, q, res, say) { // caught clean inside the 20, everybody stops, and he kicks it from his hands
+  const r = S.r, tx = LEN - 11 - r.next() * 7, ty = MID + (r.next() * 2 - 1) * 15, sx = LEN - 47 - r.next() * 5, sy = clamp(MID + (r.next() * 2 - 1) * 26, 14, WIDE - 14), k = near(S, sx, sy, [q], [7, 8, 5, 10, 9, 11]), mk = S.def(PAIR[q.slot]) || S.def(2);
+  S.start(sx - 8, sy, k); arrive(S, q, tx, ty); S.mark('say', { txt: 'Kicked in from beyond the 45.' }); S.carry(k, sx - 0.5, sy, 7); k.aim = Math.atan2(ty - k.y, tx - k.x); S.state(k, ST.KICK); S.busy.add(q); if (mk) S.busy.add(mk); S.run(0.22); const T = 2; S.ball.by = null; S.send(q, T, 9, 2.4); let up = false;
+  S.until(() => S.ball.by === q, 4, t => { S.go(q, tx, ty, 7, true); if (mk) S.go(mk, tx + 0.9, ty + 0.4, 7, true); if (!up && t > T - 0.32) { up = true; S.state(q, ST.JUMP); if (mk) S.state(mk, ST.JUMP); } }); k.aim = undefined; S.mark('say', { txt: `Mark! ${q.w.p.n} puts the hand up.` }); S.press = false;
+  S.run(1.6, t => { S.go(q, tx - (t > 0.6 ? 3 : 0), ty, 2.5); if (mk) S.go(mk, tx + 2.5, ty, 3); }); S.shoot(q, 'point', res, say);
+}
+function free(S, e, q, two, res, say, goal) { // a placed ball: the shape holds, the kicker takes his steps
+  const r = S.r, [x, y] = place(r, e, two); S.press = false; S.start(x - 6, y, q); S.busy.add(q); S.ball.by = null; S.ball.x = x; S.ball.y = y; S.ball.z = 0.14; q.setting = true; q.aim = Math.atan2(MID - y, LEN - x); S.put(q, x - Math.cos(q.aim) * 4, y - Math.sin(q.aim) * 4 - 1.2); q.vx = q.vy = 0;
+  S.mark('say', { txt: `${q.w.p.n} stands over it${e.src === '45' ? ' on the 45' : two ? ', outside the arc' : e.src === 'breach' ? `, ${LEN - x} metres out` : ''}.` }); if (e.src === 'breach' && !two) { S.start(x - 14, y, null); S.busy.add(q); clear(S, LEN - x, [q, S.def(0)]); S.ball.by = null; S.ball.x = x; S.ball.y = y; S.ball.z = 0.14; S.put(q, x - 4, y - 1.2); q.vx = q.vy = 0; } S.run(1.2, () => S.go(q, q.x, q.y, 0.4)); q.setting = false; S.until(() => hyp(q.x - x, q.y - y) < 0.75, 3, () => S.go(q, x, y, 5, true)); S.shoot(q, goal ? 'goal' : two ? 'two' : 'point', res, say, e.out);
 }
 function quick(S, e, q, res, say) { // up and gone while they are still arguing
-  const r = S.r, bx = LEN - 27 - r.next() * 6, by = MID + (r.next() * 2 - 1) * 20, k = near(S, 0, 0, [q], [10, 9, 11, 13, 12, 14]), [x, y] = spot(r, 7, 11, 0.6); S.press = false; S.start(bx, by, k); S.ball.by = k; S.mark('say', { txt: 'Free in, and he goes quickly!' }); S.busy.add(k); S.run(0.5, () => S.go(k, bx, by, 1)); S.busy.delete(k); S.press = true; S.pass(k, q, x - 4, y); S.carry(q, x, y, 8, 1.2); S.shoot(q, 'goal', res, say);
+  const r = S.r, bx = LEN - 27 - r.next() * 6, by = MID + (r.next() * 2 - 1) * 20, k = near(S, 0, 0, [q], [10, 9, 11, 13, 12, 14]), [x, y] = spot(r, 7, 11, 0.6); S.press = false; S.start(bx, by, k); S.ball.by = k; S.mark('say', { txt: 'Free in, and he goes quickly!' }); S.busy.add(k); S.run(0.5, () => S.go(k, bx, by, 1)); S.busy.delete(k); S.press = true; S.pass(k, q, x - 4, y); S.carry(q, x, y, 8, 1.2); S.shoot(q, 'goal', res, say, e.out);
 }
 function steal(S) { // a short kick-out read by a forward pushing up; the attacking side here is the one that wins it
   const r = S.r, gk = S.def(0), side = r.chance(0.5) ? 1 : -1, tx = LEN - 44 - r.next() * 5, ty = MID + side * (17 + r.next() * 8), to = S.def(side > 0 ? 1 : 3) || S.def(2), th = near(S, tx - 6, ty - side * 6, [], [12, 13, 14, 9, 10, 11]); if (!gk || !to || !th) return null;
@@ -219,13 +245,18 @@ function black(S, e, say) { // a runner through, hauled down. The man who did it
 
 export function buildClip(m, e, text = '') {
   if (!e?.on) return null;
-  const r = rng(hash(m.seed, 'clip', e.i)), out = { n: 0, men: [], ball: [], marks: [], flag: null }, foul = e.type === 'black' ? { ...e, side: 1 - e.side } : e, S = new Scene(foul, r, out), q = S.who(e.pid), say = { txt: text, sc: e.sc }; S.star = foul === e ? q : null;
+  const r = rng(hash(m.seed, 'clip', e.i)), out = { n: 0, men: [], ball: [], marks: [], flag: null }, foul = ['black', 'red'].includes(e.type) ? { ...e, side: 1 - e.side } : e, S = new Scene(foul, r, out), q = S.who(e.pid), say = { txt: text, sc: e.sc }; S.star = foul === e ? q : null;
   const won = e.from === undefined ? null : m.ev[e.from];
-  if (['goal', 'save'].includes(e.type) && q) { const res = e.type === 'goal' ? 'score' : 'save'; if (e.play === 'quick' && !won) quick(S, e, q, res, say); else build(S, e, q, 'goal', res, say, won); }
+  const good = !['wide', 'wide2', 'freewide', 'save'].includes(e.type), net = ['goal', 'save'].includes(e.type), res0 = net ? (good ? 'score' : 'save') : good ? 'score' : 'wide';
+  if (e.src === 'pen' && q) penalty(S, e, q, e.v === 'goal' ? 'goal' : 'point', res0, say);
+  else if (e.src === 'mark' && q) markKick(S, e, q, res0, say);
+  else if (e.src === 'side' && q) sideline(S, e, q, e.type === 'free2' || !!e.far, res0, say);
+  else if (e.src === 'breach' && q) free(S, e, q, e.v === 'arc', res0, say, net);
+  else if (['goal', 'save'].includes(e.type) && q) { const res = e.type === 'goal' ? 'score' : 'save'; if (e.play === 'quick' && !won) quick(S, e, q, res, say); else build(S, e, q, 'goal', res, say, won); }
   else if (e.type === 'point' && q) build(S, e, q, 'point', 'score', say, won); else if (e.type === 'two' && q) build(S, e, q, 'two', 'score', say, won);
   else if (['wide', 'wide2'].includes(e.type) && q) build(S, e, q, e.type === 'wide2' ? 'two' : 'point', 'wide', say, won);
   else if (['free', 'free2', 'freefar'].includes(e.type) && q) free(S, e, q, e.type === 'free2', 'score', say); else if (e.type === 'freewide' && q) free(S, e, q, !!e.far, 'wide', say);
-  else if (e.type === 'black') black(S, e, say);
+  else if (['black', 'red'].includes(e.type)) black(S, e, say);
   if (out.n < 10) return null;
   return finish(e, S, out, m, (foul.side === 1) !== (e.per % 2 === 0)); // the home side plays left to right in the first half, and they change ends
 }
@@ -237,7 +268,7 @@ function finish(e, S, out, m, flip) {
   let sx = 0, sy = 0; const X = i => at(i, 0), Y = i => at(i, 1); for (let k = -win; k <= win; k++) { sx += X(k); sy += Y(k); } // the camera leads the ball a little and never jerks
   for (let i = 0; i < n; i++) { cam[i * 2] = sx / (2 * win + 1); cam[i * 2 + 1] = sy / (2 * win + 1); sx += X(i + win + 1) - X(i - win); sy += Y(i + win + 1) - Y(i - win); }
   const who = S.p.map(q => (q.side < 2 && q.on ? { side: q.side ? 1 - S.poss : S.poss, no: q.w.no, name: q.w.p.n, gk: q.slot === 0, big: q.a.strength > 72 } : null));
-  return { n, dur: (n - 1) / HZ, men, ball, cam, marks: out.marks, flag: out.flag, shot: out.shot || null, close: ['goal', 'save'].includes(e.type), who, e, wet: !!m.env?.wet, dir: flip ? -1 : 1 };
+  return { n, dur: (n - 1) / HZ, men, ball, cam, marks: out.marks, flag: out.flag, shot: out.shot || null, close: ['goal', 'save'].includes(e.type), who, e, wet: !!m.env?.wet, arcEnd: !!m.R?.arcEnd, dir: flip ? -1 : 1 };
 }
 export function sampler(clip) {
   const o = { men: new Float32Array(MEN * F), ball: [0, 0, 0, -1], cam: [0, 0] };

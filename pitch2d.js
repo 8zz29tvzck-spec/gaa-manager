@@ -1,9 +1,10 @@
 // The 2D highlight view: the pitch from above, drawn on a canvas. paintField is shared with the 3D view.
-import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222071146';
+import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261224115036';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), FONT = 'Archivo, Inter, system-ui, sans-serif';
 export const APRON = 6; // metres of grass drawn round the outside
-export function paintField(s, wet) { // markings from GAA Official Guide Part 2, rule 1; `s` pixels a metre
+export function paintField(s, wet, arcEnd) { // arcEnd: the 2027 league trial, with the arc drawn out to the end line
+  // markings from GAA Official Guide Part 2, rule 1; `s` pixels a metre
   const c = document.createElement('canvas'), w = c.width = Math.round((LEN + APRON * 2) * s), h = c.height = Math.round((WIDE + APRON * 2) * s), g = c.getContext('2d'), X = x => (x + APRON) * s, Y = y => (y + APRON) * s;
   g.fillStyle = wet ? '#2a5a31' : '#326f3b'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 14; i += 2) { g.fillStyle = wet ? '#2f6237' : '#387a43'; g.fillRect(X(i * 10), Y(0), 10 * s, WIDE * s); }
@@ -12,7 +13,7 @@ export function paintField(s, wet) { // markings from GAA Official Guide Part 2,
   for (const e of [0, 1]) { const x = v => (e ? LEN - v : v), dir = e ? Math.PI : 0;
     for (const v of [13, 20, 45, 65]) line(x(v), 0, x(v), WIDE);
     g.strokeRect(X(Math.min(x(0), x(4.5))), Y(MID - 7), 4.5 * s, 14 * s); g.strokeRect(X(Math.min(x(0), x(13))), Y(MID - 9.5), 13 * s, 19 * s);
-    const A = Math.acos(20 / 40); g.beginPath(); g.arc(X(x(0)), Y(MID), 40 * s, dir - A, dir + A); g.stroke(); // the two-point arc, outside the 20 m line
+    const A = arcEnd ? Math.PI / 2 : Math.acos(20 / 40); g.beginPath(); g.arc(X(x(0)), Y(MID), 40 * s, dir - A, dir + A); g.stroke(); // the two-point arc, outside the 20 m line
     g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(X(x(11)), Y(MID), s * 0.13, 0, 7); g.fill(); }
   line(LEN / 2, MID - 5, LEN / 2, MID + 5); for (let y = 10; y + 5 <= MID; y += 10) { line(LEN / 2, MID - y - 5, LEN / 2, MID - y); line(LEN / 2, MID + y, LEN / 2, MID + y + 5); }
   return c;
@@ -21,7 +22,7 @@ export function paintField(s, wet) { // markings from GAA Official Guide Part 2,
 export function create2D(canvas) {
   const g = canvas.getContext('2d'); let clip, at, kit, field, W = 1, H = 1, dpr = 1; const trail = [];
   return {
-    kind: '2d', load(c, k) { clip = c; kit = k; at = sampler(c); field = paintField(8, c.wet); trail.length = 0; },
+    kind: '2d', load(c, k) { clip = c; kit = k; at = sampler(c); field = paintField(8, c.wet, c.arcEnd); trail.length = 0; },
     resize(w, h, r) { dpr = r; W = w; H = h; canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); },
     draw(t) {
       const o = at(t), s = Math.max(H / (WIDE + APRON * 2), Math.min(W / 74, 7)), hw = W / s / 2, hh = H / s / 2, hold = (v, half, hi) => (hi + APRON * 2 < half * 2 ? hi / 2 : clamp(v, half - APRON, hi + APRON - half)), cx = hold(o.cam[0], hw, LEN), cy = hold(o.cam[1], hh, WIDE);

@@ -1,28 +1,29 @@
 // GAA Manager UI: one county, its panel and tactics, the 2027 season week by week, live matches.
-import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261222071146';
-import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261222071146';
-import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261222071146';
-import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261222071146';
-import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261222071146';
-import { step, scoreStr, total, minute, runTo, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261222071146';
-import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261222071146';
-import * as L from './loop.js?v=20261222071146';
-import * as UNI from './universe.js?v=20261222071146';
-import * as VO from './voices.js?v=20261222071146';
-import * as ST from './stories.js?v=20261222071146';
-import * as PB from './playbook.js?v=20261222071146';
-import * as HL from './replay.js?v=20261222071146';
-import * as SC from './scandals.js?v=20261222071146';
-import * as LD from './leaders.js?v=20261222071146';
-import * as DG from './delegate.js?v=20261222071146';
-import * as STAFF from './staff.js?v=20261222071146';
-import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261222071146';
-import * as DESK from './desk.js?v=20261222071146';
-import * as MV from './moves.js?v=20261222071146';
-import * as TR from './training.js?v=20261222071146';
-import * as BD from './board.js?v=20261222071146';
-import * as MG from './mini.js?v=20261222071146';
-import * as SV from './save.js?v=20261222071146';
+import { CONFIG, COMP, STAGE, PROVINCES } from './config.js?v=20261224115036';
+import { COUNTIES, DIVISIONS_2027 } from './data/counties.js?v=20261224115036';
+import { buildWorld, advanceYear, squadOf, teamRating, sportData } from './world.js?v=20261224115036';
+import { ratingFor, ATTRS, ATTR_LABEL, HURLING_LABEL } from './gen.js?v=20261224115036';
+import { autoPick, repairSheet, fit, sheetIssues, BENCH } from './club.js?v=20261224115036';
+import { step, scoreStr, total, minute, runTo, answer, TACTICS, doSub, defaultTactics, danger } from './engine.js?v=20261224115036';
+import { table, weekLabel, teamFixtures, nextFixture, status, ord, fxById, subsFor } from './season.js?v=20261224115036';
+import * as L from './loop.js?v=20261224115036';
+import * as UNI from './universe.js?v=20261224115036';
+import * as VO from './voices.js?v=20261224115036';
+import * as ST from './stories.js?v=20261224115036';
+import * as PB from './playbook.js?v=20261224115036';
+import * as HL from './replay.js?v=20261224115036';
+import * as SC from './scandals.js?v=20261224115036';
+import * as RU from './rules.js?v=20261224115036';
+import * as LD from './leaders.js?v=20261224115036';
+import * as DG from './delegate.js?v=20261224115036';
+import * as STAFF from './staff.js?v=20261224115036';
+import { initSwipe, swipeOn, setSwipe, pairButtons, swipeTip } from './swipe.js?v=20261224115036';
+import * as DESK from './desk.js?v=20261224115036';
+import * as MV from './moves.js?v=20261224115036';
+import * as TR from './training.js?v=20261224115036';
+import * as BD from './board.js?v=20261224115036';
+import * as MG from './mini.js?v=20261224115036';
+import * as SV from './save.js?v=20261224115036';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -274,7 +275,7 @@ function squad() {
 function slotCell(i) {
   const t = W.teams[W.user]; const pid = t.sheet.xi[i]; const p = W.players[pid]; const line = CONFIG.slots[i];
   const f = p ? fit(p, line) : 0;
-  return `<button class="slot ${S.sel === 'x' + i ? 'sel' : ''} ${!p || p.inj ? 'off' : ''}" data-slot="x${i}" aria-label="${esc(CONFIG.slotNames[i])}: ${esc(p?.n || 'empty')}"><b>${esc(p ? p.n.split(' ').slice(-1)[0] : '—')}</b><i>${i + 1} · ${line}${p ? ' · ' + f : ''}${p && p.cond < 66 ? ' <span style="color:#ffc857">tired</span>' : ''}</i></button>`;
+  return `<button class="slot ${S.sel === 'x' + i ? 'sel' : ''} ${!p || p.inj || p.ban ? 'off' : ''}" data-slot="x${i}" aria-label="${esc(CONFIG.slotNames[i])}: ${esc(p?.n || 'empty')}"><b>${esc(p ? p.n.split(' ').slice(-1)[0] : '—')}</b><i>${i + 1} · ${line}${p ? ' · ' + f : ''}${p && p.cond < 66 ? ' <span style="color:#ffc857">tired</span>' : ''}</i></button>`;
 }
 function teamSheet() {
   const t = W.teams[W.user]; if (!t.sheet) autoPick(W, W.user);
@@ -288,7 +289,7 @@ function teamSheet() {
     const cur = isX ? t.sheet.xi[idx] : t.sheet.bench[idx];
     const cands = squadOf(W, W.user).filter(p => p.id !== cur).map(p => ({ p, v: line ? fit(p, line) : ratingFor(p) })).sort((a, b) => b.v - a.v);
     const where = pid => t.sheet.xi.includes(pid) ? 'In team' : t.sheet.bench.includes(pid) ? 'Bench' : '';
-    picker = `<section class="card"><h3>${isX ? esc(CONFIG.slotNames[idx]) : 'Bench place ' + (idx + 1)}: pick a player</h3><ul class="list">${cands.map(({ p, v }) => `<li><button class="prow" data-put="${p.id}" ${p.inj ? 'disabled' : ''}><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.inj ? `<span class="bad">Injured ${p.inj} wk</span>` : `${where(p.id) || 'Not selected'} · cond ${Math.round(p.cond)}%`}</span></span><span class="r">${v}</span><span class="sub">${line && p.line !== line ? 'out of line' : ''}</span></button></li>`).join('')}</ul></section>`;
+    picker = `<section class="card"><h3>${isX ? esc(CONFIG.slotNames[idx]) : 'Bench place ' + (idx + 1)}: pick a player</h3><ul class="list">${cands.map(({ p, v }) => `<li><button class="prow" data-put="${p.id}" ${p.inj || p.ban ? 'disabled' : ''}><span class="ln">${p.line}</span><span>${esc(p.n)}<br><span class="sub">${p.inj ? `<span class="bad">Injured ${p.inj} wk</span>` : p.ban ? '<span class="bad">Suspended</span>' : `${where(p.id) || 'Not selected'} · cond ${Math.round(p.cond)}%`}</span></span><span class="r">${v}</span><span class="sub">${line && p.line !== line ? 'out of line' : ''}</span></button></li>`).join('')}</ul></section>`;
   }
   return `<section class="card wide"><div class="row"><h2 class="grow">Starting fifteen</h2><span class="sub">Rating ${teamRating(W, W.user)}</span><button class="btn alt sm" data-act="autopick">Auto-pick</button></div>
     <p class="sub">Tap a position, then pick who plays there. The number under each name is his rating in that position. Anyone under 66% condition is marked tired and will play below it.</p>${pitch}</section>
@@ -303,7 +304,7 @@ function panel() {
   const role = id => t.sheet.xi.includes(id) ? 'Starter' : t.sheet.bench.includes(id) ? 'Bench' : '';
   return `<section class="card wide"><div class="row"><h2 class="grow">Panel (${ps.length})</h2></div>
   <div class="seg" role="group" aria-label="Sort">${[['r', 'Rating'], ['line', 'Position'], ['age', 'Age'], ['sc', 'Scoring']].map(([k, l]) => `<button data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</div>
-  <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}${p.gen ? ' <span class="tag">gen</span>' : ''}<br><span class="sub">${p.age}${p.club ? ` · ${esc(p.club)}` : ''} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
+  <ul class="list">${ps.map(p => `<li><button class="prow" data-player="${p.id}"><span class="ln">${p.line}</span><span>${esc(p.n)}${p.gen ? ' <span class="tag">gen</span>' : ''}<br><span class="sub">${p.age}${p.club ? ` · ${esc(p.club)}` : ''} · ${role(p.id) || 'Squad'}${p.inj ? ` · <span class="bad">injured ${p.inj} wk</span>` : ''}${p.ban ? ' · <span class="bad">suspended</span>' : ''}${p.sc.apps ? ` · ${p.sc.apps} apps, ${p.sc.g}-${p.sc.p}` : ''}</span></span><span class="r">${ratingFor(p)}</span><span><span class="bar" title="Condition"><i style="width:${p.cond}%"></i></span></span></button></li>`).join('')}</ul></section>`;
 }
 const TAC_HELP = {
   style: ['Approach', 'Attacking creates more and gives more away. Defensive packs bodies behind the ball, but leaves the arc open.'],
@@ -455,6 +456,7 @@ function more() {
   <section class="card"><h2>Mini games</h2><div class="mgrow">${miniCards()}</div></section>
   <section class="card"><h2>Save</h2><p class="sub">The game saves itself in this browser after every week and match.</p><div class="row wrap"><button class="btn sm" data-act="save">Save now</button><button class="btn alt sm" data-act="export">Export save code</button></div><div id="exp"></div>
     <details style="margin-top:8px"><summary>Load a save code</summary><textarea id="imp" aria-label="Save code"></textarea><button class="btn alt sm" data-act="import" style="margin-top:6px">Load</button></details></section>
+  ${HURL() ? '' : `<section class="card"><h2>Rules this year</h2>${trialList()}</section>`}
   ${HURL() ? '' : `<section class="card"><h2>Match highlights</h2><p class="sub">Clips play during a live match and hold the score back until you have seen it. They only show what the match engine decided.</p>${hlSeg()}</section>`}
   ${W.uni ? `<section class="card"><h2>Backroom team</h2><p class="sub">Who helps you, and what they decide for you.</p><button class="btn sm" data-act="staff">Open</button></section>` : ''}
   <section class="card"><h2>Swipe controls</h2><div class="seg" role="group" aria-label="Swipe controls"><button data-swipe="1" aria-pressed="${swipeOn()}">On</button><button data-swipe="0" aria-pressed="${!swipeOn()}">Off</button></div><p class="sub" style="margin:6px 0 0">Swipe sideways between pages, towards a choice to pick it, or a message to the left to dismiss it. Everything also works by tapping.</p></section>
@@ -479,7 +481,7 @@ function renderSheet() {
   if (!fresh) el.firstElementChild.scrollTop = keepScroll;
   if (k === 'mini') { stopMini?.(); stopMini = MG.mount(el, O.game); }
 }
-function open(kind, extra = {}) { O = { kind, ...extra }; renderSheet(); }
+function open(kind, extra = {}) { $('#toast').hidden = true; O = { kind, ...extra }; renderSheet(); }
 function close() { O = null; render(); }
 
 function prematchSheet() {
@@ -491,16 +493,27 @@ function prematchSheet() {
     ${W.uni ? VO.opening(W, f).map(t => `<p class="open">${esc(t)}</p>`).join('') + rivalLine(opp) + scoutCard(f, opp) : ''}
     ${issues.length ? `<section class="card"><p class="warn">${issues.map(esc).join('. ')}.</p><button class="btn sm" data-act="repair">Fix it for me</button></section>` : ''}
     <section class="card"><h3>Tactics</h3><p class="sub">${TACTICS.style[tac.style]} · ${TACTICS.kickout[tac.kickout]} ${HURL() ? 'puck-outs' : 'kick-outs'} · ${TACTICS.range[tac.range]}. You can change these during the match.</p><button class="btn alt sm" data-act="totactics">Change tactics or team</button></section>
-    <section class="card"><h3>${esc(tn(opp))}: form</h3>${teamFixtures(W, opp).filter(x => x.res).slice(-4).reverse().map(x => fxLine(x)).join('') || '<p class="empty">No games yet.</p>'}</section>`;
+    ${trialCard(f)}<section class="card"><h3>${esc(tn(opp))}: form</h3>${teamFixtures(W, opp).filter(x => x.res).slice(-4).reverse().map(x => fxLine(x)).join('') || '<p class="empty">No games yet.</p>'}</section>`;
 }
 
+const trialList = () => `<p class="sub">The ${CONFIG.startYear} league is trying these out. The championship is not.</p><ul class="list">${RU.TRIALS.map(([a, b]) => `<li><span class="grow"><b>${a}</b><br><span class="sub">${b}</span></span></li>`).join('')}</ul><p class="sub">Congress votes in February 2027 on what comes next. The game will follow once that is known.</p>`;
+const trialCard = f => (HURL() || f.comp !== 'NFL' ? '' : `<details class="card"><summary>League trial rules are on tonight</summary>${trialList()}</details>`);
 // ---------- live match ----------
 const { surname } = UNI;
 const PLAYED = e => ({ quick: ' from a quick tap', square: ' under the high ball', runner: ', bursting off the shoulder', loop: ' off the loop' })[e.play] || '';
 const EV = {
-  goal: e => `GOAL! ${e.name} finds the net${PLAYED(e)}.`, point: e => `Point, ${e.name}${PLAYED(e)}.`, two: e => `Two-pointer! ${e.name} from outside the arc${PLAYED(e)}.`,
-  free: e => `${e.name} converts the free.`, free2: e => `${e.name} lands a two-point free from distance.`, freewide: e => `${e.name} misses the free${e.far ? ' from distance' : ''}.`,
-  wide: e => `${e.name} ${HURL() ? 'drives' : 'kicks'} wide.`, freefar: e => `${e.name} points a long-range free.`, wide2: e => `${e.name} tries one from outside the arc. Wide.`, save: e => `Great save! ${e.name} denied.`,
+  goal: e => ({ pen: `GOAL! ${e.name} buries the penalty.`, markon: `GOAL! ${e.name} played on from the catch and found the net.`, breach: `GOAL! ${e.name} drives the free through the lot of them.`, short: `GOAL! They worked it short and ${e.name} finishes.` })[e.src] || `GOAL! ${e.name} finds the net${PLAYED(e)}.`,
+  point: e => ({ pen: `${e.name} takes the point from the penalty.`, mark: `${e.name} points the mark.`, markon: `${e.name} plays on, the goal is not on, and he takes his point.`, breach: `${e.name} goes for goal. It flies over the bar for one.`, short: `Point, ${e.name}, after they kept the ball.` })[e.src] || `Point, ${e.name}${PLAYED(e)}.`,
+  two: e => (e.src === 'short' ? `Two-pointer! They kept the ball and ${e.name} found the space outside the arc.` : `Two-pointer! ${e.name} from outside the arc${PLAYED(e)}.`),
+  free: e => ({ 45: `${e.name} puts the 45 over the bar.`, side: `${e.name} points it from the sideline.`, breach: `${e.name} taps over the free.` })[e.src] || `${e.name} converts the free.`,
+  free2: e => ({ side: `What a kick! ${e.name} lands it from the sideline for two.`, breach: `${e.name} brought it back outside the arc and it is worth two.` })[e.src] || `${e.name} lands a two-point free from distance.`,
+  freewide: e => ({ 45: `The 45 from ${e.name} drifts wide.`, side: `${e.name} has a go from the sideline. Wide.`, breach: e.far ? `${e.name} brought it back for two and missed.` : `${e.name} misses from in front of the posts!` })[e.src] || `${e.name} misses the free${e.far ? ' from distance' : ''}.`,
+  wide: e => ({ pen: `${e.name} puts the penalty wide!`, mark: `${e.name} misses the kick from the mark.`, short: `They work it short and ${e.name} kicks it wide.` })[e.src] || `${e.name} ${HURL() ? 'drives' : 'kicks'} wide.`, freefar: e => `${e.name} points a long-range free.`, wide2: e => `${e.name} tries one from outside the arc. Wide.`,
+  save: e => `${{ pen: `Penalty saved! ${e.name} is denied.`, markon: `${e.name} plays on from the catch and the keeper gets a hand to it.`, breach: `${e.name} blasts the free and it is stopped on the line.` }[e.src] || `Great save! ${e.name} denied.`}${e.out ? ' Round the post for a 45.' : ''}`,
+  tip: e => `A hand gets to the shot from ${e.name}. It goes out over the end line for a 45.`, penalty: e => `Penalty! ${e.name} is fouled with the goal in front of him.`,
+  mark: e => (e.inside ? `${e.name} catches it clean inside the 20. Mark.` : `${e.name} rises highest for the kick-out. Mark.`), sideline: e => `Sideline ball, ${e.d} metres from the end line.`,
+  breach: e => `Not enough men in one half: the 4/3 rule is broken. Free to the other side, ${e.d} metres out.`, lost: e => `They ${e.of === '45' ? 'play the 45 short' : 'keep the sideline ball'} and lose it.`, reshape: e => (e.v === 'def' ? 'A forward is pulled back to cover the gap.' : 'A man down, and they push on anyway.'),
+  yellow: e => `Yellow card: ${e.name}.`, red: e => (e.why === 'two' ? `Red card: a second caution for ${e.name}, and he is gone.` : `Red card! ${e.name} is sent off for a dangerous challenge.`),
   black: e => HURL() ? `Sin bin: ${e.name} goes off for ten minutes for a cynical foul.` : `Black card: ${e.name} goes to the sin bin for ten minutes.`, back: e => `${e.name} is back from the sin bin.`,
   sub: e => `Substitution: ${e.name} on for ${e.outName}.`, ht: () => 'Half-time.', et: () => 'Level at full-time. Extra time.', eth: () => 'Half-time in extra time.',
   ft: () => 'Full-time.', pens: e => `Penalties: ${e.pens[0]}-${e.pens[1]}.`, turnover: () => 'Turnover in the middle.', shift: e => `The ${W.teams[LM ? LM.m.s[e.side].id : LASTM?.m.s[e.side].id]?.name || 'other'} manager has changed something: ${TAC_HELP[e.k][0].toLowerCase().replace('your', 'own').replace('their', 'opposition')}, now ${TACTICS[e.k][e.v].toLowerCase()}.`,
@@ -508,22 +521,38 @@ const EV = {
 };
 function startLive(f) {
   const m = L.newMatch(W, f); m.film = !HURL(); if (m.film) HL.warm(); LASTM = m.film ? { m, id: f.id } : null;
+  if (m.film && asksOn()) m.coach = f.h === W.user ? 0 : 1;
   LM = { m, f, speed: 1, paused: false, us: f.h === W.user ? 0 : 1, tab: 'feed', open: VO.opening(W, f) };
   open('live', { title: `${W.teams[f.h].short} v ${W.teams[f.a].short}` });
   tickLive();
 }
 function tickLive() {
   clearTimeout(LM?.timer);
-  if (!LM || LM.m.done || LM.paused) return;
+  if (!LM || LM.m.done || LM.paused || LM.m.ask) return;
   const m = LM.m; const n = LM.speed >= 99 ? 999 : LM.speed, from = m.ev.length;
-  for (let i = 0; i < n && !m.done; i++) {
+  for (let i = 0; i < n && !m.done && !m.ask; i++) {
     const before = m.ev.length; step(m);
     if (m.ev.slice(before).some(e => e.type === 'ht' || e.type === 'et')) { LM.paused = true; LM.ht = m.ev.slice(before).some(e => e.type === 'ht'); break; }
   }
-  const clips = m.film && LM.speed < 99 && HL.prefs().mode !== 'off' ? m.ev.slice(from).filter(e => HL.wanted(e)) : [];
+  showFrom(from);
+}
+function showFrom(from, mine) { // clips for what has just happened, then on with the match, unless it is waiting for you
+  const m = LM.m, on = () => { if (LM && !LM.m.done && !LM.paused && !LM.m.ask) LM.timer = setTimeout(tickLive, LM.speed >= 99 ? 0 : clips.length ? 350 : 650); };
+  const clips = m.film && LM.speed < 99 && HL.prefs().mode !== 'off' ? m.ev.slice(from).filter(e => HL.wanted(e) || (mine && e.src && e.on && e.pid !== undefined && !['tip', 'lost'].includes(e.type))) : []; // you always see what came of your own call
   if (m.done) finishLive(); else renderSheet();
-  if (clips.length) return playClips(m, clips, () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); });
-  if (!m.done && !LM.paused) LM.timer = setTimeout(tickLive, LM.speed >= 99 ? 0 : 650);
+  if (m.ask) $('#sheet .sheet')?.scrollTo(0, 0);
+  if (clips.length) return playClips(m, clips, on);
+  on();
+}
+// Decisions that stop the match. The chances shown are the ones the engine rolls against (rules.js).
+const asksOn = () => { try { return localStorage.getItem('gaam.asks') !== 'off'; } catch { return true; } };
+function setAsks(v) { try { localStorage.setItem('gaam.asks', v ? 'on' : 'off'); } catch {} if (LM && !LM.m.done) LM.m.coach = v ? LM.us : null; }
+function decide(v) { const m = LM.m, from = m.ev.length; clearTimeout(LM.timer); answer(m, v); showFrom(from, true); }
+function askCard() {
+  const q = LM.m.ask, us = LM.m.s[LM.us], mg = total(us.sc) - total(LM.m.s[1 - LM.us].sc);
+  return `<section class="card attn askcard" role="group" aria-label="Your decision"><div class="row"><h2 class="grow" style="margin:0">${esc(RU.KINDS[q.kind].t)}</h2><b>${mg ? `${Math.abs(mg)} ${mg > 0 ? 'up' : 'down'}` : 'Level'}</b></div><p style="margin:4px 0 8px">${esc(RU.ASK[q.kind](q.c))}</p>
+    <div class="opts">${q.opts.map(o => `<button data-mans="${o.v}"><b>${esc(o.label)}</b><small>${esc(RU.words(o))}</small></button>`).join('')}</div>
+    <button class="link" data-act="asksoff" data-noswipe>Let my selectors make these calls</button></section>`;
 }
 // Highlights: the clip covers the score and the commentary until it has shown what happened.
 let LASTM = null; // the last match you played, kept so its highlights can be watched again until you close the game
@@ -534,6 +563,9 @@ function finishLive() {
   L.applyMatch(W, LM.f, LM.m);
   save(); renderSheet();
 }
+// Set pieces and cards for the stats, only the ones that came up. sp: [taken, scored].
+const spRows = (h, a) => [['45', '45s'], ['breach', '4/3 frees'], ['side', 'Sidelines'], ['mark', 'Marks inside 20'], ['pen', 'Penalties']].map(([k, l]) => { const x = h.sp?.[k], y = a.sp?.[k], t = v => (v ? `${v[1]}/${v[0]}` : '-'); return x || y ? `<span>${t(x)}</span><span>${l}</span><span>${t(y)}</span>` : ''; }).join('');
+function cardRow(ps, h, a) { const n = id => { const l = Object.entries(ps || {}).filter(([pid]) => W.players[pid]?.cty === id).map(([, s]) => s), c = (k, w) => { const v = l.filter(s => s[k]).length; return v ? `${v} ${w}` : ''; }; return [c('y', 'yellow'), c('b', 'black'), c('r', 'red')].filter(Boolean).join(', ') || '-'; }; const x = n(h), y = n(a); return x === '-' && y === '-' ? '' : `<span class="sm">${x}</span><span>Cards</span><span class="sm">${y}</span>`; }
 function liveSheet() {
   const m = LM.m; const [H, A] = m.s;
   const clock = m.done ? 'FT' : LM.ht ? 'HT' : `${Math.min(minute(m), m.period >= 3 ? 90 : 70)}'`;
@@ -541,11 +573,11 @@ function liveSheet() {
   const sb = `<div class="score"><div>${badge(H.id)}<div class="t">${esc(H.short)}</div><div class="g">${scoreStr(H.sc)}</div><div class="tot">(${total(H.sc)})</div></div>
     <div><div class="clock">${clock}</div><div class="sub">${m.done ? (m.pens ? `Pens ${m.pens[0]}-${m.pens[1]}` : m.et ? 'After extra time' : 'Full-time') : LM.ht ? 'Half-time' : per}</div></div>
     <div>${badge(A.id)}<div class="t">${esc(A.short)}</div><div class="g">${scoreStr(A.sc)}</div><div class="tot">(${total(A.sc)})</div></div></div>`;
-  const stats = `<div class="statgrid"><span>${H.sc.poss}</span><span>Possessions</span><span>${A.sc.poss}</span><span>${H.sc.sh}</span><span>Shots</span><span>${A.sc.sh}</span>${HURL() ? '' : `<span>${H.sc.two}</span><span>Two-pointers</span><span>${A.sc.two}</span>`}<span>${H.sc.w}</span><span>Wides</span><span>${A.sc.w}</span><span>${H.subs}</span><span>Subs used</span><span>${A.subs}</span></div>`;
+  const stats = `<div class="statgrid"><span>${H.sc.poss}</span><span>Possessions</span><span>${A.sc.poss}</span><span>${H.sc.sh}</span><span>Shots</span><span>${A.sc.sh}</span>${HURL() ? '' : `<span>${H.sc.two}</span><span>Two-pointers</span><span>${A.sc.two}</span>`}<span>${H.sc.w}</span><span>Wides</span><span>${A.sc.w}</span>${HURL() ? '' : spRows(H.sc, A.sc) + cardRow(m.ps, H.id, A.id)}<span>${H.subs}</span><span>Subs used</span><span>${A.subs}</span></div>`;
   const evs = m.ev.slice().reverse().filter(e => EV[e.type]).map(e => {
-    const big = ['goal', 'two', 'free2', 'ht', 'ft', 'et', 'pens', 'black'].includes(e.type);
+    const big = ['goal', 'two', 'free2', 'ht', 'ft', 'et', 'pens', 'black', 'red', 'penalty'].includes(e.type);
     const who = e.side >= 0 ? `<b>${esc(m.s[e.side].short)}</b> ` : '';
-    return `<li class="${big ? 'big' : ''} ${e.type === 'goal' ? 'goal' : ''}"><b class="m">${e.min}'</b><span class="grow">${who}${esc(EV[e.type](e))}</span>${e.on && !['back', 'sub', 'pens'].includes(e.type) && HL.whole(LM.m, e) ? `<button class="watch" data-clip="${e.i}" aria-label="Watch it again">▶</button>` : ''}</li>`;
+    return `<li class="${big ? 'big' : ''} ${e.type === 'goal' ? 'goal' : ''}"><b class="m">${e.min}'</b><span class="grow">${who}${esc(EV[e.type](e))}</span>${e.on && !['back', 'sub', 'pens', 'yellow', 'breach', 'tip', 'mark', 'penalty', 'sideline', 'lost', 'reshape', 'shift'].includes(e.type) && HL.whole(LM.m, e) ? `<button class="watch" data-clip="${e.i}" aria-label="Watch it again">▶</button>` : ''}</li>`;
   }).join('');
   const us = m.s[LM.us];
   let ctl;
@@ -555,10 +587,11 @@ function liveSheet() {
   const tac = us.tac;
   const feed = `<section class="card pn p-feed"><h3>Commentary</h3><ul class="feed">${evs}${W.uni ? LM.open.map(t => `<li><b class="m">0'</b><span>${esc(t)}</span></li>`).join('') : ''}</ul></section>`;
   if (m.done) return `<div class="side">${sb}<div class="row">${ctl}${m.film ? reelRow(m) : ''}</div><section class="card">${stats}</section></div><div>${reviewCard(LM.f)}${playerLines(m)}${feed}</div>`;
+  if (m.ask) return `<div class="wide asking">${sb}${askCard()}<section class="card"><h3>Commentary</h3><ul class="feed">${evs}</ul></section></div>`;
   const tabs = [['feed', 'Commentary'], ['stats', 'Stats'], ['tac', 'Tactics'], ['subs', `Subs ${us.subs}/${m.subsMax + (m.et ? 2 : 0)}`]];
   const panels = `<section class="card pn p-stats">${stats}</section>
     <section class="card pn p-tac">${Object.keys(TACTICS).filter(k => !(HURL() && k === 'press')).map(k => `${HURL() ? '' : `<span class="sub">${TAC_HELP[k][0]}</span>`}<div class="seg" role="group" aria-label="${k}" style="margin-bottom:6px">${Object.entries(TACTICS[k]).map(([v, l]) => `<button data-ltac="${k}:${v}" aria-pressed="${tac[k] === v}">${l}</button>`).join('')}</div>`).join('')}
-    <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
+    <label class="row"><input type="checkbox" data-act="lauto" ${us.auto ? 'checked' : ''}> <span class="sub">Assistant makes changes</span></label>${m.film ? `<label class="row"><input type="checkbox" data-act="lasks" ${asksOn() ? 'checked' : ''}> <span class="sub">Stop the match for my decisions</span></label><span class="sub">Highlights</span>${hlSeg()}` : ''}</section>
     <section class="card pn p-subs">${LM.subOut ? subIn(us) : subOut(us)}</section>`;
   return `<div class="lv" data-tab="${LM.tab}" style="display:contents"><div class="side">${sb}<div class="row">${ctl}</div>${LM.ht && W.uni ? breakCard() : ''}
     <div class="seg vtabs" role="group" aria-label="Match panels">${tabs.map(([k, l]) => `<button class="t-${k}" data-ltab="${k}" aria-pressed="${LM.tab === k}">${l}</button>`).join('')}</div>${panels}</div><div>${feed}</div></div>`;
@@ -603,7 +636,7 @@ function playerSheet() {
   const attrs = ATTRS.filter(k => k !== 'keep' || p.line === 'GK').map(k => `<div><span>${(HURL() ? HURLING_LABEL : ATTR_LABEL)[k]}</span><b class="num">${p.a[k]}</b></div>`).join('');
   const byLine = CONFIG.lines.map(l => `<span class="chip ${l === p.line ? 'on' : ''}">${l} ${fit(p, l)}</span>`).join('');
   return `<section class="card"><div class="row"><span class="ln">${p.line}</span><h2 class="grow" style="margin:0">${esc(p.n)}</h2><span class="r" style="font:800 28px var(--display)">${ratingFor(p)}</span></div>
-    <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${W.uni && p.cty === W.user ? `${LD.roleName(W, p.id) ? ` · ${LD.roleName(W, p.id).toLowerCase()}` : ''} · ${VO.moodWord(p.mo ?? 60).toLowerCase()}` : ''}${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}</p>
+    <p class="sub">${esc(tn(p.cty))}${p.club ? ` · ${esc(p.club)}` : ''} · age ${p.age} · condition ${Math.round(p.cond)}%${W.uni && p.cty === W.user ? `${LD.roleName(W, p.id) ? ` · ${LD.roleName(W, p.id).toLowerCase()}` : ''} · ${VO.moodWord(p.mo ?? 60).toLowerCase()}` : ''}${p.inj ? ` · <span class="bad">injured, ${p.inj} week${p.inj > 1 ? 's' : ''}</span>` : ''}${p.ban ? ' · <span class="bad">suspended for the next match</span>' : ''}</p>
     <p class="sub">This season: ${p.sc.apps} appearances, ${p.sc.g}-${p.sc.p}${p.sc.t ? ` (${p.sc.t} two-pointers)` : ''}</p></section>
     <section class="card"><h3>Rating by position</h3><div class="chips">${byLine}</div></section>
     <section class="card"><h3>Attributes</h3><div class="attrs">${attrs}</div><p class="sub" style="margin-top:8px">${p.gen ? 'Generated player to fill out the panel.' : `Real player, named in ${esc(curPanels()[p.cty]?.src || '2026 team lists')}. ${PANEL_CHECK(p)}`} Age, ratings and attributes are game estimates.</p></section>${W.uni && p.cty === W.user ? `<section class="card"><h3>Leave the panel</h3><p class="sub">He ${MV.relWord(p)}. Tell him yourself for one evening, or send a text and live with it.</p>${leaderLines(LD.views(W, p, 'out'))}<div class="row wrap"><button class="btn alt sm" data-cut="${p.id}" data-how="talk">Tell him in person</button><button class="btn alt sm" data-cut="${p.id}" data-how="text">Send a text</button></div></section>` : ''}`;
@@ -615,7 +648,7 @@ function fxSheet() {
   const sc = (pid, st) => `<li><span class="grow">${esc(W.players[pid]?.n || 'Retired player')}</span><span class="num">${st.g}-${st.p}</span></li>`;
   const lines = r.ps ? ['h', 'a'].map(s => { const id = f[s]; const rows = Object.entries(r.ps).filter(([pid, st]) => W.players[pid]?.cty === id && (st.g || st.p)).sort((a, b) => (b[1].g * 3 + b[1].p) - (a[1].g * 3 + a[1].p)); return `<h3>${esc(tn(id))}</h3><ul class="list">${rows.map(([pid, st]) => sc(pid, st)).join('') || '<li class="empty">No scorers</li>'}</ul>`; }).join('') : '';
   return `<section class="card"><p class="sub">${esc(compLabel(f))} · ${weekLabel(W, f.wk)} · ${esc(venue(f))}</p>${fxLine(f)}
-    <div class="statgrid" style="margin-top:10px"><span>${total(r.h)}</span><span>Total</span><span>${total(r.a)}</span>${HURL() ? '' : `<span>${r.h.two}</span><span>Two-pointers</span><span>${r.a.two}</span>`}<span>${r.h.sh}</span><span>Shots</span><span>${r.a.sh}</span><span>${r.h.w}</span><span>Wides</span><span>${r.a.w}</span></div></section>
+    <div class="statgrid" style="margin-top:10px"><span>${total(r.h)}</span><span>Total</span><span>${total(r.a)}</span>${HURL() ? '' : `<span>${r.h.two}</span><span>Two-pointers</span><span>${r.a.two}</span>`}<span>${r.h.sh}</span><span>Shots</span><span>${r.a.sh}</span><span>${r.h.w}</span><span>Wides</span><span>${r.a.w}</span>${HURL() ? '' : spRows(r.h, r.a) + cardRow(r.ps, f.h, f.a)}</div></section>
     ${LASTM?.id === f.id && W.fx.includes(f) ? reelRow(LASTM.m) : ''}${reviewCard(f)}${lines ? `<section class="card">${lines}</section>` : ''}`;
 }
 function aheadSheet() {
@@ -737,7 +770,8 @@ document.addEventListener('click', async e => {
   if (d.simto) { const v = d.simto; const q = $('#qk')?.checked; return simTo(v === 'end' ? 999 : v === 'draw' ? 'draw' : +v, q); }
   if (d.hlm || d.hls) { if (d.hlm) HL.setPref('mode', d.hlm); else HL.setPref('scores', d.hls === '1'); return LM ? renderSheet() : render(); }
   if (d.clip) { const m = LM ? LM.m : LASTM?.m, e = m?.ev[+d.clip] && HL.whole(m, m.ev[+d.clip]); if (!e) return; if (HL.prefs().mode === 'off') HL.setPref('mode', '2d'); clearTimeout(LM?.timer); return playClips(m, [e], () => { if (LM && !LM.m.done && !LM.paused) LM.timer = setTimeout(tickLive, 350); }); }
-  if (d.speed) { LM.speed = +d.speed; if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
+  if (d.mans) return decide(d.mans);
+  if (d.speed) { LM.speed = +d.speed; LM.m.coach = LM.speed < 99 && LM.m.film && asksOn() ? LM.us : null; if (LM.speed === 99) LM.ht = false; if (LM.paused && LM.speed === 99) LM.paused = false; renderSheet(); return tickLive(); }
   if (d.talkht) { const t = L.halfTimeTalk(W, LM.m, LM.us, d.talkht); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'talk', v: t.v }); LM.said = t.say; return renderSheet(); }
   if (d.httac) { const [k, v] = d.httac.split(':'); LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'tac', tac: { [k]: v } }); LM.m.s[LM.us].tac[k] = v; LM.took = true; return renderSheet(); }
   if (d.train) { TR.setPlan(W, d.train); save(); return render(); }
@@ -763,6 +797,8 @@ document.addEventListener('click', async e => {
     case 'totactics': O = null; S.tab = 'squad'; S.squad = 'tactics'; return render();
     case 'live': return startLive(O.f);
     case 'quick': { const f = O.f; if (HURL()) L.playFixture(W, f); else { const m = L.newMatch(W, f); m.film = true; runTo(m); L.applyMatch(W, f, m); LASTM = { m, id: f.id }; HL.warm(); } save(); O = null; render(); return open('fx', { id: f.id, title: 'Result' }); }
+    case 'asksoff': setAsks(false); toast('Your selectors have it. Turn it back on under Tactics.'); return decide(LM.m.ask?.def);
+    case 'lasks': return setAsks(b.checked);
     case 'pause': LM.paused = !LM.paused; LM.ht = false; renderSheet(); return tickLive();
     case 'lauto': LM.m.s[LM.us].auto = b.checked; LM.m.inputs.push({ tick: LM.m.tick, side: LM.us, kind: 'auto', on: b.checked }); return;
     case 'subcancel': LM.subOut = null; return renderSheet();

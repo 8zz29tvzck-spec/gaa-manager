@@ -1,7 +1,7 @@
 // The 3D highlight view. three.js loads only when this file does, the first time 3D is used.
 import * as T from './vendor/three.mjs';
-import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261222071146';
-import { paintField, APRON } from './pitch2d.js?v=20261222071146';
+import { LEN, WIDE, MID, MEN, REF, F, ST, sampler } from './highlights.js?v=20261224115036';
+import { paintField, APRON } from './pitch2d.js?v=20261224115036';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = u => u * u * (3 - 2 * u), sat = v => clamp(v, 0, 1);
 const SKIN = '#b98260', HAIR = '#2b211c', BOOT = '#17171a';
@@ -129,7 +129,7 @@ export function create3D(canvas, { onLost } = {}) {
     load(c, k, names) {
       free(); clip = c; at = sampler(c); dir = c.dir; tryAt = c.marks.find(m => m.kind === 'score' && m.kind2 === 'goal')?.t ?? Infinity; flag.material.color.set(c.flag || '#ffffff');
       const own = t => { owned.push(t); return t; };
-      const f = own(new T.CanvasTexture(paintField(11, c.wet))); f.colorSpace = T.SRGBColorSpace; f.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); field.material.map = f; field.material.needsUpdate = true;
+      const f = own(new T.CanvasTexture(paintField(11, c.wet, c.arcEnd))); f.colorSpace = T.SRGBColorSpace; f.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); field.material.map = f; field.material.needsUpdate = true;
       crowdMat.map = own(crowdTex([k[0].body, k[0].trim, k[0].body, k[1].body])); crowdMat.color.set(c.wet ? '#7d8594' : '#a5a6ad'); crowdMat.needsUpdate = true;
       boardMat.map = own(boardTex(k[0], names[0])); boardMat.needsUpdate = true; 
       const sky = c.wet ? '#39424f' : '#16233f'; R.setClearColor(sky); scene.fog = new T.Fog(sky, 110, 260); hemi.intensity = c.wet ? 1.5 : 1.8; sun.intensity = c.wet ? 1.2 : 2.4; rain.visible = !!c.wet;
