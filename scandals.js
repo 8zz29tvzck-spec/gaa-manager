@@ -1,13 +1,13 @@
 // Trouble, in the spirit of things that happen around county teams, and the Monday after the season ends.
 // House rule: real players only ever get harmless mischief. Anything that would be a real accusation lands on invented people
 // (generated players, selectors, chairs, supporters). Assaults, abuse and the like are left out altogether.
-import * as LD from './leaders.js?v=20261224162615';
-import * as UNI from './universe.js?v=20261224162615';
-import { rng, hash } from './rng.js?v=20261224162615';
-import { ratingFor } from './gen.js?v=20261224162615';
-import { squadOf } from './world.js?v=20261224162615';
-import { mood } from './voices.js?v=20261224162615';
-import { book } from './playbook.js?v=20261224162615';
+import * as LD from './leaders.js?v=20261224164239';
+import * as UNI from './universe.js?v=20261224164239';
+import { rng, hash } from './rng.js?v=20261224164239';
+import { ratingFor } from './gen.js?v=20261224164239';
+import { squadOf } from './world.js?v=20261224164239';
+import { mood } from './voices.js?v=20261224164239';
+import { book } from './playbook.js?v=20261224164239';
 
 const { clamp, surname, shuffled } = UNI;
 const gen = x => x.sq.filter(p => p.gen && p.age >= 19 && !p.inj);

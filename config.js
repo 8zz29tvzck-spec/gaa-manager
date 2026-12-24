@@ -2,6 +2,7 @@
 // Real-world facts used below were checked online in December 2026; sources are listed in the README.
 
 export const CONFIG = {
+  guide: { first: 1, gap: 3, patience: 3 }, // weeks before the first hint, weeks between hints, and how many you can pass over before they get rarer
   version: 4,           // save format version (W.e); 2 = real panels, 3 = clubs, position source and a sport field, 4 = the universe (W.uni) and morale
   startYear: 2027,
   sport: 'football',    // set per save by applySport(): 'football' or 'hurling'

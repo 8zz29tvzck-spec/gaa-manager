@@ -1,13 +1,13 @@
 // Be a player: every screen, as plain markup. Taps carry data-p="action:value" and are handled in proapp.js. Nothing here changes the game.
-import { COMP, STAGE } from './config.js?v=20261224162615';
-import { COUNTIES } from './data/counties.js?v=20261224162615';
-import { CLUBS } from './data/clubs.js?v=20261224162615';
-import { ATTRS, WEIGHTS } from './gen.js?v=20261224162615';
-import { table, weekLabel, weekDate, status } from './season.js?v=20261224162615';
-import { total, minute } from './engine.js?v=20261224162615';
-import { ground } from './pov.js?v=20261224162615';
-import * as P from './pro.js?v=20261224162615';
-import { hexRgb, contrast } from './theme.js?v=20261224162615';
+import { COMP, STAGE } from './config.js?v=20261224164239';
+import { COUNTIES } from './data/counties.js?v=20261224164239';
+import { CLUBS } from './data/clubs.js?v=20261224164239';
+import { ATTRS, WEIGHTS } from './gen.js?v=20261224164239';
+import { table, weekLabel, weekDate, status } from './season.js?v=20261224164239';
+import { total, minute } from './engine.js?v=20261224164239';
+import { ground } from './pov.js?v=20261224164239';
+import * as P from './pro.js?v=20261224164239';
+import { hexRgb, contrast } from './theme.js?v=20261224164239';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const btn = (p, l, cls = '', off = false) => `<button class="btn ${cls}" data-p="${p}"${off ? ' disabled' : ''}>${l}</button>`;
@@ -21,10 +21,10 @@ export const when = w => `${dates(w, w.wk)} ${w.wk < 1 ? w.year : weekDate(w, w.
 const cta = (...b) => `<div class="cta">${b.join('')}</div>`;
 
 // ---------- the start ----------
-export function start(kept, hall, note) {
+export function start(kept, hall, note, old) {
   return `<section class="hero"><h1>Be a player</h1><p class="meta">One amateur career. Pick your parents, grow up, and see how far your county jersey takes you.</p>${kept ? btn('resume', `Carry on as ${esc(kept)}`) : btn('new', 'Start a career')}</section>
   ${note ? `<section class="card attn"><p class="bad">${esc(note)}</p></section>` : ''}
-  ${kept ? `<section class="card"><h2>A new player</h2><p class="sub">This replaces ${esc(kept)}.</p>${btn('new', 'Start again', 'alt')}</section>` : ''}
+  ${kept ? `<section class="card"><h2>A new player</h2><p class="sub">This replaces ${esc(kept)}.</p>${btn('new', 'Start again', 'alt')}</section>` : ''}${oldCard(old)}
   ${hall.length ? `<section class="card"><h2>Your retired players</h2><p class="sub">Any of them can turn up as a father next time.</p><ul class="list">${hall.map(h => `<li><span class="grow"><b>${esc(h.name)}</b><br><span class="sub">${esc(h.line)}</span></span></li>`).join('')}</ul></section>` : ''}
   <section class="card"><h2>Rather pick the team?</h2><p class="sub">The manager game has its own save, and nothing here touches it.</p>${btn('manager', 'Go to the manager game', 'alt')}</section>`;
 }
@@ -121,8 +121,10 @@ export function season(w) {
 }
 const xv = w => { const N = w.pro.night, by = {}; for (const [id, n, c, l] of N.xv) (by[l] ||= []).push(`<span class="${id === P.ME ? 'mine' : ''}">${esc(n)} <small>${esc(w.teams[c].short)}</small></span>`); return `<div class="xv">${['GK', 'FB', 'HB', 'MF', 'HF', 'FF'].map(l => `<p>${(by[l] || []).join('')}</p>`).join('')}</div><p><b>Footballer of the Year:</b> ${esc(N.foty[1])}, ${esc(w.teams[N.foty[2]].name)}</p>`; };
 
-export function more(theme, saved, bad) {
-  return `<section class="card ${bad ? 'attn' : ''}"><h2>Save</h2><p class="${bad ? 'bad' : 'sub'}">${esc(saved)} A backup file keeps your career if this browser is ever cleared.</p><div class="row wrap">${btn('export', 'Save a backup file')}<label class="btn alt">Open a backup<input type="file" id="p-file" class="sr" accept=".txt,text/plain"></label></div></section>
+export const oldCard = p => (p?.name ? `<section class="card"><div class="row"><span class="grow"><b>Your last career</b><br><span class="sub">${esc(p.name)}, ${p.year}. Kept until you replace the next one.</span></span>${btn('bringback', 'Bring back', 'alt')}</div></section>` : '');
+export function more(theme, saved, bad, { snd, old, home } = {}) {
+  return `<section class="card ${bad ? 'attn' : ''}"><h2>Save</h2><p class="${bad ? 'bad' : 'sub'}">${esc(saved)} A backup file keeps your career if this browser is ever cleared.</p><div class="row wrap">${btn('export', 'Save a backup file')}<label class="btn alt">Open a backup<input type="file" id="p-file" class="sr" accept=".txt,text/plain"></label></div>${home ? '<p class="sub" style="margin:8px 0 0">Phone browsers can clear a game you have not opened for a week or so. Adding it to your Home Screen makes that less likely. The Home Screen version starts empty, so save a backup here first, then open it there.</p>' : ''}</section>${oldCard(old)}
+  <section class="card"><h2>Crowd sound</h2>${seg('snd', [['on', 'On'], ['off', 'Off']], snd ? 'on' : 'off', 'Crowd sound')}<p class="sub" style="margin:6px 0 0">Plays during matches, along with your own music. A phone on silent stays silent.</p></section>
   <section class="card"><h2>Display</h2>${seg('theme', [['', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], theme, 'Theme')}</section>
   <section class="card"><h2>What is real here</h2><p class="sub">Counties, clubs, colleges and county players are real, and their ratings are game estimates. Your rival, managers, club and under-age teammates are invented. Age grades and dates follow the GAA's 2027 fixtures plan: minor is under 17, you must turn 18 before the year starts to play for the county seniors, and under-20 is for 17 to 19 year olds here.</p></section>
   <section class="card"><h2>The manager game</h2><p class="sub">It has its own save.</p>${btn('manager', 'Go to the manager game', 'alt')}</section>

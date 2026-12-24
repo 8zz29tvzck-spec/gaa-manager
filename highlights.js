@@ -5,7 +5,7 @@
 // football's 40 m arc centred on the goal line, posts 6.5 m apart, crossbar 2.5 m). Umpires wave green for a goal, white for a point and
 // orange for a two-pointer; at least three outfield players a side stay in each half (gaa.ie rule enhancements explainer).
 // In a scene the attack always goes towards x = LEN. Metres and seconds throughout.
-import { rng, hash } from './rng.js?v=20261224162615';
+import { rng, hash } from './rng.js?v=20261224164239';
 
 export const HZ = 30, LEN = 140, WIDE = 86, REF = 30, MEN = 35, F = 7, MID = WIDE / 2; // 30 players, a referee, four umpires; F numbers kept per man per frame
 export const ST = { RUN: 0, DOWN: 1, TACKLE: 2, DIVE: 3, KICK: 4, JUMP: 5, JOY: 6, UP: 7, SAD: 8, SIGNAL: 9, FLAG: 10, PASS: 11, HELD: 12, GRIP: 13 };

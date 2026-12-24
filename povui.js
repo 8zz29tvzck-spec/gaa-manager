@@ -1,16 +1,17 @@
 // Be a player: runs the view from the pitch during a match decision. It owns one full-screen element, so the canvas survives
 // redraws of the page. pov.js moves the players, pitch3d.js draws them, proapp.js still handles every tap that means something.
-import * as V from './pov.js?v=20261224162615';
-import * as U from './proui.js?v=20261224162615';
-import { ME } from './procore.js?v=20261224162615';
-import { kits } from './highlights.js?v=20261224162615';
+import * as SND from './sound.js?v=20261224164239';
+import * as V from './pov.js?v=20261224164239';
+import * as U from './proui.js?v=20261224164239';
+import { ME } from './procore.js?v=20261224164239';
+import { kits } from './highlights.js?v=20261224164239';
 
 const KEY = 'gaam.pov', still = matchMedia('(prefers-reduced-motion: reduce)');
 let mode = null, broken = false, mod = null, A = null;
 export const able = () => !broken;
 export function wanted() { if (mode === null) { try { mode = localStorage.getItem(KEY) || 'on'; } catch { mode = 'on'; } } return !broken && mode !== 'off'; }
 export function want(on) { mode = on ? 'on' : 'off'; try { localStorage.setItem(KEY, mode); } catch {} }
-const get = () => (mod ||= import('./pitch3d.js?v=20261224162615').catch(e => { mod = null; throw e; }));
+const get = () => (mod ||= import('./pitch3d.js?v=20261224164239').catch(e => { mod = null; throw e; }));
 export const warm = () => { if (wanted()) get().catch(() => {}); };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const $ = s => A.el.querySelector(s), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -96,7 +97,7 @@ function frame(now) {
   const f = S.fade || 0; if (f !== a.fade) { a.fade = f; $('.pv-dip').style.opacity = f; }
   pv.pins = S.act ? [] : S.pins.map(q => V.pinAt(S, q)); place(a.view.draw(0));
 }
-function flash(S) { const f = $('.pv-big'), us = S.act && V.GOOD.includes(S.big), k = A.kit[us ? A.O.M.side : 1 - A.O.M.side]; A.big = S.big; f.hidden = false; f.textContent = S.big; f.style.background = k.body; f.style.color = k.ink; clearTimeout(A.ft); A.ft = setTimeout(() => { f.hidden = true; }, 1700); }
+function flash(S) { const f = $('.pv-big'), us = S.act && V.GOOD.includes(S.big), home = (us ? A.O.M.side : 1 - A.O.M.side) === 0, k = A.kit[us ? A.O.M.side : 1 - A.O.M.side]; A.big = S.big; SND.bigSound(S.big, us ? true : home); f.hidden = false; f.textContent = S.big; f.style.background = k.body; f.style.color = k.ink; clearTimeout(A.ft); A.ft = setTimeout(() => { f.hidden = true; }, 1700); }
 // Keeps every tag on screen and off the others. A choice that is out of view waits at the edge, with an arrow.
 function place(at) {
   const a = A, S = a.S; if (S.act || !a.box) return; const m = S.men[S.me], vf = Math.min(74, Math.max(46, 2 * Math.atan(Math.tan(33 * Math.PI / 180) * a.h / a.w) * 180 / Math.PI)) * Math.PI / 180; a.half = Math.atan(Math.tan(vf / 2) * a.w / a.h);

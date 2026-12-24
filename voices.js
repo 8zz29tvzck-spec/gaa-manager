@@ -1,14 +1,14 @@
 // The noise around your county: supporters, the press and the chair reacting to results, what you promise the board,
 // and the chapter written about each season. No DOM here. State lives in W.uni and W.board.
-import { bestOf } from './awards.js?v=20261224162615';
-import * as CO from './coach.js?v=20261224162615';
-import { CONFIG } from './config.js?v=20261224162615';
-import { rng, hash } from './rng.js?v=20261224162615';
-import { ratingFor } from './gen.js?v=20261224162615';
-import { squadOf, teamRating } from './world.js?v=20261224162615';
-import { total } from './engine.js?v=20261224162615';
-import { table, ord, teamFixtures, champWins } from './season.js?v=20261224162615';
-import * as UNI from './universe.js?v=20261224162615';
+import { bestOf } from './awards.js?v=20261224164239';
+import * as CO from './coach.js?v=20261224164239';
+import { CONFIG } from './config.js?v=20261224164239';
+import { rng, hash } from './rng.js?v=20261224164239';
+import { ratingFor } from './gen.js?v=20261224164239';
+import { squadOf, teamRating } from './world.js?v=20261224164239';
+import { total } from './engine.js?v=20261224164239';
+import { table, ord, teamFixtures, champWins } from './season.js?v=20261224164239';
+import * as UNI from './universe.js?v=20261224164239';
 
 const { clamp, surname, chron, chairX, past } = UNI;
 export const fanWord = f => (f >= 80 ? 'In love' : f >= 62 ? 'Behind you' : f >= 45 ? 'Watching' : f >= 30 ? 'Grumbling' : 'In revolt');

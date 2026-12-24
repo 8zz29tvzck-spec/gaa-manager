@@ -1,25 +1,25 @@
 // The weekly loop: play the week's games, apply results, make the next draws, recover players, move the calendar on.
-import * as CO from './coach.js?v=20261224162615';
-import * as TG from './targets.js?v=20261224162615';
-import * as AW from './awards.js?v=20261224162615';
-import * as BK from './records.js?v=20261224162615';
-import { CONFIG, COMP, STAGE } from './config.js?v=20261224162615';
-import { rng, hash } from './rng.js?v=20261224162615';
-import { createMatch, runTo, summary, total } from './engine.js?v=20261224162615';
-import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224162615';
-import { autoPick, repairSheet, weekTick } from './club.js?v=20261224162615';
-import * as UNI from './universe.js?v=20261224162615';
-import { afterGame, mood } from './voices.js?v=20261224162615';
-import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224162615';
-import * as STAFF from './staff.js?v=20261224162615';
-import * as DG from './delegate.js?v=20261224162615';
-import * as LD from './leaders.js?v=20261224162615';
-import * as TR from './training.js?v=20261224162615';
-import { boardWeek } from './board.js?v=20261224162615';
-import { deskWeek } from './desk.js?v=20261224162615';
-import { movesWeek } from './moves.js?v=20261224162615';
-import { storyWeek } from './stories.js?v=20261224162615';
-import { teamRating, squadOf } from './world.js?v=20261224162615';
+import * as CO from './coach.js?v=20261224164239';
+import * as TG from './targets.js?v=20261224164239';
+import * as AW from './awards.js?v=20261224164239';
+import * as BK from './records.js?v=20261224164239';
+import { CONFIG, COMP, STAGE } from './config.js?v=20261224164239';
+import { rng, hash } from './rng.js?v=20261224164239';
+import { createMatch, runTo, summary, total } from './engine.js?v=20261224164239';
+import { advanceComps, matchSeed, subsFor, seasonOver, weekLabel, rulesOf } from './season.js?v=20261224164239';
+import { autoPick, repairSheet, weekTick } from './club.js?v=20261224164239';
+import * as UNI from './universe.js?v=20261224164239';
+import { afterGame, mood } from './voices.js?v=20261224164239';
+import { RIVAL, book, rehearse, answerHabits } from './playbook.js?v=20261224164239';
+import * as STAFF from './staff.js?v=20261224164239';
+import * as DG from './delegate.js?v=20261224164239';
+import * as LD from './leaders.js?v=20261224164239';
+import * as TR from './training.js?v=20261224164239';
+import { boardWeek } from './board.js?v=20261224164239';
+import { deskWeek } from './desk.js?v=20261224164239';
+import { movesWeek } from './moves.js?v=20261224164239';
+import { storyWeek } from './stories.js?v=20261224164239';
+import { teamRating, squadOf } from './world.js?v=20261224164239';
 
 export function sideFor(W, id, f) {
   const t = W.teams[id];

@@ -1,8 +1,8 @@
 // Set-piece rules of Gaelic football and the choices they give a side: 45s, marks, sideline kicks, penalties, frees for a broken 4/3, and cards.
 // engine.js decides when one happens; this file says what the choices are, what each is worth and which one a sideline would take left alone.
 // The chance on a button is the chance the engine rolls against. Sources are in the README; how often things happen, and every chance, is a game estimate.
-import { DECIDE } from './bench.js?v=20261224162615';
-import { CONFIG } from './config.js?v=20261224162615';
+import { DECIDE } from './bench.js?v=20261224164239';
+import { CONFIG } from './config.js?v=20261224164239';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), pc = p => `${Math.round(p * 100)}%`;
 // The rules a competition is played under: the 2027 trials apply to the league and nowhere else.

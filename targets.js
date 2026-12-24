@@ -1,12 +1,12 @@
 // Targets you pick yourself, safe, solid or bold. One for the next few games, and one for the league or the championship.
 // The chance shown comes from the sides you are about to meet and from a few hundred simulated games. State: W.tg = { y, cty, n, opts, run, last, done, big, tally }.
-import { CONFIG } from './config.js?v=20261224162615';
-import { rng, hash } from './rng.js?v=20261224162615';
-import { table, champWins, ord } from './season.js?v=20261224162615';
-import { teamRating, squadOf } from './world.js?v=20261224162615';
-import { clamp, chairX } from './universe.js?v=20261224162615';
-import { countyRank } from './voices.js?v=20261224162615';
-import * as CO from './coach.js?v=20261224162615';
+import { CONFIG } from './config.js?v=20261224164239';
+import { rng, hash } from './rng.js?v=20261224164239';
+import { table, champWins, ord } from './season.js?v=20261224164239';
+import { teamRating, squadOf } from './world.js?v=20261224164239';
+import { clamp, chairX } from './universe.js?v=20261224164239';
+import { countyRank } from './voices.js?v=20261224164239';
+import * as CO from './coach.js?v=20261224164239';
 
 const T = CONFIG.targets, M = T.model;
 export const TIERS = ['Safe', 'Solid', 'Bold'];

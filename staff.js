@@ -1,10 +1,10 @@
 // Your backroom team: five people, ability 1 to 20. A 10 changes nothing, better people help and poor ones cost you a little.
 // Nobody is paid a wage here: bringing in somebody good costs an evening to persuade them and some goodwill with the board.
 // Everyone is invented. Your selector is the one from the storylines (W.uni.cast.sel). State: W.staff. Every number is a game estimate.
-import * as CO from './coach.js?v=20261224162615';
-import { rng, hash } from './rng.js?v=20261224162615';
-import { personName } from './gen.js?v=20261224162615';
-import { clamp, past } from './universe.js?v=20261224162615';
+import * as CO from './coach.js?v=20261224164239';
+import { rng, hash } from './rng.js?v=20261224164239';
+import { personName } from './gen.js?v=20261224164239';
+import { clamp, past } from './universe.js?v=20261224164239';
 
 export const ROLES = {
   sel: ['Selector', 'New plays are learned faster.'], phys: ['Physio', 'Injured players come back sooner.'], sc: ['Strength and conditioning', 'Legs recover faster between games.'],
